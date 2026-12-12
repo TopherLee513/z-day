@@ -3,6 +3,7 @@
 #include <godot_cpp/classes/ref_counted.hpp>
 #include <godot_cpp/variant/vector2i.hpp>
 #include <godot_cpp/variant/array.hpp>
+#include <godot_cpp/variant/dictionary.hpp>
 
 #include "z_core/simulation.hpp"
 
@@ -17,6 +18,7 @@ public:
     godot::Vector2i get_survivor_tile() const;
     godot::Vector2i get_grid_size() const;
     godot::Array get_buildings() const;
+    godot::Dictionary status() const;
 
 protected:
     static void _bind_methods();

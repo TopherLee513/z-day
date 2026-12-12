@@ -29,6 +29,28 @@ void travel(zday::Simulation &game, zday::Tile target) {
 }
 
 int main() {
+    for (int count = 0; count <= 5; ++count) {
+        zday::Simulation game;
+        for (int i = 0; i < count; ++i) {
+            travel(game, zday::market.sites[i]);
+            travel(game, zday::market.shelter);
+        }
+        for (int i = 0; i < 1200; ++i) {
+            game.step();
+            const auto horde = game.snapshot().horde;
+            check(horde.x < 0 || game.walkable(horde), "Horde inside wall");
+        }
+        using zday::Outcome;
+        const auto expected = count < 4 ? Outcome::breached :
+            count == 4 ? Outcome::missing : Outcome::safe;
+        check(game.snapshot().outcome == expected, "Wrong scenario result");
+        check(!game.move_to({0, 0}), "Game over accepted input");
+    }
+    zday::Simulation hungry;
+    travel(hungry, zday::market.sites[2]);
+    travel(hungry, zday::market.shelter);
+    for (int i = 0; i < 800; ++i) hungry.step();
+    check(hungry.snapshot().outcome == zday::Outcome::hungry, "Expected starvation");
     zday::Simulation run;
     travel(run, zday::market.sites[0]);
     check(run.snapshot().carrying == zday::Cargo::meals, "Missing cargo");

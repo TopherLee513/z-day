@@ -10,10 +10,16 @@ inline constexpr std::array<Cargo, 5> supplies{
     Cargo::meals, Cargo::meals, Cargo::timber, Cargo::timber, Cargo::recruit
 };
 
+enum class Outcome { playing, safe, breached, hungry, missing };
+
 struct Snapshot {
     std::uint32_t tick;
     Tile survivor;
     int food = 3, walls = 3, crew = 2;
+    Outcome outcome = Outcome::playing;
+    int night = 1;
+    int seconds = 20;
+    Tile horde{-1, -1};
     Cargo carrying = Cargo::empty;
     std::array<bool, supplies.size()> taken{};
 };
@@ -33,9 +39,13 @@ public:
     [[nodiscard]] Snapshot snapshot() const noexcept;
 
 private:
+    using Path = std::array<Tile, width * height>;
+    static int route(Tile origin, Tile destination, Path &path) noexcept;
+    void raid() noexcept;
     void arrive() noexcept;
     Snapshot state_{0, market.shelter};
-    std::array<Tile, width * height> route_{};
+    Path route_{}, invasion_{};
+    int invasion_length_ = 0;
     int remaining_ = 0;
 };
 
