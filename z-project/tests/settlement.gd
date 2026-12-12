@@ -21,7 +21,7 @@ func _test() -> void:
 		return
 	_click(hud.base_button)
 	_click(hud.upgrade_button)
-	if scene.previous.level != 2 or scene.previous.wood != 0:
+	if scene.previous.level != 2 or scene.previous.wood != 0 or not scene.board.beds[1].visible:
 		push_error("Upgrade failed")
 		quit(1)
 		return

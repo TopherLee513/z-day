@@ -1,65 +1,145 @@
 extends Node3D
 
-const WALLS := ["#bc6852", "#639494", "#d09a60", "#8c7272", "#799774"]
+# Batch the small architectural details by block to keep draw calls low on phones.
+const WALLS := ["#b66e48", "#5a827e", "#d9b687", "#a76551", "#75838b"]
 const HEIGHTS := [1.6, 2.3, 1.25, 1.95, 1.45]
+const ROOFS := ["#826d58", "#417078", "#e3dac4", "#995642", "#4b5c63"]
 var volumes: Array[AABB] = []
-var meshes := {}
+var tiles: Array[Transform3D] = []
+var colors: Array[Color] = []
+var beds := []
+var crops := []
+var lights := []
+var cube := BoxMesh.new()
 
 
-func _box(center: Vector3, size: Vector3, tint: String) -> void:
-	var key := [size, tint]
-	if not meshes.has(key):
-		var mesh := BoxMesh.new()
-		mesh.size = size
-		var material := StandardMaterial3D.new()
-		material.albedo_color = Color(tint)
-		mesh.material = material
-		meshes[key] = mesh
-	var instance := MeshInstance3D.new()
-	instance.mesh = meshes[key]
-	instance.position = center
-	add_child(instance)
+func _box(center: Vector3, size: Vector3, tint: String, yaw := 0.0) -> void:
+	tiles.append(Transform3D(Basis(Vector3.UP, yaw).scaled_local(size), center))
+	colors.append(Color(tint))
+
+
+func _batch() -> MultiMeshInstance3D:
+	var batch := MultiMeshInstance3D.new()
+	var mesh := MultiMesh.new()
+	mesh.transform_format = MultiMesh.TRANSFORM_3D
+	mesh.use_colors = true
+	mesh.mesh = cube
+	mesh.instance_count = tiles.size()
+	for i in tiles.size():
+		mesh.set_instance_transform(i, tiles[i])
+		mesh.set_instance_color(i, colors[i])
+	batch.multimesh = mesh
+	add_child(batch)
+	tiles.clear()
+	colors.clear()
+	return batch
 
 
 func build(size: Vector2i, lots: Array, block: Vector2i) -> void:
+	var paint := StandardMaterial3D.new()
+	paint.vertex_color_use_as_albedo = true
+	paint.roughness = 0.91
+	cube.material = paint
+	var index := 0
 	for y in range(0, size.y, block.y):
 		for x in range(0, size.x, block.x):
 			_street(block, Vector3(x, 0, y))
-	for i in lots.size():
-		_building(lots[i], i)
+			for i in 5:
+				_building(lots[index], index)
+				index += 1
+			_batch()
 
 
 func _street(size: Vector2i, offset: Vector3) -> void:
 	var center := offset + Vector3(size.x * 0.5, 0, size.y * 0.5)
-	_box(center + Vector3.DOWN * 0.09, Vector3(size.x, 0.1, size.y), "#333e46")
-	_box(center + Vector3.DOWN * 0.04, Vector3(size.x - 2, 0.08, size.y - 2), "#b7b09d")
-	_box(center, Vector3(size.x - 4, 0.01, size.y - 4), "#83877d")
-	for x in range(1, size.x - 1, 2):
-		for z in [0.5, size.y - 0.5]:
-			_box(offset + Vector3(x, -0.03, z), Vector3(0.86, 0.01, 0.05), "#efbc69")
-	for x in [0.5, size.x - 0.5]:
-		for z in range(1, size.y - 1, 2):
-			_box(offset + Vector3(x, -0.03, z), Vector3(0.05, 0.01, 0.86), "#efbc69")
-		for stripe in range(6):
-			_box(offset + Vector3(x, -0.02, 5.6 + stripe * 0.16), Vector3(0.9, 0.01, 0.08), "#eee5ce")
+	_box(center + Vector3.DOWN * 0.09, Vector3(size.x, 0.1, size.y), "#303c46")
+	_box(center + Vector3.DOWN * 0.04, Vector3(size.x - 2, 0.08, size.y - 2), "#696e6b")
+	_box(center, Vector3(size.x - 4, 0.012, size.y - 4), "#53605b")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 541 + int(offset.x * 33 + offset.z)
+	for x in range(1, size.x - 1):
+		for z in [1, size.y - 2]:
+			_box(offset + Vector3(x + 0.5, 0, z + 0.5), Vector3(0.976, 0.04, 0.97), "#b4b09e")
+		if x % 2:
+			_box(offset + Vector3(x, -0.03, 0.06), Vector3(0.86, 0.01, 0.06), "#ecb659")
+	for z in range(2, size.y - 2):
+		for x in [1, size.x - 2]:
+			_box(offset + Vector3(x + 0.5, 0, z + 0.5), Vector3(0.976, 0.04, 0.97), "#b4b09e")
+		if z % 2:
+			_box(offset + Vector3(0.06, -0.03, z), Vector3(0.06, 0.01, 0.75), "#ecb659")
+	for stripe in 6:
+		for x in [0.5, size.x - 0.5]:
+			_box(offset + Vector3(x, -0.02, 5.6 + stripe * 0.16), Vector3(0.9, 0.01, 0.08), "#ded7bf")
+	for i in 100:
+		var p := offset + Vector3(rng.randf_range(2.2, 13.8), 0.015, rng.randf_range(2.2, 9.8))
+		_box(p, Vector3(0.07, 0.01, rng.randf_range(0.05, 0.22)), "#83816c" if i % 5 else "#cbc6ac", rng.randf() * PI)
+	for x in [2.1, 13.9]:
+		for z in [5.3, 6.7]:
+			var base := offset + Vector3(x, 0, z)
+			_box(base + Vector3.UP * 0.18, Vector3(0.12, 0.7, 0.12), "#644939")
+			for i in 6:
+				var branch := Vector3(sin(i * 1.7) * 0.2, 0.67 + i * 0.065, cos(i * 1.7) * 0.18)
+				_box(base + branch, Vector3(0.43, 0.34, 0.42), ["#335f53", "#547848", "#86a153"][i / 2], i * 0.4)
+	# Worn parking bays and abandoned compact cars.
+	for x in [3.5, 5.5, 7.5, 9.5, 11.5]:
+		_box(offset + Vector3(x, 0.02, 6.4), Vector3(0.05, 0.01, 0.85), "#c2bc9b")
+	for x in [4.4, 10.6]:
+		var pos := offset + Vector3(x, 0.14, 6.18)
+		_box(pos, Vector3(1.32, 0.22, 0.59), "#9f513e" if x < 6 else "#647e8a")
+		_box(pos + Vector3.UP * 0.17, Vector3(0.83, 0.2, 0.53), "#27383c")
+		_box(pos + Vector3(0.06, 0.28, 0), Vector3(0.53, 0.06, 0.55), "#bd7257" if x < 6 else "#89a3a6")
+		for sign_x in [-1,1]:
+			for sign_z in [-1,1]:
+				_box(pos + Vector3(sign_x * 0.44, -0.06, sign_z * 0.3), Vector3(0.25, 0.2, 0.1), "#23292c")
 
 
 func _building(lot: Rect2i, i: int) -> void:
-	var h: float = HEIGHTS[i % HEIGHTS.size()]
+	var kind := i % 5
+	var h: float = HEIGHTS[kind]
 	var base := Vector3(lot.position.x, 0, lot.position.y)
 	var extent := Vector3(lot.size.x, h, lot.size.y)
 	var mid := base + extent * 0.5
 	volumes.append(AABB(base, extent))
-	_box(mid, extent, WALLS[i % WALLS.size()])
-	# Inset tar roof, mechanical housing and a bright entrance canopy.
-	_box(Vector3(mid.x, h, mid.z), Vector3(extent.x - 0.2, 0.06, extent.z - 0.2), "#46515a")
-	_box(base + Vector3(0.65, h + 0.13, 0.6), Vector3(0.7, 0.22, 0.45), "#aebbb9")
+	_box(mid, extent, WALLS[kind])
+	var roof := Vector3(mid.x, h, mid.z)
+	_box(roof, Vector3(extent.x - 0.16, 0.06, extent.z - 0.16), ROOFS[kind])
+	for side in [-1, 1]:
+		_box(roof + Vector3(0, 0.08, side * (extent.z / 2 - 0.06)), Vector3(extent.x, 0.15, 0.11), "#d1c5ae")
+		_box(roof + Vector3(side * (extent.x / 2 - 0.06), 0.08, 0), Vector3(0.11, 0.15, extent.z), "#b2a899")
 	var front := base.z + extent.z
 	mid.x = floorf(mid.x) + 0.5
 	_box(Vector3(mid.x, 0.37, front), Vector3(0.44, 0.74, 0.03), "#1a303a")
 	_box(Vector3(mid.x, 0.8, front), Vector3(0.95, 0.08, 0.32), "#ffd174")
 	for x in lot.size.x:
 		_box(Vector3(base.x + x + 0.5, h - 0.23, front), Vector3(0.65, 0.24, 0.03), "#253942")
+	if kind == 2:
+		_box(roof + Vector3.UP * 0.06, Vector3(1.55, 0.05, 1.55), "#338777")
+		for dims in [Vector3(1, 0.06, 0.33), Vector3(0.33, 0.06, 1)]:
+			_box(roof + Vector3.UP * 0.11, dims, "#f4eed9")
+	elif kind == 1:
+		for x in 6:
+			_box(roof + Vector3(x * 0.42 - 1.05, 0.08, 0), Vector3(0.32, 0.13, 1.55), "#60959b")
+			_box(roof + Vector3(x * 0.42 - 1.05, 0.15, -0.23), Vector3(0.27, 0.02, 0.68), "#2a475a")
+	elif kind == 3:
+		for z in 10:
+			_box(roof + Vector3(0, 0.055, z * 0.26 - 1.17), Vector3(extent.x - 0.33, 0.06, 0.07), "#bf7855")
+		for x in [-1.7, 1.7]:
+			_vent(roof + Vector3(x, 0.08, -0.47))
+	elif kind == 4:
+		for step in 7:
+			_box(roof + Vector3(-1.5 + 0.47 * step, 0.07, 0.5), Vector3(0.22, 0.04, 0.42), "#d7a34c", 0.5)
+		_vent(roof + Vector3(-1.28, 0, -0.3))
+	elif i != 20:
+		_vent(roof + Vector3(-1.15, 0, -0.75))
+		for step in 4:
+			_box(roof + Vector3(-1.2 + 0.7 * step, 0.09, 0.35), Vector3(0.6, 0.1, 0.75), "#415867")
+			_box(roof + Vector3(-1.2 + 0.7 * step, 0.16, 0.35), Vector3(0.54, 0.04, 0.035), "#92afbd")
+
+
+func _vent(pos: Vector3) -> void:
+	_box(pos + Vector3.UP * 0.16, Vector3(0.86, 0.26, 0.74), "#c1c3af")
+	for i in 6:
+		_box(pos + Vector3(-0.29 + i * 0.115, 0.3, 0), Vector3(0.065, 0.02, 0.55), "#405057")
 
 
 func roof_at(origin: Vector3, direction: Vector3) -> int:
@@ -69,9 +149,37 @@ func roof_at(origin: Vector3, direction: Vector3) -> int:
 	return -1
 
 
-func mark_home(tile: Vector2i) -> void:
+func mark_home(tile: Vector2i, first: int) -> void:
 	var center := Vector3(tile.x + 0.5, 0.025, tile.y + 0.5)
-	_box(center, Vector3(1, 0.03, 1), "#18765b")
+	_box(center, Vector3(1.8, 0.03, 1.2), "#18765b")
 	for side in [-1, 1]:
-		_box(center + Vector3(side * 0.45, 0.04, 0), Vector3(0.08, 0.1, 1), "#8effc4")
-		_box(center + Vector3(0, 0.04, side * 0.45), Vector3(1, 0.1, 0.08), "#8effc4")
+		_box(center + Vector3(side * 0.85, 0.04, 0), Vector3(0.08, 0.1, 1.2), "#8effc4")
+		_box(center + Vector3(0, 0.04, side * 0.55), Vector3(1.8, 0.1, 0.08), "#8effc4")
+	_batch()
+	var roof := volumes[first].get_center()
+	roof.y = volumes[first].end.y
+	for plot in 3:
+		var p := roof + Vector3((plot - 1) * 1.14, 0, 0)
+		_box(p + Vector3.UP * 0.11, Vector3(1, 0.17, 2.35), "#d1a677")
+		_box(p + Vector3.UP * 0.21, Vector3(0.88, 0.06, 2.19), "#573d30")
+		beds.append(_batch())
+		for row in 4:
+			for side in [-1, 1]:
+				var plant := p + Vector3(side * 0.2, 0.31, row * 0.52 - 0.8)
+				_box(plant, Vector3(0.27, 0.15, 0.25), "#62a246", row)
+				_box(plant + Vector3.UP * 0.09, Vector3(0.16, 0.12, 0.15), "#b3d65a", row)
+			crops.append(_batch())
+	for i in 5:
+		var pos := volumes[first + i].position
+		pos.y = volumes[first + i].end.y + 0.18
+		_box(pos + Vector3(0.22, 0, 0.23), Vector3(0.29, 0.3, 0.29), "#69ffba")
+		lights.append(_batch())
+
+
+func update_home(state: Dictionary) -> void:
+	for i in beds.size():
+		beds[i].visible = i < state.level
+	for i in crops.size():
+		crops[i].visible = i / 4 < state.level and state.growth > (i % 4) * 25
+	for i in lights.size():
+		lights[i].visible = state.jobs[i].working

@@ -330,7 +330,7 @@ func refresh(s: Dictionary, selected: Array[int], camera: Camera3D) -> void:
 		var index: int = (map.current.y * 3 + map.current.x) * 5 + i
 		var lot: Rect2i = lots[index]
 		var tag := roof_tags[i]
-		tag.text = "" if s.searched[index] else "◆"
+		tag.text = "" if s.searched[index] else "?"
 		if map.current == Vector2i.ONE:
 			tag.text += " " + WORK[i]
 			if i == 0:
@@ -347,7 +347,7 @@ func refresh(s: Dictionary, selected: Array[int], camera: Camera3D) -> void:
 		button.visible = s.sites.has(tile) and tile / s.block == map.current
 		if button.visible:
 			button.position = camera.unproject_position(Vector3(tile.x + 0.5, 0, tile.y + 0.5)) - button.size / 2
-	hint.text = "◆ Unsearched roof    /    Select a survivor, then tap to loot."
+	hint.text = "? Unsearched roof    /    Select a survivor, then tap to loot."
 	if selected.size():
 		hint.text = "%d selected   /   Tap a destination or Go home." % selected.size()
 	if inspected >= 0:

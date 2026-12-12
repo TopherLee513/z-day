@@ -2,6 +2,7 @@ extends Node3D
 
 const Block = preload("res://block.gd")
 const Hud = preload("res://market_hud.gd")
+const Figure = preload("res://figure.gd")
 const GROUND := Plane(Vector3.UP, 0.0)
 
 var simulation := ZSimulation.new()
@@ -22,7 +23,7 @@ var cue := AudioStreamPlayer.new()
 func _ready() -> void:
 	var state := simulation.status()
 	board.build(simulation.get_grid_size(), simulation.get_buildings(), state.block)
-	board.mark_home(state.home)
+	board.mark_home(state.home, state.first_room)
 	add_child(cue)
 	_spawn_units(state.units.size())
 	hud.build(state, simulation.get_buildings())
@@ -68,15 +69,14 @@ func _spawn_units(count: int) -> void:
 	for id in count:
 		var model := survivor if id == 0 else MeshInstance3D.new()
 		if id != 0:
-			model.mesh = survivor.mesh
 			add_child(model)
 		var tint := StandardMaterial3D.new()
 		tint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		model.material_override = tint
+		Figure.build(model, id, tint)
 		var ring := MeshInstance3D.new()
 		var torus := TorusMesh.new()
-		torus.inner_radius = 0.31
-		torus.outer_radius = 0.40
+		torus.inner_radius = 0.36
+		torus.outer_radius = 0.43
 		ring.mesh = torus
 		var highlight := StandardMaterial3D.new()
 		highlight.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -116,6 +116,9 @@ func _position_units(state: Dictionary) -> void:
 			elif u.turning:
 				color = Hud.GOLD
 			models[id].material_override.albedo_color = color
+			if not previous.is_empty() and u.tile != previous.units[id].tile:
+				var delta_tile: Vector2i = u.tile - previous.units[id].tile
+				models[id].rotation.y = atan2(delta_tile.x, delta_tile.y)
 			models[id].position = pos
 			rings[id].visible = id in selected
 			var bar := hud.bars[id]
@@ -228,6 +231,7 @@ func _refresh() -> void:
 		if not state.units[id].active:
 			selected.erase(id)
 	_position_units(state)
+	board.update_home(state)
 	if not previous.is_empty():
 		if state.outcome != 0:
 			_tone(660 if state.outcome == 1 else 100, 0.5)
