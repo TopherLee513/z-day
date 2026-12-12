@@ -8,6 +8,7 @@ func _initialize() -> void:
 func _test() -> void:
 	var scene: Node = load("res://main.tscn").instantiate()
 	root.add_child(scene)
+	scene.hud.resume_game()
 	var simulation: Object = scene.get("simulation")
 	if simulation.get_buildings().size() != 5 or scene.get_node("Board").volumes.size() != 5:
 		quit(1)

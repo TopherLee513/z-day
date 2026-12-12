@@ -60,3 +60,11 @@ func hits_building(origin: Vector3, direction: Vector3) -> bool:
 		if volume.intersects_ray(origin, direction) != null:
 			return true
 	return false
+
+
+func mark_home(tile: Vector2i) -> void:
+	var center := Vector3(tile.x + 0.5, 0.025, tile.y + 0.5)
+	_box(center, Vector3(1, 0.03, 1), "#18765b")
+	for side in [-1, 1]:
+		_box(center + Vector3(side * 0.45, 0.04, 0), Vector3(0.08, 0.1, 1), "#8effc4")
+		_box(center + Vector3(0, 0.04, side * 0.45), Vector3(1, 0.1, 0.08), "#8effc4")
