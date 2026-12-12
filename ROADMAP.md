@@ -15,7 +15,7 @@ Only 3a and 3b are designed to run concurrently. Freeze the format at step 2. In
 
 ## Playable checkpoint
 
-The [Ash Market patrol](README.md#play-ash-market) compresses three days into three 20-second raids. It uses one controllable runner, automatic repairs and a single shelter. This tests the delivery and defense loop before introducing job scheduling. The fixture is compiled into the core. The general district reader, round-trip checks and Cincinnati conversion remain open. Keep the patrol as a regression test while adding them.
+The [Ash Market patrol](README.md#play-ash-market) compresses three days into three 20-second raids. It uses two independently controlled survivors, a recruit, automatic repairs and a single shelter. This tests the delivery and defense loop before introducing job scheduling. The fixture is compiled into the core. The general district reader, round-trip checks and Cincinnati conversion remain open. Keep the patrol as a regression test while adding them.
 
 Next, test on a phone and record missed taps, time to first delivery and whether the reason for each loss is clear. Then finish the district format and verify identical routes before and after serialization.
 

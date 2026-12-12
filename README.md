@@ -6,12 +6,21 @@ See the [implementation roadmap](ROADMAP.md) for feature order and [AGENTS.md](A
 
 ## Play Ash Market
 
-Start a patrol and survive three raids on a fictional block. You have a runner and a shelter keeper. Bring a third survivor home before the final raid. A full patrol lasts 60 seconds unless you choose to skip ahead.
+Start a patrol and survive three raids on a fictional block. A patrol lasts 60 seconds unless you skip ahead. Bring Jo home from HELP before the third raid.
 
-1. Tap a **FOOD**, **WOOD** or **HELP** marker. The runner walks around buildings. Tap open pavement to redirect the runner.
-2. Tap **Go home** after pickup. A runner carries one load. Food adds three meals, wood restores two wall points and HELP adds a survivor. Each site can be used once.
-3. Every 20 seconds the crew eats one meal per person. The three raids deal two, three and four damage respectively. Being at home reduces each hit by one. Keep walls above zero. The left panel shows the cost at your current position.
-4. **Wait for raid** skips directly to the next attack while at home. **Pause** stops the clock. **Play again** resets the block after victory or defeat.
+- **Select** by tapping a survivor or their name. White rings mark selected units. Start with no selection.
+- **Move** by tapping open pavement or a supply marker. Orders replace only the selected survivors’ routes. Reassign people while the others continue their trips.
+- **Group** by dragging a box, tapping Select all, or turning Multi on and tapping people to add or remove them. On desktop Shift also toggles membership. Turn Multi off for single selection. People can share a tile. Use the roster to pick someone in a crowd.
+- **Deliver** with Go home. Each survivor carries one load. Only the first eligible arrival claims a cache. Ties go to the earlier roster entry. Escorting Jo home unlocks a third selectable unit.
+- **Defend** by keeping at least one survivor home to reduce raid damage by one. The three raids deal two, three and four damage before defense. Each consumes one meal per person. Keep walls above zero. Wait for raid requires the whole crew home and idle.
+
+Tap one name to see gender, movement speed, distance walked in cells, deliveries, load and skills. Foraging sets meals per food delivery. Carpentry sets wall points per wood delivery.
+
+| Survivor | Gender | Cells per second | Foraging | Carpentry |
+| --- | --- | ---: | ---: | ---: |
+| Mara | Woman | 20 | 4 | 2 |
+| Eli | Man | 10 | 3 | 3 |
+| Jo | Nonbinary | 10 | 5 | 2 |
 
 On Android use the ARM64 debug APK in landscape. To play from source, stage the project below and run it in Godot 4.5. The prototype has no persistent save.
 
@@ -90,4 +99,5 @@ Run after staging and importing the project. The first test checks projection an
 ```sh
 godot --headless --path _build/z-godot --script res://tests/block.gd
 godot --headless --path _build/z-godot --script res://tests/patrol.gd
+godot --headless --path _build/z-godot --script res://tests/selection.gd
 ```
