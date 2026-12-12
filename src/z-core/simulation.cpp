@@ -44,7 +44,9 @@ void Simulation::turn(Unit &u) {
     u.weapon = u.search = 0;
     u.job = -1;
     u.incubation = u.steps = u.cooldown = u.recovery = 0;
-    u.carrying = Cargo::empty;
+    u.pack = {};
+    u.armor = 0;
+    u.target_slot = -1;
     u.hp = 75;
 }
 
@@ -72,7 +74,10 @@ bool Simulation::move_to(Tile destination, int id) {
         !state_.units[id].active() || !City::contains(destination)) return false;
     if (!route(id, city.destination(destination))) return false;
     state_.units[id].job = -1;
-    if (state_.units[id].steps) state_.units[id].search = 0;
+    if (state_.units[id].steps) {
+        state_.units[id].search = 0;
+        state_.units[id].target_slot = -1;
+    }
     return true;
 }
 
@@ -107,47 +112,98 @@ bool Simulation::route(int id, Tile goal) {
     return false;
 }
 
-void Simulation::deliver(Unit &u) {
-    if (u.carrying != Cargo::empty) ++u.deliveries;
-    if (u.carrying == Cargo::meals) state_.food += u.skills.foraging;
-    if (u.carrying == Cargo::timber) {
-        state_.timber += u.skills.carpentry;
-        ++state_.walls;
+int Unit::count() const {
+    return int(pack.size()) - int(std::count(pack.begin(), pack.end(), Item::empty));
+}
+
+Item Unit::cargo() const {
+    for (auto item : pack)
+        if (item == Item::meals || item == Item::timber) return item;
+    return Item::empty;
+}
+
+bool Unit::take(Item item) {
+    if (item == Item::weapon && weapon < 3) { ++weapon; return true; }
+    if (item == Item::armor && armor < 3) { ++armor; return true; }
+    auto free = std::find(pack.begin(), pack.end(), Item::empty);
+    if (free == pack.end()) return false;
+    *free = item;
+    return true;
+}
+
+bool Simulation::use_item(int id, int slot) {
+    if (state_.outcome != Outcome::playing || id < 0 || id >= Snapshot::population) return false;
+    auto &u = state_.units[id];
+    if (!u.active() || slot < 0 || slot >= int(u.pack.size())) return false;
+    switch (u.pack[slot]) {
+    case Item::medicine:
+        if (u.hp >= 100) return false;
+        u.hp = std::min(100, u.hp + 30);
+        break;
+    case Item::meals:
+    case Item::water:
+        if (!u.fatigue) return false;
+        u.fatigue = std::max(0, u.fatigue - 40);
+        break;
+    default: return false;
     }
-    u.carrying = Cargo::empty;
+    u.pack[slot] = Item::empty;
+    return true;
+}
+
+void Simulation::deliver(Unit &u) {
+    if (u.cargo() != Item::empty) ++u.deliveries;
+    for (auto &item : u.pack) {
+        if (item == Item::meals) state_.food += u.skills.foraging;
+        else if (item == Item::timber) {
+            state_.timber += u.skills.carpentry;
+            ++state_.walls;
+        } else continue;
+        item = Item::empty;
+    }
 }
 
 void Simulation::arrive(Unit &u) {
     if (!u.active()) return;
     if (u.tile == City::home) {
         deliver(u);
-    } else if (u.carrying == Cargo::empty) {
-        for (std::size_t i = 0; i < city.supplies.size(); ++i) {
-            if (!state_.taken[i] && u.tile == city.supplies[i]) {
-                u.carrying = i % 2 ? Cargo::timber : Cargo::meals;
-                state_.taken[i] = true;
-                break;
-            }
-        }
+        return;
     }
+    for (std::size_t i = 0; i < city.supplies.size(); ++i)
+        if (!state_.taken[i] && u.tile == city.supplies[i])
+            state_.taken[i] = u.take(i % 2 ? Item::timber : Item::meals);
+}
+
+bool Simulation::search_slot(int id, int slot) {
+    if (state_.outcome != Outcome::playing || id < 0 || id >= Snapshot::population ||
+        slot < 0 || slot >= 3) return false;
+    auto &u = state_.units[id];
+    const int room = city.lot(u.tile);
+    if (!u.active() || u.steps || room < 0 || (state_.searched[room] & (1 << slot))) return false;
+    u.target_slot = slot;
+    u.search = 0;
+    return true;
 }
 
 void Simulation::scavenge(Unit &u) {
     const int room = city.lot(u.tile);
-    if (!u.active() || room < 0 || state_.searched[room] || u.steps || u.recovery ||
-        (u.carrying != Cargo::empty && stash(room) != Loot::weapon)) {
+    if (!u.active() || room < 0 || u.steps || u.recovery) {
         u.search = 0;
         return;
     }
-    if (stash(room) == Loot::weapon && u.weapon == 3) return;
-    if (++u.search < 3 * ticks_per_second) return;
-    state_.searched[room] = true;
-    u.search = 0;
-    switch (stash(room)) {
-    case Loot::wood: u.carrying = Cargo::timber; break;
-    case Loot::food: u.carrying = Cargo::meals; break;
-    case Loot::weapon: u.weapon = std::min(3, u.weapon + 1); break;
+    const int slot = u.target_slot < 0 ? 0 : u.target_slot;
+    const Item item = container(room, slot).item;
+    if ((state_.searched[room] & (1 << slot)) ||
+        (item == Item::weapon && u.weapon == 3) || (item == Item::armor && u.armor == 3) ||
+        (u.count() == int(u.pack.size()) && item != Item::armor && item != Item::weapon)) {
+        u.target_slot = -1;
+        u.search = 0;
+        return;
     }
+    if (++u.search < 3 * ticks_per_second) return;
+    if (u.take(item)) state_.searched[room] |= 1 << slot;
+    u.target_slot = -1;
+    u.search = 0;
 }
 
 void Simulation::strike(Unit &a, Unit &b) {
@@ -166,7 +222,7 @@ void Simulation::strike(Unit &a, Unit &b) {
         --state_.walls;
         damage /= 2;
     }
-    b.hp = std::max(0, b.hp - damage);
+    b.hp = std::max(0, b.hp - std::max(1, damage - b.armor * 2));
     if (!b.hp) b.steps = b.incubation = 0;
 }
 

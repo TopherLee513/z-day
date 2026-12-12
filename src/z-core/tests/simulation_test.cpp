@@ -74,7 +74,7 @@ int main() {
     check(s.units[0].tile == City::home, "Stuck indoors");
     check(game.move_to(city.supplies[8]), "Food order");
     advance(game, 60);
-    check(s.units[0].carrying == Cargo::meals && game.move_to(City::home), "Pickup");
+    check(s.units[0].cargo() == Item::meals && game.move_to(City::home), "Pickup");
     advance(game, 70);
     check(s.food == 6 && s.units[0].deliveries == 1, "Expected food delivery and one healing meal");
 
@@ -89,11 +89,18 @@ int main() {
     check(loot.move_to(city.room(21)) && loot.move_to(city.room(21), 1), "Shared search");
     advance(loot, 100);
     check(ls.searched[21] && ls.units[0].weapon == 1 && !ls.units[1].weapon, "Duplicate weapon");
+    check(loot.search_slot(0, 1) && loot.search_slot(1, 1), "Shared wardrobe");
+    advance(loot, 65);
+    check(ls.units[0].armor == 1 && !ls.units[1].armor && ls.searched[21] == 3,
+          "Contested armor duplicated");
+    check(loot.search_slot(1, 2), "Toolbox");
+    advance(loot, 65);
+    check(ls.units[1].count() == 1 && ls.searched[21] == 7, "Independent container");
     check(loot.move_to(city.room(20), 1), "Wood order");
     advance(loot, 110);
-    check(ls.units[1].carrying == Cargo::timber && loot.move_to(City::home, 1), "Wood pickup");
+    check(ls.units[1].cargo() == Item::timber && loot.move_to(City::home, 1), "Wood pickup");
     advance(loot, 45);
-    check(ls.timber == 3 && ls.walls == 4, "Wood missing");
+    check(ls.timber == 6 && ls.walls == 5, "Wood missing");
 
     Simulation hidden(pair_at({1, 3}, {6, 3}), 9);
     advance(hidden, 100);

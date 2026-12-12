@@ -4,11 +4,18 @@
 
 namespace zday {
 
-enum class Cargo { empty, meals, timber };
-enum class Loot { food, wood, weapon };
-constexpr Loot stash(int room) {
-    return room % 5 == 1 || room % 5 == 4 ? Loot::weapon :
-           room % 5 == 0 || room % 5 == 3 ? Loot::wood : Loot::food;
+enum class Item { empty, meals, timber, medicine, water, armor, weapon };
+enum class Fixture { fridge, pantry, cabinet, locker, toolbox, cooler, wardrobe, trunk };
+struct Cache { Fixture kind; Item item; };
+constexpr Cache container(int room, int slot) {
+    constexpr Cache layouts[][3] = {
+        {{Fixture::toolbox, Item::timber}, {Fixture::fridge, Item::water}, {Fixture::pantry, Item::meals}},
+        {{Fixture::locker, Item::weapon}, {Fixture::wardrobe, Item::armor}, {Fixture::toolbox, Item::timber}},
+        {{Fixture::fridge, Item::meals}, {Fixture::cabinet, Item::medicine}, {Fixture::cooler, Item::water}},
+        {{Fixture::trunk, Item::timber}, {Fixture::pantry, Item::meals}, {Fixture::fridge, Item::meals}},
+        {{Fixture::trunk, Item::weapon}, {Fixture::cabinet, Item::medicine}, {Fixture::locker, Item::armor}}
+    };
+    return layouts[room % 5][slot];
 }
 enum Job { garden, workshop, clinic, kitchen, lookout, job_count };
 constexpr int first_home_room = 4 * market.buildings.size();
@@ -26,7 +33,11 @@ struct Unit {
     Skills skills{};
     int incubation = 0, cooldown = 0, recovery = 0;
     int distance = 0, deliveries = 0, steps = 0;
-    Cargo carrying = Cargo::empty;
+    std::array<Item, 6> pack{};
+    int armor = 0, target_slot = -1;
+    int count() const;
+    Item cargo() const;
+    bool take(Item item);
     int search = 0, weapon = 0, job = -1;
     Tile goal{};
     bool active() const { return hp > 0 && allied && !infected; }
@@ -38,7 +49,7 @@ struct Snapshot {
     static constexpr int humans = City::blocks * 2, population = City::blocks * 6;
     std::array<Unit, population> units{};
     std::array<bool, city.supplies.size()> taken{};
-    std::array<bool, city.buildings.size()> searched{};
+    std::array<int, city.buildings.size()> searched{}; // Three independent depletion bits per room.
     int timber = 0, level = 1, growth = 0, missed = 0;
     int upgrade_cost() const { return level < 3 ? 2 * level + 1 : 0; }
     int worker(int job) const;
@@ -58,6 +69,8 @@ public:
     [[nodiscard]] bool move_to(Tile destination, int id = 0);
     [[nodiscard]] bool assign(int id, int job);
     [[nodiscard]] bool upgrade();
+    [[nodiscard]] bool search_slot(int id, int slot);
+    [[nodiscard]] bool use_item(int id, int slot);
     static bool visible(Tile a, Tile b);
     void step();
     const Snapshot &snapshot() const { return state_; }

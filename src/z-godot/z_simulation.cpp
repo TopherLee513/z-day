@@ -40,7 +40,7 @@ godot::Dictionary ZSimulation::status() const {
         job["blocked"] = unsafe;
         jobs.push_back(job);
     }
-    for (bool done : s.searched) searched.push_back(done);
+    for (int mask : s.searched) searched.push_back(bool(mask & 1));
     result["jobs"] = jobs;
     result["searched"] = searched;
     result["outcome"] = int(s.outcome);
@@ -63,7 +63,7 @@ godot::Dictionary ZSimulation::status() const {
         p["perception"] = u.skills.perception;
         p["tile"] = point(u.tile);
         p["room"] = city.lot(u.tile);
-        p["cargo"] = int(u.carrying);
+        p["cargo"] = int(u.cargo());
         p["job"] = u.job;
         p["weapon"] = u.weapon;
         p["search"] = u.search * 100 / (3 * Simulation::ticks_per_second);
