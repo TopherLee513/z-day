@@ -8,13 +8,35 @@ See the [implementation roadmap](ROADMAP.md) for feature order and [AGENTS.md](A
 
 Lead two survivors through nine connected fictional blocks. Eighteen people and 36 infected start in small groups across 45 buildings and surrounding streets. Clear every infected and pending infection to win. Losing the entire controlled crew ends the run. There is no deadline.
 
+![Ash Market with two rooftop garden plots](docs/ash-market.png)
+
+**First day**   Select Eli, open **Home block**, assign him to the garden and return to the streets. Once he finishes searching, his carpentry gives you three wood. Spend it on a second plot. Send Mara to the workshop roof for her first weapon.
+
 ### Commands
 
 - Tap a green survivor or roster name to select. White rings show the selection. Drag a box, toggle Multi, hold Shift or use Select all to form groups. The team button cycles through roster pages.
 - Tap a square on the district map to change blocks without dropping your selection. Find unit centers the block of the inspected character. The map shows every group for prototype testing.
 - Tap a street or roof to move. Each building has one shared interior location reached through its south door. Figures shown on a roof represent people inside. Tap open pavement to leave.
 - Approach blue survivors within two cells and clear sight to recruit them. Tap a blue or red unit to inspect it. With a crew selected, this also orders the crew to that position.
-- Tap FOOD or WOOD to collect one load per person, then Go home to deliver. Foraging and carpentry determine meals and wall points per load. Injured crew resting at home can spend one meal every two seconds to regain up to 15 HP. Each wall point halves one incoming hit at home.
+- Tap FOOD or WOOD to collect one load per person, then Go home to deliver. Foraging sets the number of meals delivered. Carpentry sets the wood yield and each wood delivery also repairs one wall point. Injured crew resting at home can spend one meal every two seconds to regain up to 15 HP. Each wall point halves one incoming hit at home.
+
+### Scavenging and settlement
+
+A question mark marks an unsearched building. Stop inside for three seconds while out of combat. One person claims the stash. Return with an empty pack for food or wood. Weapon finds equip automatically and upgrade the collector through Sparrow, Rook and Kestrel, each adding four damage over the previous tier. Someone already at the highest tier leaves that stash for another survivor.
+
+Select one survivor and open **Home block** to assign them to a vacant building. This pauses the game. Returning to the streets starts the trip. Assigned workers deliver their loads on site. Giving another move order ends their assignment. Clear infected occupants before assigning staff.
+
+| Building | Effect while staffed |
+| --- | --- |
+| Garden | Harvest two meals per plot every 40 seconds. Growth pauses when vacant. |
+| Workshop | Restore two wall points every 20 seconds, up to 8, 12 or 16 by level. |
+| Clinic | Recover five HP every five seconds for crew out of combat in B2. |
+| Kitchen | Save one meal at dinner if at least one is stocked. |
+| Lookout | Extend wall protection to crew across B2. |
+
+Dinner is every 90 seconds. Each crew member needs one meal. Missing dinner costs 20 HP and raises fatigue to 100%. Upgrades cost three then five wood. Each adds a rooftop plot and four wall points. A green rooftop light shows a working facility.
+
+![Staffing and upgrades](docs/home-block.png)
 
 ### Encounters
 
@@ -96,10 +118,11 @@ The native presets use debug builds by default. For release builds, reconfigure 
 
 ## Patrol regression checks
 
-Run after staging and importing the project. These scripts check camera picking across all blocks, room entry, starting population, pause, delivery, restart, selection and recruitment. Run the core tests for combat, conversion, fatigue and scenario endings.
+Run after staging and importing the project. These scripts check camera picking across all blocks, room entry, starting population, pause, delivery, restart, selection, recruitment, staffing, harvesting progress, equipment and upgrades. Run the core tests for combat, conversion, fatigue and scenario endings.
 
 ```sh
 godot --headless --path _build/z-godot --script res://tests/block.gd
 godot --headless --path _build/z-godot --script res://tests/patrol.gd
 godot --headless --path _build/z-godot --script res://tests/selection.gd
+godot --headless --path _build/z-godot --script res://tests/settlement.gd
 ```

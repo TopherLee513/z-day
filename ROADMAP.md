@@ -17,6 +17,8 @@ Only 3a and 3b are designed to run concurrently. Freeze the format at step 2. In
 
 The [Ash Market district](README.md#play-ash-market) connects nine blocks into a 48 × 36 grid. Survivor groups and infected encounter one another through sight and building entrances. Keep encounters driven by people moving through the world. Avoid timed waves. The fixture is compiled into the core. The general district reader, round-trip checks and Cincinnati conversion remain open.
 
+B2 now supports staffing, rooftop farming, stockpiles, scavenging, equipment and upgrades. Play-test the first three dinners with a two-person crew and a larger group. Check whether travel and food costs leave enough time for recruiting.
+
 Next, play-test on a phone. Check crowded room selection, cross-block movement, warnings and visibility of incubation timers. Compare idle and pursuit frame times before increasing the population. Preserve entity IDs, infection timers, routes and random state in the save format.
 
 See the [Cincinnati data pilot](docs/cincinnati.md) for extraction and validation details.
