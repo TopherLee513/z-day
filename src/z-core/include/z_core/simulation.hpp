@@ -23,11 +23,17 @@ constexpr int day_ticks = 90 * 20;
 constexpr int grow_ticks = 40 * 20;
 
 enum class Outcome { playing, cleared, lost };
-struct Skills { int fighting = 0, perception = 0, foraging = 0, carpentry = 0; };
+struct Skills {
+    int fighting = 0, perception = 0, foraging = 0, carpentry = 0;
+    int cooking = 0, medicine = 0, shooting = 0;
+};
 
 struct Unit {
     Tile tile{};
     int hp = 100, fatigue = 0;
+    int morale = 60;
+    bool road = false, leisure = false;
+    int preference(int role) const;
     int danger = -1;
     bool infected = false, allied = false;
     Skills skills{};
@@ -71,6 +77,7 @@ public:
     [[nodiscard]] bool upgrade();
     [[nodiscard]] bool search_slot(int id, int slot);
     [[nodiscard]] bool use_item(int id, int slot);
+    [[nodiscard]] bool road_crew(int id, bool enabled);
     static bool visible(Tile a, Tile b);
     void step();
     const Snapshot &snapshot() const { return state_; }
@@ -81,6 +88,7 @@ private:
     Snapshot state_{};
     std::uint32_t random_;
     bool route(int id, Tile goal);
+    void routine(int id);
     void settlement();
     void deliver(Unit &unit);
     void arrive(Unit &unit);

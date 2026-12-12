@@ -20,7 +20,8 @@ Simulation::Simulation(std::uint32_t seed) : random_(seed) {
         u.allied = i < 2;
         u.tile = u.allied ? City::home : (block % 2 ? city.room(block * 5)
                                                     : City::local(block, {3 + i % 2, 5}));
-        u.skills = {2 + i % 4, 2 + (i * 3) % 5, 3 + (i + 1) % 3, 2 + i % 3};
+        u.skills = {2 + i % 4, 2 + (i * 3) % 5, 3 + (i + 1) % 3, 2 + i % 3,
+                    5 - i % 5, 1 + i * 2 % 5, 1 + i * 3 % 5};
     }
     for (int block = 0; block < City::blocks; ++block) {
         for (int j = 0; j < 4; ++j) {
@@ -39,6 +40,8 @@ Simulation::Simulation(const Snapshot &initial, std::uint32_t seed)
 
 void Simulation::turn(Unit &u) {
     u.infected = true;
+    u.road = u.leisure = false;
+    u.morale = 0;
     u.allied = false;
     u.skills = {};
     u.weapon = u.search = 0;
@@ -74,6 +77,8 @@ bool Simulation::move_to(Tile destination, int id) {
         !state_.units[id].active() || !City::contains(destination)) return false;
     if (!route(id, city.destination(destination))) return false;
     state_.units[id].job = -1;
+    state_.units[id].road = !(destination == City::home);
+    state_.units[id].leisure = false;
     if (state_.units[id].steps) {
         state_.units[id].search = 0;
         state_.units[id].target_slot = -1;
@@ -214,6 +219,7 @@ void Simulation::strike(Unit &a, Unit &b) {
         if (!b.incubation && (random_ >> 8) % 100 < 3) b.incubation = 15 * ticks_per_second;
     } else {
         damage = 9 + a.skills.fighting * 3 + a.weapon * 4;
+        if (a.road) damage += 2 + (a.weapon ? a.skills.shooting : 0);
         a.fatigue = std::min(100, a.fatigue + 8);
     }
     const bool protected_block = b.tile.x / market.width == 1 &&
@@ -222,6 +228,7 @@ void Simulation::strike(Unit &a, Unit &b) {
         --state_.walls;
         damage /= 2;
     }
+    if (!b.infected) b.morale = std::max(0, b.morale - 3);
     b.hp = std::max(0, b.hp - std::max(1, damage - b.armor * 2));
     if (!b.hp) b.steps = b.incubation = 0;
 }
@@ -266,7 +273,7 @@ bool Snapshot::staffed(int job) const {
     const int id = worker(job);
     if (id < 0) return false;
     const auto &u = units[id];
-    return !u.steps && !u.recovery && u.tile == city.room(first_home_room + job);
+    return !u.leisure && !u.steps && !u.recovery && u.tile == city.room(first_home_room + job);
 }
 
 bool Simulation::assign(int id, int job) {
@@ -279,6 +286,7 @@ bool Simulation::assign(int id, int job) {
     for (const auto &other : state_.units)
         if (other.infected && other.hp && other.tile == room) return false;
     if (!move_to(room, id)) return false;
+    u.road = false;
     u.job = job;
     return true;
 }
@@ -292,10 +300,66 @@ bool Simulation::upgrade() {
     return true;
 }
 
+int Unit::preference(int role) const {
+    switch (role) {
+    case garden: return skills.foraging;
+    case workshop: return skills.carpentry;
+    case clinic: return skills.medicine;
+    case kitchen: return skills.cooking;
+    case lookout: return skills.perception;
+    default: return -1;
+    }
+}
+
+bool Simulation::road_crew(int id, bool enabled) {
+    if (id < 0 || id >= Snapshot::population || !state_.units[id].active() ||
+        state_.outcome != Outcome::playing) return false;
+    auto &u = state_.units[id];
+    if (enabled == u.road) return true;
+    u.job = -1;
+    u.road = enabled;
+    u.leisure = false;
+    u.target_slot = -1;
+    u.search = u.steps = 0;
+    return enabled || route(id, City::home);
+}
+
+void Simulation::routine(int id) {
+    auto &u = state_.units[id];
+    if (!u.active() || u.road || u.incubation || u.recovery || u.search || u.steps) return;
+    // Stagger breaks so the whole settlement never clocks off together.
+    const int phase = (state_.tick + id * 137) % 1800;
+    if (u.job >= 0 && (phase < 1250 || phase >= 1500)) {
+        if (u.leisure) {
+            u.leisure = false;
+            route(id, city.room(first_home_room + u.job));
+        }
+        return;
+    }
+    if (u.job < 0 && (phase < 1250 || phase >= 1500) && state_.tick >= 200) {
+        int best = -1;
+        for (int j = 0; j < job_count; ++j) {
+            if (state_.worker(j) >= 0 || u.preference(j) <= u.preference(best)) continue;
+            bool safe = true;
+            for (const auto &other : state_.units)
+                if (other.hp && other.infected && other.tile == city.room(first_home_room + j))
+                    safe = false;
+            if (safe) best = j;
+        }
+        if (best >= 0 && assign(id, best)) return;
+    }
+    u.leisure = true;
+    if (state_.tick % 40 == 0) u.morale = std::min(100, u.morale + 3);
+    if (u.fatigue < 60 && state_.tick >= 100 && (state_.tick + id * 20) % 100 == 0) {
+        constexpr Tile stops[] = {{8,6},{6,5},{4,6},{7,7},{9,5},{8,4}};
+        route(id, City::local(4, stops[(state_.tick / 100 + id) % 6]));
+    }
+}
+
 void Simulation::settlement() {
     auto &s = state_;
     for (auto &u : s.units)
-        if (u.active() && u.job >= 0 && !u.steps && !u.recovery) deliver(u);
+        if (u.active() && u.job >= 0 && !u.leisure && !u.steps && !u.recovery) deliver(u);
     if (s.staffed(garden) && ++s.growth >= grow_ticks) {
         s.food += 2 * s.level;
         s.growth = 0;
@@ -305,17 +369,20 @@ void Simulation::settlement() {
     if (s.tick % (5 * ticks_per_second) == 0 && s.staffed(clinic)) {
         for (auto &u : s.units)
             if (u.active() && !u.recovery && u.tile.x / market.width == 1 &&
-                u.tile.y / market.height == 1) u.hp = std::min(100, u.hp + 5);
+                u.tile.y / market.height == 1) u.hp = std::min(100, u.hp + 3 + s.units[s.worker(clinic)].skills.medicine);
     }
     if (s.tick % day_ticks != 0) return;
     s.missed = 0;
-    int portions = s.staffed(kitchen) && s.food > 0 ? 1 : 0;
+    int portions = 0;
+    if (s.staffed(kitchen) && s.food > 0)
+        portions = 1 + (s.units[s.worker(kitchen)].skills.cooking >= 4 && s.food >= 2 ? 1 : 0);
     for (auto &u : s.units) {
         if (!u.active()) continue;
         if (portions > 0) --portions;
         else if (s.food > 0) --s.food;
         else {
             ++s.missed;
+            u.morale = std::max(0, u.morale - 20);
             u.hp = std::max(0, u.hp - 20);
             u.fatigue = 100;
         }
@@ -339,7 +406,7 @@ void Simulation::step() {
             u.tile = City::tile(paths_[i][--u.steps]);
             ++u.distance;
             u.cooldown = u.pace();
-            if (!u.infected) u.fatigue = std::min(100, u.fatigue + 2);
+            if (!u.infected) u.fatigue = std::min(100, u.fatigue + (u.morale < 30 ? 3 : 2));
             if (!u.steps) arrive(u);
         } else if (!u.infected && !u.steps && !u.recovery && state_.tick % 10 == 0) {
             const bool resting = city.lot(u.tile) >= 0 || u.tile == City::home;
@@ -353,6 +420,8 @@ void Simulation::step() {
     }
     // Resolve searches after all movement and contact, in roster order.
     for (auto &u : state_.units) scavenge(u);
+    if (state_.tick % 20 == 0)
+        for (int i = 0; i < Snapshot::humans; ++i) routine(i);
     settlement();
     int crew = 0, threats = 0;
     for (const auto &u : state_.units) {
