@@ -36,9 +36,31 @@ bool Simulation::move_to(Tile destination) noexcept {
     return false;
 }
 
+void Simulation::arrive() noexcept {
+    if (state_.survivor == market.shelter) {
+        switch (state_.carrying) {
+        case Cargo::meals: state_.food += 3; break;
+        case Cargo::timber: state_.walls += 2; break;
+        case Cargo::recruit: ++state_.crew; break;
+        case Cargo::empty: break;
+        }
+        state_.carrying = Cargo::empty;
+    } else if (state_.carrying == Cargo::empty) {
+        for (std::size_t i = 0; i < supplies.size(); ++i) {
+            if (!state_.taken[i] && state_.survivor == market.sites[i]) {
+                state_.taken[i] = true;
+                state_.carrying = supplies[i];
+                break;
+            }
+        }
+    }
+}
+
 void Simulation::step() noexcept {
-    if (remaining_ > 0)
+    if (remaining_ > 0) {
         state_.survivor = route_[--remaining_];
+        if (remaining_ == 0) arrive();
+    }
     ++state_.tick;
 }
 

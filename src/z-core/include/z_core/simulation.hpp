@@ -5,9 +5,17 @@
 
 namespace zday {
 
+enum class Cargo { empty, meals, timber, recruit };
+inline constexpr std::array<Cargo, 5> supplies{
+    Cargo::meals, Cargo::meals, Cargo::timber, Cargo::timber, Cargo::recruit
+};
+
 struct Snapshot {
     std::uint32_t tick;
     Tile survivor;
+    int food = 3, walls = 3, crew = 2;
+    Cargo carrying = Cargo::empty;
+    std::array<bool, supplies.size()> taken{};
 };
 
 class Simulation {
@@ -25,6 +33,7 @@ public:
     [[nodiscard]] Snapshot snapshot() const noexcept;
 
 private:
+    void arrive() noexcept;
     Snapshot state_{0, market.shelter};
     std::array<Tile, width * height> route_{};
     int remaining_ = 0;

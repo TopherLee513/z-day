@@ -22,7 +22,22 @@ void expect_snapshot(const zday::Simulation &simulation, std::uint32_t tick,
 
 } // namespace
 
+void travel(zday::Simulation &game, zday::Tile target) {
+    check(game.move_to(target), "Unreachable target");
+    for (int i = 0; i < 32 && !(game.snapshot().survivor == target); ++i) game.step();
+    check(game.snapshot().survivor == target, "Failed to arrive");
+}
+
 int main() {
+    zday::Simulation run;
+    travel(run, zday::market.sites[0]);
+    check(run.snapshot().carrying == zday::Cargo::meals, "Missing cargo");
+    travel(run, zday::market.sites[1]);
+    check(!run.snapshot().taken[1], "Full pack consumed another cache");
+    travel(run, zday::market.shelter);
+    travel(run, zday::market.sites[0]);
+    travel(run, zday::market.shelter);
+    check(run.snapshot().food == 6, "Duplicate deposit");
     auto invalid = zday::market;
     invalid.shelter = {2, 2};
     check(!invalid.valid(), "Reject blocked shelter");
