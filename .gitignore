@@ -66,3 +66,12 @@ vcpkg_installed/
 # test output & cache
 Testing/
 .cache/
+
+# Godot local imports and generated extension libraries
+/z-project/.godot/
+/z-project/addons/z-day/bin/
+
+# Native build, staged editor project, and Godot exports
+/_build/
+/_app/
+/CMakeUserPresets.json

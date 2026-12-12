@@ -1,0 +1,10 @@
+[configuration]
+entry_symbol = "z_day_library_init"
+compatibility_minimum = "4.5"
+
+[libraries]
+linux.x86_64 = "bin/z-godot.linux.x86_64.so"
+linux.arm64 = "bin/z-godot.linux.arm64.so"
+windows.x86_64 = "bin/z-godot.windows.x86_64.dll"
+android.arm64 = "bin/libz-godot.android.arm64.so"
+web.wasm32 = "bin/z-godot.web.wasm32.wasm"

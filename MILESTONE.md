@@ -1,0 +1,132 @@
+# Z-Day development milestones
+
+[Game brief](Z-Day.md)
+
+## Product and release scope
+
+Z-Day is a single-player zombie survival strategy game. Start with a small, seeded group of survivors, establish a settlement, rescue and recruit people, and reclaim districts from growing zombie pressure. Assigning survivors to defense leaves fewer people available for construction, scavenging, and recovery. Reclaiming territory opens new resources and increases the perimeter to defend.
+
+The player commands individuals and groups from a 3D overhead view. Seeded zombie hordes and survivor groups begin in different territories and fight for control of connected districts. A run begins with an exposed settlement, builds through scavenging and defensive waves, and ends in district reclamation or settlement collapse. Use original artwork, interface, maps, rules, and fiction.
+
+| Release | Proposed scope | Completion |
+| --- | --- | --- |
+| Vertical slice | One 3D district built at runtime from a bundled open-data extract, with an authored settlement, recruitment encounter, and attack and counterattack | Finish a 15–25 minute scenario with a win, a loss, and a save/resume point |
+| Godot 1.0 | Offline campaign with a tutorial and three districts generated from bundled map data, seeded territory and starting groups, adjustable difficulty, local saves | Stable PC, Android, and browser packages on the declared support matrix |
+| Proteus stable ports | Same campaign objectives and simulation rules, with target-specific presentation and measured capacity limits | Independent stable package for each of Wii, Wii U, PS3, PS4, original Xbox, Xbox 360, and Xbox One |
+| Post-1.0 | Import and cache larger real-world cities, then prototype online play leading toward a persistent MMORPG | Separate release plans and operating budgets after the feasibility gates below |
+
+Campaign size, camera style, timing, release order, and performance goals are planning defaults. Confirm them during preproduction and revise them using playtests and hardware measurements. Ports start during foundation work and can release independently after passing their gates. Desktop starts with Windows x64 and Linux x64. Decide macOS support based on hardware access and packaging capacity before alpha.
+
+## Technical direction
+
+| Planned location | Responsibility |
+| --- | --- |
+| `src/z-core/` | Portable C++ simulation, rules, navigation, scenario objectives, seeded generation, save codecs |
+| `src/z-core/tests/` and a future headless runner | Command runner, replays, simulation tests, profiling, and content validation |
+| `src/z-godot/` and `z-project/` | Godot project, C++ GDExtension bridge, camera, controls, rendering, UI, audio, and platform lifecycle |
+| `frontends/proteus/` | Proteus game client and platform integration for console rendering, controls, UI, audio, storage, and lifecycle |
+| `content/` and `tools/` | Authoring sources, converters, validation, and target-specific asset cooking |
+| `tests/fixtures/` | Golden command logs, map and save fixtures, and performance scenarios |
+
+- Build the same core source into a static library or SDK-native object set per target. Use CMake/CTest for host development and preserve SDK-native build entry points where required. Use an explicit shared source manifest when build systems differ.
+- Start with a C++17 candidate and confirm its compiler, linker, and standard-library subset on every SDK before locking the baseline. Compile and run allocator/container probes. Keep filesystem, threading, networking, wall-clock time, exceptions, and RTTI out of the core's required runtime surface.
+- Drive the core with fixed ticks, starting at 20 Hz. Clients submit tick-stamped commands with stable IDs and consume read-only snapshots and events. Hosts own timing, input, rendering, sound, and persistent storage. GDScript may handle presentation glue. Godot physics and navigation may support visuals and picking.
+- Specify deterministic rules for RNG, iteration order, pathfinding ties, and arithmetic. Use explicit-width integer or fixed-point quantities where arithmetic affects outcomes. Canonicalize byte order and schema versions for saves, scenario assets, and replay records. Compare state hashes across supported builds using the same content, simulation profile, seed, and commands.
+- Normalize open geodata offline to local metric coordinates and stable road, building, and block IDs. Package compact district chunks. At runtime, use shared C++ to generate district topology, footprints, seeded territory, and navigation from the chunks. Godot and Proteus build render geometry from those outputs. Bake reusable art and audio into target packs. Keep campaign data and rules shared. If a low-memory profile changes simulation-affecting limits, record its ID in saves and replays and verify every campaign objective under that profile.
+- Keep the Godot and Proteus clients thin. Reuse Proteus engine facilities after inspecting the actual API and supported backends. Keep game-specific policies in Z-Day and general platform fixes in Proteus.
+
+## Target matrix
+
+The SDKs below are candidates until an actual Proteus or Godot build runs on the target. Pin versions and the required host environment after the smoke tests.
+
+| Target | Client and toolchain path | First platform proof |
+| --- | --- | --- |
+| Windows and Linux PC | Godot 4, matching export templates and `godot-cpp`, native GDExtension libraries | Packaged editor-free launch, input, and save/restore on both operating systems |
+| Android | Godot Android export, pinned Android SDK/NDK, arm64-v8a first | Install APK and run the native extension on physical hardware. Exercise touch, pause/resume, and interrupted writes. Produce signed AAB if shipping through Play |
+| Web | Godot Compatibility renderer, Emscripten-built WASM extension with matching templates and Extension Support enabled | Run hosted export with its actual deployment headers. Test first-interaction audio, focus, persistence, and cold load across the declared browsers |
+| Wii | Proteus, devkitPro devkitPPC + libogc | Launch DOL. Exercise Wii Remote or supported pad, low-resolution UI, asset loading, and save to supported storage. [devkitPro Wii rules](https://github.com/devkitPro/devkitppc-rules/blob/master/wii_rules) |
+| Wii U | Proteus, devkitPPC + WUT | Launch RPX using the chosen runtime. Verify TV/GamePad behavior, input, audio, and saves. [WUT](https://github.com/devkitPro/wut) |
+| PS3 | Proteus, PSL1GHT toolchain | Run the core on the PPU. Exercise controller, renderer, audio, and storage on hardware. [PSL1GHT](https://github.com/ps3dev/PSL1GHT) |
+| PS4 | Proteus, OpenOrbis candidate | Launch a packaged build on the declared homebrew environment. Exercise controller, renderer, audio, and storage. [OpenOrbis](https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain) |
+| Original Xbox | Proteus, XboxDev nxdk candidate | Boot XBE and measure available memory with a representative asset pack and pad navigation. [nxdk](https://github.com/XboxDev/nxdk) |
+| Xbox 360 | Proteus, Free60 libxenon candidate | Prove C++ runtime compatibility and run the shared scene on hardware, including usable graphics, input, audio, and save backends. [libxenon](https://github.com/Free60Project/libxenon) |
+| Xbox One | Proteus hosted in a C++ UWP app under Xbox Developer Mode as the initial candidate | Deploy an app package on Xbox One and measure graphics, controller, app storage, suspend/resume, and runtime resource limits. [Microsoft Xbox UWP FAQ](https://learn.microsoft.com/en-us/previous-versions/windows/uwp/xbox-apps/frequently-asked-questions) |
+
+For Web, validate whether the pinned extension and template work together in the intended threading mode. Prefer the simplest configuration the proof supports. Prove cross-origin isolation on the intended host for the Web extension export. If extension loading or hosting is a blocker, build a custom Godot Web export template with a static C++ engine module around the same core and repeat the deployment tests. Provide browser save import/export if persistence is unavailable or unreliable. [Godot Web export](https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_web.html)
+
+## 0. Preproduction and toolchain proof
+
+- [ ] Write the one-page scenario specification with the starting roster, initial resources, day/night schedule, territory rules, and win/loss conditions.
+- [ ] Prototype the 3D camera, ground picking, survivor selection, settlement menu, and readable HUD for mouse, touch, and controller. Use a flat test board while the map pipeline is built.
+- [ ] Identify the Proteus repository, revision, build instructions, available SDKs, reusable APIs, test hardware, and owner for each target. Record gaps in rendering, input, sound, storage, and packaging.
+- [ ] Pin Godot, `godot-cpp`, desktop compilers, Android SDK/NDK, Emscripten, and viable console SDK revisions. Document install locations and reproducible host or runner setup.
+- [ ] Set up the source layout and build matrix. Compile a seeded core tick, issue an input command, display a moving marker, play a sound, and round-trip a save through each candidate target. Use PC, Android, hosted Web, Wii, and original Xbox as the first proofs. Run remaining target proofs in parallel with core work as hardware becomes available.
+- [ ] Compare initial state hashes and confirm 32-bit, 64-bit, little-endian and big-endian behavior on applicable targets. Measure startup, memory, and frame cost. Record any backend blockers with a specific follow-up milestone.
+- [ ] **Exit.** Godot PC, Android, and hosted Web plus one constrained Proteus target run the same sample. Every other target has a successful proof or a recorded blocker, owner, and next test.
+
+## 1. Playable graybox
+
+- [ ] Implement fixed ticks, seeded RNG, commands and event output, stable entity IDs, tile occupancy and navigation, and a headless scenario runner.
+- [ ] Model survivors, settlement stockpiles, build slots, district boundaries, and objectives. Add food and materials, job assignment, supply collection, barricade construction, combat, and basic zombie behavior.
+- [ ] Complete a loop in which the player scouts, recruits, scavenges, builds, survives a raid, and reclaims one block. Handle unreachable targets, blocked construction, deaths, depleted resources, and failed objectives.
+- [ ] Implement Godot mouse/keyboard controls and the baseline gamepad and touch command schemes. Verify a Proteus client can drive the same command loop using a pad or supported pointer.
+- [ ] Add versioned local saves, slot metadata, integrity checks, a previous valid save, storage error handling, and reproducible command logs. Test interrupted saves through each host's storage adapter.
+- [ ] **Exit.** Play from a fresh start to victory and defeat in Godot. Replay fixture commands in headless native and WASM builds plus the initial Proteus target and compare canonical state hashes.
+
+## 2. Vertical slice
+
+- [ ] Normalize one bundled open-data extract offline. Generate road surfaces, building meshes, block boundaries, and shared navigation at runtime. Derive fallback heights when the source has incomplete height data. Preserve source attribution and use authored overlays for tutorial and encounter placement.
+- [ ] Seed horde zones and survivor territories from navigable blocks. Validate connected routes, fair starting separation, and reproducible placement. Implement contested control, reinforcements, retreat, and ownership changes in the portable simulation. Verify that AI groups can take or lose territory without player interaction.
+- [ ] Add group selection, rally points, context actions, camera navigation, pause and speed controls as appropriate, resource feedback, an objective log, and clear reasons for failed commands.
+- [ ] Finish representative art and audio with clear unit silhouettes, readable controller focus, touch-safe targets, adjustable UI scale, and a screen-safe layout.
+- [ ] Establish the map editor/import workflow, shared schemas, and per-target cooker. Validate reachability, asset references, spawn points, and pack size before producing builds.
+- [ ] Add spatial indexing, bounded pathfinding work, and horde update budgets as profiling requires. Start with presentation reductions such as texture size, particles, audio voices, and view distance. Confirm any simulation limits through campaign validation.
+- [ ] Run the slice on PC, Android, Web, and a constrained Proteus target. Use a siege fixture to record P95 frame and tick times, peak memory, and load time across reference devices. Aim for 60 fps on desktop and 30 fps on lower-tier hardware, with simulation work comfortably inside the fixed tick budget. Freeze target-specific thresholds and fixture counts from measurements before alpha.
+- [ ] **Exit.** A new player can complete the slice using each input scheme. End-of-scenario pressure stays within the agreed budgets and the Proteus build uses the shared scenario data.
+
+## 3. Alpha and feature complete
+
+- [ ] Implement the full campaign loop across three districts, including persistent survivors and settlement progression, seeded roster variety, unavailable or injured survivors, resource scarcity, defense escalation, and campaign ending.
+- [ ] Produce three bundled district datasets with original objectives, encounters, artwork, music, sound, and tutorial prompts. Track asset provenance, licenses, and credits from ingestion to package.
+- [ ] Add settings, control bindings where supported, audio sliders, readable contrast and scalable text, difficulty, pause behavior, loading and failure screens, save slots, and replay export for reproducing bugs.
+- [ ] Lock supported OS/device/browser combinations, memory and pack-size budgets, and save guarantees. Validate any save migration that was promised to testers.
+- [ ] Finish a playable campaign build on each feasible Proteus backend. Add missing adapters against Proteus and verify the weakest target can complete the same objectives. Put remaining blockers into the corresponding target's release backlog.
+- [ ] Add CI for host builds, warnings, sanitizers, content validation, replay fixtures, Godot export builds, and cross-compiles where SDK access permits. Use manual hardware reports for the remaining checks.
+- [ ] **Exit.** All intended 1.0 systems and campaign objectives are present. Freeze feature additions and triage work by crashes, save integrity, stalled progression, usability, and performance.
+
+## 4. Beta and release candidate
+
+- [ ] Run blind playtests across input schemes. Balance early recruitment, settlement upkeep, defense scaling, recovery after losses, and territory incentives.
+- [ ] Run campaign playthroughs, stress sessions, and save migration/corruption tests. Cover low storage, controller reconnect, resolution changes, Android suspend/termination, browser reload and tab throttling, and console storage removal during saves where applicable.
+- [ ] Recheck the siege fixture against per-target budgets, plus late-campaign memory and long-session stability. Compare replay artifacts on representative architecture families.
+- [ ] Rebuild from a clean checkout and produce versioned export artifacts, symbols, build manifests, checksums, installation notes, release notes, credits, and third-party notices. Keep signing credentials outside the repository and verify release signing where required.
+- [ ] Test downloadable PC archives or installers, clean Android install and update, and production Web hosting with compression, cache invalidation, and upgrade/reload behavior. Verify each Proteus package on the intended hardware launch and storage setup.
+- [ ] **Exit.** A clean install and supported upgrade pass on each target being released. No open crash, data-loss, or campaign-blocking defects. Document known lower-severity issues and the rollback procedure.
+
+## 5. Stable releases and maintenance
+
+- [ ] Tag the tested Godot 1.0 build, publish PC, Android, and Web artifacts to the selected channels, and verify downloads and production Web startup from a clean client. Archive symbols and the reproducible build manifest.
+- [ ] For Wii, Wii U, PS3, PS4, original Xbox, Xbox 360, and Xbox One, record individual statuses for SDK proof, campaign complete, beta, and stable. Each stable port needs a real-hardware playthrough covering input, saves, the heaviest scenario, fresh install/update, and final package launch. Keep release prerequisites visible for any target still in progress.
+- [ ] Publish each verified Proteus build with supported hardware/runtime, controls, storage requirements, package format, and known limitations. Treat Xbox One Developer Mode distribution as its own path. Any retail console release is a separate publishing track.
+- [ ] Track incoming bugs using game version, platform, save, and replay. Keep a last-known-good package, smoke-test hotfixes across affected adapters, and keep supported saves readable across updates.
+- [ ] **Exit.** Godot 1.0 is public and verified on its supported targets. The console program is complete when all seven requested ports have passed their stable release gates and are available through their documented distribution paths.
+
+## 6. Larger real-world cities and persistent online play
+
+- [ ] Prototype a city-scale import for London and New York using versioned open-data extracts. Split the city into streamable chunks, cache normalized data by source revision and converter version, and load neighboring districts within target memory limits. Preserve the same runtime geometry and territory pipeline as the bundled maps.
+- [ ] Verify data provenance, attribution, and distribution obligations for the chosen sources before public builds. Test source gaps, disconnected roads, dense downtown tiles, and reproducible regeneration. Let players select a city manually and seed a starting survivor group for that scenario. [OpenStreetMap licensing and attribution](https://www.openstreetmap.org/copyright)
+- [ ] Validate a city scenario from first rescue to reclamation. Expand to additional city shapes only once generation, memory, balance, and traversal checks pass.
+- [ ] Run the portable C++ core as a headless authoritative server for a small private co-op district. Validate player commands server-side, send filtered snapshots and events, handle reconnects, and prove persistence through a restart.
+- [ ] Prototype one persistent shard with opt-in accounts, durable settlement and territory ownership, contention rules, backups and restore drills, abuse reporting, moderation, and load tests. Define costs and capacity goals before enlarging the playtest.
+- [ ] Gate MMORPG production on repeatable shard recovery, acceptable latency and operating cost, fair progression, moderation staffing, and a sustainable content plan. Decide online platform support using each client's networking, account, and deployment capabilities.
+
+## Decisions that can block the schedule
+
+| Decision | When it needs an answer | How to close it |
+| --- | --- | --- |
+| Proteus repository and playable SDK matrix | Milestone 0 | Pin a revision, inventory backends and available hardware, and run the shared smoke test |
+| Godot Web extension and hosting model | Milestone 0 | Demonstrate a cold launch and save round-trip on the real host or schedule the custom template fallback |
+| Common C++ runtime and constrained profiles | Initial baseline in milestone 0, final limits in milestone 2 | Compile with every SDK and run the siege fixture on Wii and original Xbox before content scales up |
+| Supported PC, Android, and Web device tiers | Before alpha | Test representative hardware and browsers and commit to measurable budgets |
+| Storefronts, signing, and console release channels | Before beta | Verify account and distribution access and produce a clean install from the chosen channel |
+| Campaign production capacity | After the slice | Measure time to author and validate one district, then size the remaining production backlog |

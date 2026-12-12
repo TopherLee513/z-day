@@ -1,0 +1,26 @@
+#pragma once
+
+#include <godot_cpp/classes/ref_counted.hpp>
+#include <godot_cpp/variant/vector2i.hpp>
+
+#include "z_core/simulation.hpp"
+
+namespace zday::godot_bridge {
+
+class ZSimulation : public godot::RefCounted {
+    GDCLASS(ZSimulation, godot::RefCounted)
+
+public:
+    bool move_to(godot::Vector2i tile);
+    void step();
+    godot::Vector2i get_survivor_tile() const;
+    godot::Vector2i get_grid_size() const;
+
+protected:
+    static void _bind_methods();
+
+private:
+    Simulation simulation_;
+};
+
+} // namespace zday::godot_bridge

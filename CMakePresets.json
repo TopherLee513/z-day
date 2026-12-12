@@ -1,0 +1,60 @@
+{
+    "version": 3,
+    "configurePresets": [
+        {
+            "name": "core",
+            "displayName": "Portable C++ core",
+            "generator": "Ninja",
+            "binaryDir": "${sourceDir}/_build/${presetName}",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Debug",
+                "Z_DAY_BUILD_GODOT": "OFF"
+            }
+        },
+        {
+            "name": "godot",
+            "displayName": "Core and native Godot GDExtension",
+            "inherits": "core",
+            "cacheVariables": {
+                "Z_DAY_BUILD_GODOT": "ON",
+                "Z_DAY_GODOT_CPP_DIR": "${sourceDir}/_build/deps/godot-cpp",
+                "CMAKE_INSTALL_PREFIX": "${sourceDir}/_build/z-godot"
+            }
+        },
+        {
+            "name": "godot-android",
+            "displayName": "Core and Android ARM64 GDExtension",
+            "inherits": "godot",
+            "toolchainFile": "$env{ANDROID_NDK_ROOT}/build/cmake/android.toolchain.cmake",
+            "cacheVariables": {
+                "ANDROID_ABI": "arm64-v8a",
+                "ANDROID_PLATFORM": "android-24",
+                "BUILD_TESTING": "OFF"
+            }
+        },
+        {
+            "name": "godot-web",
+            "displayName": "Core and WebAssembly GDExtension",
+            "inherits": "godot",
+            "toolchainFile": "$env{EMSDK}/upstream/emscripten/cmake/Modules/Platform/Emscripten.cmake",
+            "cacheVariables": {
+                "BUILD_TESTING": "OFF",
+                "GODOTCPP_THREADS": "OFF"
+            }
+        }
+    ],
+    "buildPresets": [
+        { "name": "core", "configurePreset": "core" },
+        { "name": "godot", "configurePreset": "godot", "targets": ["z-godot"] },
+        { "name": "stage-godot", "configurePreset": "godot", "targets": ["z-project"] },
+        { "name": "stage-android", "configurePreset": "godot-android", "targets": ["z-project"] },
+        { "name": "stage-web", "configurePreset": "godot-web", "targets": ["z-project"] }
+    ],
+    "testPresets": [
+        {
+            "name": "core",
+            "configurePreset": "core",
+            "output": { "outputOnFailure": true }
+        }
+    ]
+}
