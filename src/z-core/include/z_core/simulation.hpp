@@ -31,7 +31,7 @@ struct Skills {
 struct Unit {
     Tile tile{};
     int hp = 100, fatigue = 0;
-    int morale = 60;
+    int morale = 60, group = -1;
     bool road = false, leisure = false;
     int preference(int role) const;
     int danger = -1;
@@ -51,7 +51,13 @@ struct Unit {
     int pace() const { return infected ? 6 : (tired() ? 6 : 3); }
 };
 
+struct Group {
+    int block, relation; // -1 hostile, 0 neutral, 1 ally
+    int food = 3, wood = 0, level = 1;
+};
+
 struct Snapshot {
+    std::array<Group, 4> groups{{{0,0},{2,-1},{6,1},{8,0}}};
     static constexpr int humans = City::blocks * 2, population = City::blocks * 6;
     std::array<Unit, population> units{};
     std::array<bool, city.supplies.size()> taken{};
@@ -70,7 +76,7 @@ public:
     static constexpr int width = City::width, height = City::height, ticks_per_second = 20;
     static constexpr auto &buildings = city.buildings;
     explicit Simulation(std::uint32_t seed = 1);
-    void set_seed(std::uint32_t seed) { random_ = seed; }
+    void set_seed(std::uint32_t seed) { random_ = roam_ = seed; }
     Simulation(const Snapshot &initial, std::uint32_t seed);
     [[nodiscard]] bool move_to(Tile destination, int id = 0);
     [[nodiscard]] bool assign(int id, int job);
@@ -78,6 +84,7 @@ public:
     [[nodiscard]] bool search_slot(int id, int slot);
     [[nodiscard]] bool use_item(int id, int slot);
     [[nodiscard]] bool road_crew(int id, bool enabled);
+    [[nodiscard]] bool offer(int group);
     static bool visible(Tile a, Tile b);
     void step();
     const Snapshot &snapshot() const { return state_; }
@@ -86,7 +93,8 @@ private:
     using Path = std::array<std::uint16_t, City::cells>;
     std::array<Path, Snapshot::population> paths_;
     Snapshot state_{};
-    std::uint32_t random_;
+    std::uint32_t random_, roam_;
+    void neighbors(int id);
     bool route(int id, Tile goal);
     void routine(int id);
     void settlement();

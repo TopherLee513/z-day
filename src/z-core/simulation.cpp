@@ -11,13 +11,15 @@ int distance(Tile a, Tile b) {
 }
 }
 
-Simulation::Simulation(std::uint32_t seed) : random_(seed) {
+Simulation::Simulation(std::uint32_t seed) : random_(seed), roam_(seed) {
     // Two survivors per block, with the initial pair in the center.
     constexpr int blocks[] = {4, 0, 1, 2, 3, 5, 6, 7, 8};
     for (int i = 0; i < Snapshot::humans; ++i) {
         auto &u = state_.units[i];
         const int block = blocks[i / 2];
         u.allied = i < 2;
+        for (int g = 0; g < int(state_.groups.size()); ++g)
+            if (state_.groups[g].block == block) u.group = g;
         u.tile = u.allied ? City::home : (block % 2 ? city.room(block * 5)
                                                     : City::local(block, {3 + i % 2, 5}));
         u.skills = {2 + i % 4, 2 + (i * 3) % 5, 3 + (i + 1) % 3, 2 + i % 3,
@@ -34,12 +36,13 @@ Simulation::Simulation(std::uint32_t seed) : random_(seed) {
 }
 
 Simulation::Simulation(const Snapshot &initial, std::uint32_t seed)
-    : state_(initial), random_(seed) {
+    : state_(initial), random_(seed), roam_(seed) {
     for (auto &u : state_.units) u.steps = 0;
 }
 
 void Simulation::turn(Unit &u) {
     u.infected = true;
+    u.group = -1;
     u.road = u.leisure = false;
     u.morale = 0;
     u.allied = false;
@@ -192,7 +195,8 @@ bool Simulation::search_slot(int id, int slot) {
 
 void Simulation::scavenge(Unit &u) {
     const int room = city.lot(u.tile);
-    if (!u.active() || room < 0 || u.steps || u.recovery) {
+    if ((!u.active() && (u.group < 0 || u.target_slot < 0)) || !u.hp ||
+        room < 0 || u.steps || u.recovery) {
         u.search = 0;
         return;
     }
@@ -241,9 +245,14 @@ void Simulation::encounter(int id) {
         auto &b = state_.units[j];
         if (!b.hp || j == id) continue;
         const int d = distance(a.tile, b.tile);
-        if (a.active() && !b.infected && !b.allied && d <= 2 && visible(a.tile, b.tile))
+        if (a.active() && !b.infected && !b.allied && b.group < 0 && d <= 2 && visible(a.tile, b.tile))
             b.allied = true;
-        if (a.infected == b.infected || d > range || !visible(a.tile, b.tile)) continue;
+        if (d > range) continue;
+        if (a.infected == b.infected) {
+            const int g = a.active() ? b.group : b.active() ? a.group : -1;
+            if (g < 0 || state_.groups[g].relation >= 0) continue;
+        }
+        if (!visible(a.tile, b.tile)) continue;
         target = j;
         range = d - 1;
     }
@@ -257,6 +266,12 @@ void Simulation::encounter(int id) {
     if (distance(a.tile, b.tile) <= 1) {
         if (a.infected) a.steps = 0;
         if (!a.recovery) strike(a, b);
+    } else if (a.group >= 0 && !a.cooldown && b.active() &&
+               City::local(state_.groups[a.group].block,
+                           {b.tile.x % market.width, b.tile.y % market.height}) == b.tile) {
+        a.target_slot = -1;
+        a.search = 0;
+        route(id, b.tile);
     } else if (a.infected && !a.cooldown) {
         route(id, b.tile);
     }
@@ -372,6 +387,16 @@ void Simulation::settlement() {
                 u.tile.y / market.height == 1) u.hp = std::min(100, u.hp + 3 + s.units[s.worker(clinic)].skills.medicine);
     }
     if (s.tick % day_ticks != 0) return;
+    for (int i = 0; i < int(s.groups.size()); ++i) {
+        auto &g = s.groups[i];
+        int alive = 0;
+        for (const auto &u : s.units) if (u.hp && u.group == i) ++alive;
+        if (alive && g.relation > 0 && g.food > alive) {
+            ++s.food;
+            --g.food;
+        }
+        g.food = std::max(0, g.food - alive);
+    }
     s.missed = 0;
     int portions = 0;
     if (s.staffed(kitchen) && s.food > 0)
@@ -389,6 +414,77 @@ void Simulation::settlement() {
     }
 }
 
+bool Simulation::offer(int group) {
+    if (state_.outcome != Outcome::playing || group < 0 || group >= int(state_.groups.size()) ||
+        state_.food < 2) return false;
+    auto &g = state_.groups[group];
+    if (g.relation == 1) return false;
+    bool alive = false;
+    for (const auto &u : state_.units) if (u.hp && u.group == group) alive = true;
+    if (!alive) return false;
+    state_.food -= 2;
+    g.food += 2;
+    ++g.relation;
+    return true;
+}
+
+void Simulation::neighbors(int id) {
+    auto &u = state_.units[id];
+    if (!u.hp || u.recovery || u.steps || u.danger >= 0) return;
+    if (u.infected) {
+        // Small seeded walks are independent of the infection dice.
+        if (state_.tick < 120 || (state_.tick + 17 * id) % 130) return;
+        constexpr Tile dirs[] = {{1,0},{0,1},{-1,0},{0,-1}};
+        roam_ = roam_ * 1664525u + 1013904223u;
+        for (int n = 0; n < 4; ++n) {
+            const auto d = dirs[((roam_ >> 16) + n) % 4];
+            const Tile next{u.tile.x + d.x, u.tile.y + d.y};
+            if (city.edge(u.tile, next)) {
+                route(id, next);
+                break;
+            }
+        }
+        return;
+    }
+    if (u.group < 0 || u.search || (state_.tick + id * 7) % 40) return;
+    auto &g = state_.groups[u.group];
+    const Tile hub = City::local(g.block, market.shelter);
+    if (u.cargo() != Item::empty) {
+        if (!(u.tile == hub)) {
+            route(id, hub);
+            return;
+        }
+        for (auto &item : u.pack) {
+            if (item == Item::meals) g.food += u.skills.foraging;
+            else if (item == Item::timber) g.wood += u.skills.carpentry;
+            else continue;
+            item = Item::empty;
+        }
+        ++u.deliveries;
+        if (g.level < 3 && g.wood >= g.level + 1) {
+            g.wood -= g.level + 1;
+            ++g.level;
+        }
+    }
+    for (int n = 0; n < 15; ++n) {
+        const int k = (n + (id % 2) * 3) % 15;
+        const int room = g.block * 5 + k % 5;
+        const int slot = k / 5;
+        if (state_.searched[room] & (1 << slot)) continue;
+        const auto item = container(room, slot).item;
+        if ((item == Item::weapon && u.weapon == 3) || (item == Item::armor && u.armor == 3)) continue;
+        bool reserved = false;
+        for (const auto &other : state_.units)
+            if (&other != &u && other.hp && other.group == u.group &&
+                other.target_slot == slot && other.goal == city.room(room)) reserved = true;
+        if (reserved) continue;
+        u.target_slot = slot;
+        route(id, city.room(room));
+        return;
+    }
+    if (!(u.tile == hub)) route(id, hub);
+}
+
 void Simulation::step() {
     if (state_.outcome != Outcome::playing) return;
     ++state_.tick;
@@ -402,6 +498,7 @@ void Simulation::step() {
         auto &u = state_.units[i];
         if (!u.hp) continue;
         encounter(i);
+        neighbors(i);
         if (u.steps && !u.cooldown) {
             u.tile = City::tile(paths_[i][--u.steps]);
             ++u.distance;

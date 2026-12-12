@@ -22,6 +22,13 @@ Snapshot pair_at(Tile a, Tile b) {
 }
 
 int main() {
+    Simulation town;
+    check(!town.offer(-1) && town.offer(1) && !town.offer(1), "Diplomacy cost");
+    advance(town, 400);
+    const auto &world = town.snapshot();
+    check(world.groups[1].relation == 0 && world.groups[0].level > 1 &&
+          world.units[2].deliveries > 0, "Independent scavenging and upgrades");
+    check(world.units[18].distance > 0, "No wandering");
     Simulation jobs;
     const auto &js = jobs.snapshot();
     advance(jobs, 190);
@@ -51,6 +58,7 @@ int main() {
     advance(base, 700);
     check(bs.food == 7 && bs.staffed(kitchen), "Harvest yield");
     auto shortage = bs;
+    for (auto &group : shortage.groups) group.relation = 0; // Isolate hunger from allied food aid.
     shortage.tick = day_ticks - 1;
     shortage.food = 0;
     shortage.timber = 10;
@@ -156,6 +164,7 @@ int main() {
     advance(resting, 150);
     check(!resting.snapshot().units[0].tired(), "Rest did not recover fatigue");
     initial.units[2].hp = 100;
+    initial.units[2].group = -1;
     initial.units[2].tile = {1, 7};
     Simulation rescue(initial, 2);
     rescue.step();
