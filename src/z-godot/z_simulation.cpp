@@ -14,7 +14,7 @@ godot::Dictionary ZSimulation::status() const {
         "Remy","Jan","Ian","Tess","Ty","Uma","Jae","Lia","Finn","Nico","Val","Eve",
         "Ash","Zoe","Kai","Ali","Pat","Kit"
     };
-    static_assert(std::size(names) == Snapshot::population);
+    static_assert(std::size(names) == Snapshot::humans);
     static constexpr const char *genders[] = {"Woman", "Man", "Nonbinary", "Man", "Woman"};
     godot::Dictionary result;
     result["home"] = point(City::home);
@@ -67,7 +67,7 @@ godot::Dictionary ZSimulation::status() const {
         if (u.hp) u.infected ? ++infected : ++people;
         godot::Dictionary p;
         p["id"] = id;
-        p["name"] = names[id];
+        p["name"] = id < Snapshot::humans ? godot::String(names[id]) : godot::String("Z") + godot::String::num_int64(id);
         p["gender"] = genders[id % std::size(genders)];
         p["speed"] = double(Simulation::ticks_per_second) / u.pace();
         p["distance"] = u.distance;

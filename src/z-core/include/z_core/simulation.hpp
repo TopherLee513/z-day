@@ -1,4 +1,5 @@
 #pragma once
+#include <vector>
 
 #include "city.hpp"
 
@@ -18,7 +19,7 @@ constexpr Cache container(int room, int slot) {
     return layouts[room % 5][slot];
 }
 enum Job { garden, workshop, clinic, kitchen, lookout, job_count };
-constexpr int first_home_room = 4 * market.buildings.size();
+constexpr int first_home_room = (City::blocks / 2) * market.buildings.size();
 constexpr int day_ticks = 90 * 20;
 constexpr int grow_ticks = 40 * 20;
 
@@ -58,8 +59,8 @@ struct Group {
 };
 
 struct Snapshot {
-    std::array<Group, 4> groups{{{0,0},{2,-1},{6,1},{8,0}}};
-    static constexpr int humans = City::blocks * 2, population = City::blocks * 6;
+    std::array<Group, 4> groups{{{0,0},{4,-1},{20,1},{24,0}}};
+    static constexpr int humans = City::blocks * 2 + 4, population = humans + City::blocks * 4;
     std::array<Unit, population> units{};
     std::array<bool, city.supplies.size()> taken{};
     std::array<int, city.buildings.size()> searched{}; // Three independent depletion bits per room.
@@ -68,7 +69,7 @@ struct Snapshot {
     int worker(int job) const;
     bool staffed(int job) const;
     std::uint32_t tick = 0;
-    int food = 3, walls = 3;
+    int food = 9, walls = 3;
     Outcome outcome = Outcome::playing;
 };
 
@@ -92,7 +93,7 @@ public:
 
 private:
     using Path = std::array<std::uint16_t, City::cells>;
-    std::array<Path, Snapshot::population> paths_;
+    std::vector<Path> paths_ = std::vector<Path>(Snapshot::population);
     Snapshot state_{};
     std::uint32_t random_, roam_;
     void neighbors(int id);

@@ -3,20 +3,20 @@ extends Control
 signal focus_block(block: Vector2i)
 
 var view := Rect2()
-var current := Vector2i.ONE
+var current := Vector2i(2, 2)
 var state := {}
 
 
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		focus_block.emit(Vector2i(event.position / size * 3.0))
+		focus_block.emit(Vector2i(event.position / size * 5.0))
 		accept_event()
 
 
 func _draw() -> void:
-	var cell := size / 3.0
-	for y in 3:
-		for x in 3:
+	var cell := size / 5.0
+	for y in 5:
+		for x in 5:
 			var rect := Rect2(Vector2(x, y) * cell, cell).grow(-1)
 			draw_rect(rect, Color("#31454b"))
 

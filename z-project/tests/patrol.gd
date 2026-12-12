@@ -29,12 +29,12 @@ func _test() -> void:
 	_click(hud.action)
 	_click(hud.pause_button)
 	_advance(400)
-	if not hud.stopped or scene.previous.infected != 36 or scene.previous.people != 18:
+	if not hud.stopped or scene.previous.infected != 100 or scene.previous.people != 54:
 		quit(1)
 		return
 	_click(hud.action)
 	_click(hud.roster[0])
-	_click(hud.markers[Vector2i(17,15)])
+	_click(hud.markers[Vector2i(33,27)])
 	_advance(40)
 	if scene.previous.units[0].cargo != 1:
 		push_error("Food pickup failed")
@@ -42,12 +42,12 @@ func _test() -> void:
 		return
 	_click(hud.home_button)
 	_advance(55)
-	if scene.previous.units[0].deliveries != 1 or scene.previous.food <= 3:
+	if scene.previous.units[0].deliveries != 1 or scene.previous.food <= 9:
 		push_error("Delivery failed")
 		quit(1)
 		return
 	scene._restart()
-	if scene.selected.size() or scene.previous.food != 3 or scene.previous.crew.size() != 2:
+	if scene.selected.size() or scene.previous.food != 9 or scene.previous.crew.size() != 6:
 		quit(1)
 		return
 	hud.pause_game()

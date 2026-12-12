@@ -24,19 +24,19 @@ func _test() -> void:
 	var hud: CanvasLayer = scene.hud
 	_click(hud.action)
 	_gesture(Vector2(540, 300), Vector2(400, 300))
-	if not is_equal_approx(scene.center.x, 27.5):
+	if not is_equal_approx(scene.center.x, 43.5):
 		push_error("Camera did not cross the block continuously")
 		quit(1)
 		return
-	for i in 6:
+	for i in 8:
 		_click(hud.minus_button)
-	if scene.camera.size != 45 or not scene.models[8].visible or not scene.models[14].visible:
+	if scene.camera.size != 75 or not scene.models[8].visible or not scene.models[14].visible:
 		push_error("Full district zoom failed")
 		quit(1)
 		return
-	scene._zoom(1.0 / 3.0)
-	scene._focus(Vector2i.ONE)
-	var goal: Vector2 = scene.camera.unproject_position(Vector3(22.5, 0, 17.5))
+	scene._zoom(1.0 / 5.0)
+	scene._focus(Vector2i(2, 2))
+	var goal: Vector2 = scene.camera.unproject_position(Vector3(38.5, 0, 29.5))
 	_tap(goal)
 	_advance(5)
 	if scene.previous.units[0].tile != scene.previous.home:
@@ -50,7 +50,7 @@ func _test() -> void:
 		return
 	_tap(goal)
 	_advance(10)
-	if scene.previous.units[1].tile != Vector2i(22, 17) or scene.previous.units[0].tile != scene.previous.home:
+	if scene.previous.units[1].tile != Vector2i(38, 29) or scene.previous.units[0].tile != scene.previous.home:
 		push_error("Independent movement failed")
 		quit(1)
 		return
@@ -72,16 +72,16 @@ func _test() -> void:
 		push_error("Box select failed")
 		quit(1)
 		return
-	_tap(scene.camera.unproject_position(Vector3(19.5, 0, 18.5)))
+	_tap(scene.camera.unproject_position(Vector3(35.5, 0, 30.5)))
 	_advance(20)
 	for unit in scene.previous.units.slice(0, 2):
-		if unit.tile != Vector2i(19, 18):
+		if unit.tile != Vector2i(35, 30):
 			push_error("Group move failed")
 			quit(1)
 			return
 	_click(hud.roster[0])
-	_tap(hud.map.position + Vector2(20, 55))
-	if hud.map.current != Vector2i(0, 1):
+	_tap(hud.map.position + Vector2(43, 55))
+	if hud.map.current != Vector2i(1, 2):
 		push_error("Map focus failed")
 		quit(1)
 		return
@@ -93,7 +93,7 @@ func _test() -> void:
 		quit(1)
 		return
 	_click(hud.all_button)
-	if scene.selected.size() < 3:
+	if scene.selected.size() < 7:
 		push_error("Select all failed")
 		quit(1)
 		return

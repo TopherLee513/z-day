@@ -77,7 +77,7 @@ func _restart() -> void:
 	camera.size = 15
 	simulation = ZSimulation.new()
 	simulation.set_seed(randi_range(1, 2147483646))
-	_focus(Vector2i.ONE)
+	_focus(Vector2i(2, 2))
 
 
 func _focus(block: Vector2i) -> void:
@@ -92,14 +92,14 @@ func _set_center(point: Vector2) -> void:
 	center = point.clamp(half_view, bounds - half_view)
 	var target := Vector3(center.x, 0, center.y)
 	camera.look_at_from_position(target + Vector3(0, 24, 4.5), target)
-	hud.map.current = Vector2i(center / (bounds / 3.0))
+	hud.map.current = Vector2i(center / (bounds / 5.0))
 	hud.map.view = Rect2((center - half_view) / bounds, 2 * half_view / bounds)
 
 
 func _zoom(factor: float) -> void:
 	if hud.stopped:
 		return
-	camera.size = clampf(camera.size * factor, 9, 45)
+	camera.size = clampf(camera.size * factor, 9, 75)
 	_set_center(center)
 	_present(previous)
 

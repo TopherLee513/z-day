@@ -12,16 +12,17 @@ int distance(Tile a, Tile b) {
 }
 
 Simulation::Simulation(std::uint32_t seed) : random_(seed), roam_(seed) {
-    // Two survivors per block, with the initial pair in the center.
-    constexpr int blocks[] = {4, 0, 1, 2, 3, 5, 6, 7, 8};
+    constexpr int blocks[] = {12,0,7,4,11,13,20,17,24,1,2,3,5,6,8,9,10,14,15,16,18,19,21,22,23,12,12};
+    constexpr Tile rally[] = {{5,6},{11,6},{5,5},{11,5}};
     for (int i = 0; i < Snapshot::humans; ++i) {
         auto &u = state_.units[i];
         const int block = blocks[i / 2];
-        u.allied = i < 2;
+        u.allied = block == City::blocks / 2;
         for (int g = 0; g < int(state_.groups.size()); ++g)
             if (state_.groups[g].block == block) u.group = g;
         u.tile = u.allied ? City::home : (block % 2 ? city.room(block * 5)
                                                     : City::local(block, {3 + i % 2, 5}));
+        if (i >= City::blocks * 2) u.tile = City::local(block, rally[i - City::blocks * 2]);
         u.skills = {2 + i % 4, 2 + (i * 3) % 5, 3 + (i + 1) % 3, 2 + i % 3,
                     5 - i % 5, 1 + i * 2 % 5, 1 + i * 3 % 5};
     }
@@ -233,8 +234,8 @@ void Simulation::strike(Unit &a, Unit &b) {
         if (a.road) damage += 2 + (a.weapon ? a.skills.shooting : 0);
         a.fatigue = std::min(100, a.fatigue + 8);
     }
-    const bool protected_block = b.tile.x / market.width == 1 &&
-        b.tile.y / market.height == 1 && state_.staffed(lookout);
+    const bool protected_block = b.tile.x / market.width == City::columns / 2 &&
+        b.tile.y / market.height == City::rows / 2 && state_.staffed(lookout);
     if ((b.tile == City::home || protected_block) && b.active() && state_.walls > 0) {
         --state_.walls;
         damage /= 2;
@@ -379,7 +380,7 @@ void Simulation::routine(int id) {
     if (state_.tick % 40 == 0) u.morale = std::min(100, u.morale + 3);
     if (u.fatigue < 60 && state_.tick >= 100 && (state_.tick + id * 20) % 100 == 0) {
         constexpr Tile stops[] = {{8,6},{6,5},{4,6},{7,7},{9,5},{8,4}};
-        route(id, City::local(4, stops[(state_.tick / 100 + id) % 6]));
+        route(id, City::local(City::blocks / 2, stops[(state_.tick / 100 + id) % 6]));
     }
 }
 
@@ -395,8 +396,8 @@ void Simulation::settlement() {
         s.walls = std::max(s.walls, std::min(4 + 4 * s.level, s.walls + 2));
     if (s.tick % (5 * ticks_per_second) == 0 && s.staffed(clinic)) {
         for (auto &u : s.units)
-            if (u.active() && !u.recovery && u.tile.x / market.width == 1 &&
-                u.tile.y / market.height == 1) u.hp = std::min(100, u.hp + 3 + s.units[s.worker(clinic)].skills.medicine);
+            if (u.active() && !u.recovery && u.tile.x / market.width == City::columns / 2 &&
+                u.tile.y / market.height == City::rows / 2) u.hp = std::min(100, u.hp + 3 + s.units[s.worker(clinic)].skills.medicine);
     }
     // A crew has to bring timber home before starting each timed build.
     for (int i = 0; i < int(s.groups.size()); ++i) {

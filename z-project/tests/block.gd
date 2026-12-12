@@ -11,12 +11,12 @@ func _test() -> void:
 	scene.hud.resume_game()
 	scene._choose(0)
 	var lots: Array = scene.simulation.get_buildings()
-	if lots.size() != 45 or scene.board.volumes.size() != 45:
+	if lots.size() != 125 or scene.board.volumes.size() != 125:
 		quit(1)
 		return
 	var camera: Camera3D = scene.camera
-	for y in 3:
-		for x in 3:
+	for y in 5:
+		for x in 5:
 			scene._focus(Vector2i(x, y))
 			for dy in 12:
 				for dx in 16:
@@ -31,13 +31,13 @@ func _test() -> void:
 						push_error("Picking mismatch at %s" % cell)
 						quit(1)
 						return
-	scene._focus(Vector2i.ONE)
-	scene._tap(camera.unproject_position(Vector3(19.5, 0, 15.5)))
+	scene._focus(Vector2i(2, 2))
+	scene._tap(camera.unproject_position(Vector3(35.5, 0, 27.5)))
 	for i in 50:
 		scene._physics_process(0.05)
-	if scene.previous.units[0].room != 20 or scene.models[0].position.y < 1:
+	if scene.previous.units[0].room != 60 or scene.models[0].position.y < 1:
 		push_error("Roof order failed")
 		quit(1)
 		return
-	print("Checked 1728 cells, 45 roofs and room entry")
+	print("Checked 4800 cells, 125 roofs and room entry")
 	quit()

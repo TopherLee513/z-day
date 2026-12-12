@@ -15,14 +15,14 @@ void advance(Simulation &s, int ticks) {
 Snapshot pair_at(Tile a, Tile b) {
     Snapshot state = Simulation().snapshot();
     for (auto &u : state.units) u.hp = 0;
-    state.units[0].hp = state.units[18].hp = 100;
+    state.units[0].hp = state.units[Snapshot::humans].hp = 100;
     state.units[0].tile = a;
-    state.units[18].tile = b;
+    state.units[Snapshot::humans].tile = b;
     return state;
 }
 
 int main() {
-    auto field = pair_at(city.room(20), {0, 0});
+    auto field = pair_at(city.room(first_home_room), {0, 0});
     auto &runner = field.units[0];
     runner.pack.fill(Item::water);
     runner.hp = 60;
@@ -37,11 +37,12 @@ int main() {
           "No recovery");
     check(kit.search_slot(0, 2), "Pantry search failed");
     advance(kit, 60);
-    check(kit.snapshot().units[0].count() == 5 && kit.snapshot().searched[20] == 4,
+    check(kit.snapshot().units[0].count() == 5 && kit.snapshot().searched[first_home_room] == 4,
           "Container did not deplete independently");
 
     auto aid = pair_at(City::home, {0, 0});
     aid.units[12].hp = 100;
+    aid.food = 3;
     aid.groups[2].food = 4;
     aid.tick = day_ticks - 1;
     Simulation allied(aid, 3);
@@ -59,13 +60,16 @@ int main() {
     truce.step();
     check(truce.snapshot().units[0].hp == 100, "Truce ignored");
     Simulation town;
-    check(!town.offer(-1) && town.offer(1) && !town.offer(1), "Diplomacy cost");
+    check(!town.offer(-1) && town.offer(1) && town.snapshot().food == 7, "Diplomacy cost");
     advance(town, 400);
     const auto &world = town.snapshot();
     check(world.groups[1].relation == 0 && world.groups[0].level > 1 &&
           world.units[2].deliveries > 0, "Independent scavenging and upgrades");
-    check(world.units[18].distance > 0, "No wandering");
-    Simulation jobs;
+    check(world.units[Snapshot::humans].distance > 0, "No wandering");
+    auto duo = Simulation().snapshot();
+    for (int i = 50; i < 54; ++i) duo.units[i].hp = 0;
+    duo.food = 3;
+    Simulation jobs(duo, 1);
     const auto &js = jobs.snapshot();
     advance(jobs, 190);
     check(js.units[0].distance > 0 && js.units[0].morale > 60, "No leisure");
@@ -77,7 +81,7 @@ int main() {
     check(jobs.road_crew(1, false), "Return");
     advance(jobs, 100);
     check(js.units[1].job == garden, "Did not resume work");
-    Simulation base;
+    Simulation base(duo, 1);
     const auto &bs = base.snapshot();
     check(!base.upgrade() && !base.assign(0, lookout), "Blocked or unaffordable action");
     check(base.assign(0, garden) && !base.assign(1, garden), "One worker per building");
@@ -116,43 +120,43 @@ int main() {
         indoor += city.lot(u.tile) >= 0;
         zombies += u.infected;
     }
-    check(indoor > 18 && zombies == 36, "Missing population");
+    check(indoor > 18 && zombies == 100, "Missing population");
     advance(game, 40);
     check(s.outcome == Outcome::playing && s.units[0].hp == 100 && s.walls == 3,
           "Unexpected timed attack");
-    check(!game.move_to({-1, 0}) && !game.move_to({0, 0}, 18), "Invalid order");
-    check(game.move_to({18, 14}), "Enter room");
+    check(!game.move_to({-1, 0}) && !game.move_to({0, 0}, Snapshot::humans), "Invalid order");
+    check(game.move_to({34, 26}), "Enter room");
     advance(game, 60);
-    check(s.units[0].tile == city.room(20) && s.units[1].tile == City::home,
+    check(s.units[0].tile == city.room(first_home_room) && s.units[1].tile == City::home,
           "Wrong occupant");
     check(game.move_to(City::home), "Exit room");
     advance(game, 60);
     check(s.units[0].tile == City::home, "Stuck indoors");
-    check(game.move_to(city.supplies[8]), "Food order");
+    check(game.move_to(city.supplies[24]), "Food order");
     advance(game, 60);
     check(s.units[0].cargo() == Item::meals && game.move_to(City::home), "Pickup");
     advance(game, 70);
     check(s.food >= 6 && s.units[0].deliveries == 1, "Expected food delivery and one healing meal");
 
-    Simulation loot;
+    Simulation loot(duo, 1);
     const auto &ls = loot.snapshot();
-    check(loot.move_to(city.room(21)), "Search order");
+    check(loot.move_to(city.room(first_home_room + 1)), "Search order");
     advance(loot, 30);
-    check(ls.units[0].search && !ls.searched[21], "Search takes time");
+    check(ls.units[0].search && !ls.searched[first_home_room + 1], "Search takes time");
     check(loot.move_to(City::home), "Cancel search");
     advance(loot, 70);
-    check(!ls.searched[21] && !ls.units[0].weapon, "Cancelled search yielded loot");
-    check(loot.move_to(city.room(21)) && loot.move_to(city.room(21), 1), "Shared search");
+    check(!ls.searched[first_home_room + 1] && !ls.units[0].weapon, "Cancelled search yielded loot");
+    check(loot.move_to(city.room(first_home_room + 1)) && loot.move_to(city.room(first_home_room + 1), 1), "Shared search");
     advance(loot, 100);
-    check(ls.searched[21] && ls.units[0].weapon == 1 && !ls.units[1].weapon, "Duplicate weapon");
+    check(ls.searched[first_home_room + 1] && ls.units[0].weapon == 1 && !ls.units[1].weapon, "Duplicate weapon");
     check(loot.search_slot(0, 1) && loot.search_slot(1, 1), "Shared wardrobe");
     advance(loot, 65);
-    check(ls.units[0].armor == 1 && !ls.units[1].armor && ls.searched[21] == 3,
+    check(ls.units[0].armor == 1 && !ls.units[1].armor && ls.searched[first_home_room + 1] == 3,
           "Contested armor duplicated");
     check(loot.search_slot(1, 2), "Toolbox");
     advance(loot, 65);
-    check(ls.units[1].count() == 1 && ls.searched[21] == 7, "Independent container");
-    check(loot.move_to(city.room(20), 1), "Wood order");
+    check(ls.units[1].count() == 1 && ls.searched[first_home_room + 1] == 7, "Independent container");
+    check(loot.move_to(city.room(first_home_room), 1), "Wood order");
     advance(loot, 110);
     check(ls.units[1].cargo() == Item::timber && loot.move_to(City::home, 1), "Wood pickup");
     advance(loot, 45);
@@ -160,21 +164,21 @@ int main() {
 
     Simulation hidden(pair_at({1, 3}, {6, 3}), 9);
     advance(hidden, 100);
-    check(hidden.snapshot().units[18].distance == 0, "Saw through wall");
+    check(hidden.snapshot().units[Snapshot::humans].distance == 0, "Saw through wall");
     Simulation sight(pair_at({1, 6}, {6, 6}), 2);
     sight.step();
-    check(sight.snapshot().units[18].tile == Tile{5,6}, "No pursuit");
+    check(sight.snapshot().units[Snapshot::humans].tile == Tile{5,6}, "No pursuit");
     advance(sight, 22);
-    check(sight.snapshot().units[0].hp < 100 && sight.snapshot().units[18].hp < 100,
+    check(sight.snapshot().units[0].hp < 100 && sight.snapshot().units[Snapshot::humans].hp < 100,
           "Missing contact damage");
     Simulation doorway(pair_at(city.room(0), {4,5}), 2);
     doorway.step();
-    check(doorway.snapshot().units[18].tile == city.room(0), "Infected did not enter");
+    check(doorway.snapshot().units[Snapshot::humans].tile == city.room(0), "Infected did not enter");
     doorway.step();
     check(doorway.snapshot().units[0].hp == 88, "No doorway contact");
     Simulation concealed(pair_at(city.room(0), {4,6}), 2);
     advance(concealed, 50);
-    check(concealed.snapshot().units[18].distance == 0, "Sight through roof");
+    check(concealed.snapshot().units[Snapshot::humans].distance == 0, "Sight through roof");
 
     auto initial = pair_at({1,6}, {2,6});
     initial.units[1].hp = 100;
@@ -193,9 +197,9 @@ int main() {
         }
     }
     check(cases > 15 && cases < 45, "Unexpected infection sample");
-    initial.units[0].fatigue = initial.units[18].fatigue = 100;
-    check(initial.units[0].tired() && !initial.units[18].tired(), "Fatigue rules");
-    initial.units[18].tile = {14,11};
+    initial.units[0].fatigue = initial.units[Snapshot::humans].fatigue = 100;
+    check(initial.units[0].tired() && !initial.units[Snapshot::humans].tired(), "Fatigue rules");
+    initial.units[Snapshot::humans].tile = {14,11};
     Simulation resting(initial, 1);
     advance(resting, 150);
     check(!resting.snapshot().units[0].tired(), "Rest did not recover fatigue");
@@ -206,11 +210,11 @@ int main() {
     rescue.step();
     check(rescue.move_to({0, 0}, 2), "Nearby survivor not recruited");
     auto outcome = pair_at({1,6}, {2,6});
-    outcome.units[18].hp = 1;
+    outcome.units[Snapshot::humans].hp = 1;
     Simulation clear(outcome, 1);
     clear.step();
     check(clear.snapshot().outcome == Outcome::cleared, "No victory");
-    outcome.units[18].hp = 100;
+    outcome.units[Snapshot::humans].hp = 100;
     outcome.units[0].hp = 1;
     Simulation lost(outcome, 1);
     lost.step();

@@ -73,7 +73,7 @@ func refresh(s: Dictionary) -> void:
 		for i in 4:
 			var g: Dictionary = s.groups[i]
 			factions[i].text = "%s%d    /    %s    /    %s    /    Level %d\n%d people     •     %d meals     •     %d wood" % [
-				char(65 + g.block % 3), 1 + int(g.block / 3), GROUPS[i], TERMS[g.relation + 1], g.level, g.count, g.food, g.wood]
+				char(65 + g.block % 5), 1 + int(g.block / 5), GROUPS[i], TERMS[g.relation + 1], g.level, g.count, g.food, g.wood]
 			offers[i].disabled = s.food < 2 or g.relation == 1 or not g.count
 			offers[i].text = "Disbanded" if not g.count else ("Allied" if g.relation == 1 else "Send 2 meals")
 		info.text = "Each crew searches local buildings and brings supplies to its own base."

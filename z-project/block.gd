@@ -73,8 +73,8 @@ func _street(size: Vector2i, offset: Vector3) -> void:
 	var center := offset + Vector3(size.x * 0.5, 0, size.y * 0.5)
 	_surface(0, center + Vector3.DOWN * 0.09, Vector3(size.x, 0.1, size.y), "#303c46")
 	_box(center + Vector3.DOWN * 0.04, Vector3(size.x - 2, 0.08, size.y - 2), "#696e6b")
-	var district := int(offset.x / size.x) + int(offset.z / size.y) * 3
-	_surface(1, center, Vector3(size.x - 4, 0.012, size.y - 4), PAVING[district])
+	var district := int(offset.x / size.x) + int(offset.z / size.y) * 5
+	_surface(1, center, Vector3(size.x - 4, 0.012, size.y - 4), PAVING[district % PAVING.size()])
 	_roadside(offset, district)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 541 + int(offset.x * 33 + offset.z)
@@ -152,7 +152,7 @@ func _roadside(origin: Vector3, district: int) -> void:
 
 
 func _landmark(roof: Vector3, district: int, kind: int) -> bool:
-	if district == 4 or (kind + district) % 3 == 0:
+	if district == 12 or (kind + district) % 3 == 0:
 		return false
 	match (district + 2 * kind) % 4:
 		0:
@@ -190,7 +190,7 @@ func _outposts(state: Dictionary) -> void:
 			_box(pos + Vector3(x,0.21,0), Vector3(0.09,0.04,0.6),"#413125")
 		street_loot[tile] = _batch()
 	for group in state.groups:
-		var pos := Vector3(group.block % 3 * state.block.x + 8.5, 0, int(group.block / 3) * state.block.y + 6.5)
+		var pos := Vector3(group.block % 5 * state.block.x + 8.5, 0, int(group.block / 5) * state.block.y + 6.5)
 		var stages := []
 		for i in 3:
 			var post := pos + Vector3((i - 1) * 0.54, 0, -0.56)
@@ -211,7 +211,7 @@ func _building(lot: Rect2i, i: int) -> void:
 	_surface(3, mid, extent, WALLS[kind])
 	var roof := Vector3(mid.x, h, mid.z)
 	var district := i / 5
-	var palette := kind if district == 4 else (kind + district) % 5
+	var palette := kind if district == 12 else (kind + district) % 5
 	_surface(2, roof, Vector3(extent.x - 0.16, 0.06, extent.z - 0.16), ROOFS[palette])
 	for side in [-1, 1]:
 		_box(roof + Vector3(0, 0.08, side * (extent.z / 2 - 0.06)), Vector3(extent.x, 0.15, 0.11), "#d1c5ae")
@@ -241,7 +241,7 @@ func _building(lot: Rect2i, i: int) -> void:
 		for step in 7:
 			_box(roof + Vector3(-1.5 + 0.47 * step, 0.07, 0.5), Vector3(0.22, 0.04, 0.42), "#d7a34c", 0.5)
 		_vent(roof + Vector3(-1.28, 0, -0.3))
-	elif i != 20:
+	elif i != 60:
 		_vent(roof + Vector3(-1.15, 0, -0.75))
 		for step in 4:
 			_box(roof + Vector3(-1.2 + 0.7 * step, 0.09, 0.35), Vector3(0.6, 0.1, 0.75), "#415867")

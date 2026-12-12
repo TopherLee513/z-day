@@ -13,7 +13,7 @@ func _test() -> void:
 		push_error("Road Crew not assigned")
 		quit(1)
 		return
-	scene._travel(Vector2i(24, 14))
+	scene._travel(Vector2i(40, 26))
 	_advance(85)
 	_click(hud.pack_button)
 	_click(hud.field.boxes[1])
@@ -24,7 +24,7 @@ func _test() -> void:
 		return
 	_click(hud.groups_button)
 	_click(hud.field.offers[1])
-	if scene.previous.food != 1 or scene.previous.groups[1].relation != 0:
+	if scene.previous.food != 7 or scene.previous.groups[1].relation != 0:
 		push_error("Food offer failed")
 		quit(1)
 		return

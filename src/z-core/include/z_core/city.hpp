@@ -7,11 +7,11 @@ namespace zday {
 // Each room is a single shared node behind a south-facing door. Streets
 // connect only to the threshold, never to the sides of a footprint.
 struct City {
-    static constexpr int columns = 3, rows = 3;
+    static constexpr int columns = 5, rows = 5;
     static constexpr int blocks = columns * rows;
     static constexpr int width = columns * market.width, height = rows * market.height;
     static constexpr int cells = width * height;
-    static constexpr Tile home{24, 18};
+    static constexpr Tile home{width / 2, height / 2};
     std::array<Building, blocks * market.buildings.size()> buildings{};
     std::array<int, cells> lots{};
     std::array<Tile, blocks * 2> supplies{};

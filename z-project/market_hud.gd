@@ -46,7 +46,7 @@ var next_button: Button
 
 const WORK := ["Garden", "Workshop", "Clinic", "Kitchen", "Lookout"]
 const GEAR := ["None", "Sparrow", "Rook", "Kestrel"]
-const BENEFITS := ["Harvest every 40 s", "Repair walls every 20 s", "Heal crew in B2", "Stretch dinner supplies", "Extend walls across B2"]
+const BENEFITS := ["Harvest every 40 s", "Repair walls every 20 s", "Heal crew in C3", "Stretch dinner supplies", "Extend walls across C3"]
 var base_panel: Panel
 var jobs: Array[Button] = []
 var job_labels: Array[Label] = []
@@ -67,7 +67,7 @@ func _build_base() -> void:
 	base_panel.add_theme_stylebox_override("panel", _style(Color("#0d1c23")))
 	add_child(base_panel)
 	base_panel.hide()
-	_label(base_panel, Rect2(30, 12, 900, 43), 26, GOLD).text = "B2    /    HOME BLOCK"
+	_label(base_panel, Rect2(30, 12, 900, 43), 26, GOLD).text = "C3    /    HOME BLOCK"
 	resources = _label(base_panel, Rect2(20, 58, 920, 32), 18, PAPER)
 	instructions = _label(base_panel, Rect2(20, 93, 920, 35), 17, MINT)
 	for i in WORK.size():
@@ -205,7 +205,7 @@ func build(state: Dictionary, buildings: Array) -> void:
 	multi.toggle_mode = true
 	all_button = _button(self, Rect2(809, 344, 142, 46), "Select all", PAPER, _all)
 	home_button = _button(self, Rect2(809, 398, 142, 46), "Go home", GOLD, _travel.bind(state.home))
-	_button(self, Rect2(809, 452, 142, 46), "Find unit", BLUE, _find)
+	_button(self, Rect2(809, 752, 142, 46), "Find unit", BLUE, _find)
 	pause_button = _button(self, Rect2(809, 534, 142, 52), "Pause", PAPER, pause_game)
 	minus_button = _button(self, Rect2(168, 548, 48, 44), "–", PAPER, func(): zoom.emit(1.25))
 	plus_button = _button(self, Rect2(224, 548, 48, 44), "+", PAPER, func(): zoom.emit(0.8))
@@ -254,7 +254,7 @@ func _find() -> void:
 	if inspected >= 0:
 		focus_block.emit(map.state.units[inspected].tile / map.state.block)
 	else:
-		focus_block.emit(Vector2i.ONE)
+		focus_block.emit(Vector2i(2, 2))
 
 
 func _choose_slot(slot: int) -> void:
