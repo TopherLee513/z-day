@@ -47,4 +47,25 @@ int main() {
     expect_snapshot(simulation, 4, {start.x, destination.y});
     simulation.step();
     expect_snapshot(simulation, 5, start);
+
+    check(simulation.move_to({8, 1}), "Route around center building");
+    check(!simulation.move_to({8, 3}), "Building must reject movement");
+    for (int i = 0; i < 9; ++i) {
+        const auto before = simulation.snapshot().survivor;
+        simulation.step();
+        const auto after = simulation.snapshot().survivor;
+        check(zday::Simulation::walkable(after), "Entered building");
+        check(std::abs(before.x - after.x) + std::abs(before.y - after.y) == 1,
+              "Expected one cardinal step");
+    }
+    expect_snapshot(simulation, 14, {8, 1});
+    check(simulation.move_to(start), "Return path");
+    check(simulation.move_to({8, 1}), "Cancel by targeting current tile");
+    simulation.step();
+    expect_snapshot(simulation, 15, {8, 1});
+
+    for (int y = 0; y < zday::Simulation::height; ++y)
+        for (int x = 0; x < zday::Simulation::width; ++x)
+            check(simulation.move_to({x, y}) == zday::Simulation::walkable({x, y}),
+                  "Every open tile must be connected");
 }

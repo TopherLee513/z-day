@@ -2,26 +2,54 @@
 
 namespace zday {
 
-bool Simulation::move_to(Tile destination) noexcept {
-    if (destination.x < 0 || destination.x >= width ||
-        destination.y < 0 || destination.y >= height) {
+bool Simulation::walkable(Tile tile) noexcept {
+    if (tile.x < 0 || tile.x >= width || tile.y < 0 || tile.y >= height)
         return false;
+    for (const auto &b : buildings) {
+        if (tile.x >= b.x && tile.x < b.x + b.w &&
+            tile.y >= b.y && tile.y < b.y + b.h)
+            return false;
     }
-
-    destination_ = destination;
     return true;
 }
 
-void Simulation::step() noexcept {
-    auto &survivor = state_.survivor;
+bool Simulation::move_to(Tile destination) noexcept {
+    if (!walkable(destination))
+        return false;
 
-    // An empty map only needs a stable, horizontal-first movement rule.
-    if (survivor.x != destination_.x) {
-        survivor.x += survivor.x < destination_.x ? 1 : -1;
-    } else if (survivor.y != destination_.y) {
-        survivor.y += survivor.y < destination_.y ? 1 : -1;
+    // Breadth-first search with horizontal neighbors first for stable ties.
+    constexpr Tile directions[] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+    const auto index = [](Tile tile) { return tile.y * width + tile.x; };
+    std::array<int, width * height> parent;
+    parent.fill(-1);
+    std::array<Tile, width * height> queue;
+    queue[0] = state_.survivor;
+    const int start = index(queue[0]);
+    parent[start] = start;
+    int tail = 1;
+    for (int head = 0; head < tail; ++head) {
+        const auto here = queue[head];
+        if (index(here) == index(destination)) {
+            // Replace the active route only after finding a complete path.
+            remaining_ = 0;
+            for (int i = index(here); i != start; i = parent[i])
+                route_[remaining_++] = {i % width, i / width};
+            return true;
+        }
+        for (auto d : directions) {
+            Tile next{here.x + d.x, here.y + d.y};
+            if (!walkable(next) || parent[index(next)] != -1)
+                continue;
+            parent[index(next)] = index(here);
+            queue[tail++] = next;
+        }
     }
+    return false;
+}
 
+void Simulation::step() noexcept {
+    if (remaining_ > 0)
+        state_.survivor = route_[--remaining_];
     ++state_.tick;
 }
 

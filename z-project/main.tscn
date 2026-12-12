@@ -1,6 +1,7 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://main.gd" id="1"]
+[ext_resource type="Script" path="res://block.gd" id="2"]
 
 [sub_resource type="StandardMaterial3D" id="SurvivorMaterial"]
 albedo_color = Color(0.95, 0.8, 0.44, 1)
@@ -23,6 +24,7 @@ rotation_degrees = Vector3(-55, -25, 0)
 light_energy = 1.35
 
 [node name="Board" type="Node3D" parent="."]
+script = ExtResource("2")
 
 [node name="Survivor" type="MeshInstance3D" parent="."]
 mesh = SubResource("SurvivorMesh")
@@ -32,5 +34,5 @@ mesh = SubResource("SurvivorMesh")
 [node name="Instructions" type="Label" parent="Interface"]
 offset_left = 32.0
 offset_top = 20.0
-text = "Choose a tile to move the survivor."
+text = "ASH MARKET    ·    Click a street or courtyard to move."
 mouse_filter = 2

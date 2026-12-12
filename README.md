@@ -71,3 +71,13 @@ Install the matching Godot export templates, then export from the staged project
 | Web | `_app/web/index.html` and companion files |
 
 The native presets use debug builds by default. For release builds, reconfigure the corresponding preset with `-DCMAKE_BUILD_TYPE=Release -DGODOTCPP_TARGET=template_release` and restage before exporting. The Web preset enables extensions and uses the single-threaded template. Serve it over HTTP on localhost or HTTPS on a host configured for cross-origin isolation. [Godot 4.5 Web export](https://docs.godotengine.org/en/4.5/tutorials/export/exporting_for_web.html)
+
+## Ash Market test block
+
+Launch the staged project and click an open street, sidewalk or courtyard. The gold survivor walks around five buildings. Clicking a building leaves the current route intact. The block is fictional.
+
+After staging and importing the project, check camera picking and movement with Godot 4.5.
+
+```sh
+godot --headless --path _build/z-godot --script res://tests/block.gd
+```

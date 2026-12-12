@@ -1,31 +1,21 @@
 extends Node3D
 
+const Block = preload("res://block.gd")
 const GROUND := Plane(Vector3.UP, 0.0)
 
 var simulation := ZSimulation.new()
 
 @onready var camera: Camera3D = $Camera3D
-@onready var board: Node3D = $Board
+@onready var board: Block = $Board
 @onready var survivor: MeshInstance3D = $Survivor
 
 
 func _ready() -> void:
 	var size := simulation.get_grid_size()
 	var center := Vector3(size.x * 0.5, 0.0, size.y * 0.5)
-	camera.look_at_from_position(center + Vector3(0.0, 16.0, 12.0), center)
+	camera.look_at_from_position(center + Vector3(0.0, 24.0, 4.5), center)
 
-	var tile_mesh := BoxMesh.new()
-	tile_mesh.size = Vector3(0.96, 0.1, 0.96)
-	var tile_material := StandardMaterial3D.new()
-	tile_material.albedo_color = Color("#48685a")
-	tile_mesh.material = tile_material
-
-	for y in range(size.y):
-		for x in range(size.x):
-			var tile := MeshInstance3D.new()
-			tile.mesh = tile_mesh
-			tile.position = Vector3(x + 0.5, -0.05, y + 0.5)
-			board.add_child(tile)
+	board.build(size, simulation.get_buildings())
 
 	_update_survivor()
 
@@ -34,6 +24,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		var origin := camera.project_ray_origin(event.position)
 		var direction := camera.project_ray_normal(event.position)
+		if board.hits_building(origin, direction):
+			return
 		var hit: Variant = GROUND.intersects_ray(origin, direction)
 		if hit != null:
 			simulation.move_to(Vector2i(floori(hit.x), floori(hit.z)))

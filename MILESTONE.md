@@ -66,7 +66,7 @@ For Web, validate whether the pinned extension and template work together in the
 
 ## 1. Playable graybox
 
-- [ ] Build the synthetic city block and verify obstacle-aware movement in C++ and Godot.
+- [x] Build the synthetic city block and verify obstacle-aware movement in C++ and Godot.
 - [ ] Validate the shared district format against the synthetic fixture before importing Cincinnati.
 
 - [ ] Implement fixed ticks, seeded RNG, commands and event output, stable entity IDs, tile occupancy and navigation, and a headless scenario runner.
