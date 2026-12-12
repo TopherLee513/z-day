@@ -2,6 +2,8 @@
 
 A 3D zombie survival strategy game with a portable C++ simulation and a Godot client. See the [game brief](Z-Day.md) and [development milestones](MILESTONE.md).
 
+See the [implementation roadmap](ROADMAP.md) for feature order and [AGENTS.md](AGENTS.md) for contributor instructions.
+
 ## Build the core
 
 The repository presets require CMake 3.21 or later, Ninja, and a C++17 compiler.
