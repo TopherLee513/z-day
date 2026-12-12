@@ -12,15 +12,33 @@ inline constexpr std::array<Cargo, 5> supplies{
 
 enum class Outcome { playing, safe, breached, hungry, missing };
 
+struct Profile {
+    const char *name, *gender;
+    int ticks_per_cell, foraging, carpentry;
+};
+
+// Roster indices are stable command IDs. The rescue activates the final slot.
+inline constexpr std::array<Profile, 3> profiles{{
+    {"Mara", "Woman", 1, 4, 2},
+    {"Eli", "Man", 2, 3, 3},
+    {"Jo", "Nonbinary", 2, 5, 2}
+}};
+
+struct Unit {
+    Tile tile = market.shelter;
+    Cargo carrying = Cargo::empty;
+    int steps = 0;
+    int cooldown = 0;
+};
+
 struct Snapshot {
     std::uint32_t tick;
-    Tile survivor;
+    std::array<Unit, profiles.size()> units{};
     int food = 3, walls = 3, crew = 2;
     Outcome outcome = Outcome::playing;
     int night = 1;
     int seconds = 20;
     Tile horde{-1, -1};
-    Cargo carrying = Cargo::empty;
     std::array<bool, supplies.size()> taken{};
 };
 
@@ -34,7 +52,8 @@ public:
     static bool walkable(Tile tile) noexcept { return market.walkable(tile); }
 
     // The latest valid destination takes effect on the next tick.
-    [[nodiscard]] bool move_to(Tile destination) noexcept;
+    [[nodiscard]] bool move_to(Tile destination, int id = 0) noexcept;
+    [[nodiscard]] bool defending() const noexcept;
     void step() noexcept;
     [[nodiscard]] Snapshot snapshot() const noexcept;
 
@@ -42,11 +61,11 @@ private:
     using Path = std::array<Tile, width * height>;
     static int route(Tile origin, Tile destination, Path &path) noexcept;
     void raid() noexcept;
-    void arrive() noexcept;
-    Snapshot state_{0, market.shelter};
-    Path route_{}, invasion_{};
+    void arrive(int id) noexcept;
+    Snapshot state_{};
+    std::array<Path, profiles.size()> routes_{};
+    Path invasion_{};
     int invasion_length_ = 0;
-    int remaining_ = 0;
 };
 
 } // namespace zday

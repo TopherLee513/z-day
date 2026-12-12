@@ -15,8 +15,8 @@ void check(bool condition, const char *message) {
 void expect_snapshot(const zday::Simulation &simulation, std::uint32_t tick,
                      zday::Tile tile) {
     const auto state = simulation.snapshot();
-    check(state.tick == tick && state.survivor.x == tile.x &&
-              state.survivor.y == tile.y,
+    check(state.tick == tick && state.units[0].tile.x == tile.x &&
+              state.units[0].tile.y == tile.y,
           "Unexpected tick or survivor position");
 }
 
@@ -24,11 +24,30 @@ void expect_snapshot(const zday::Simulation &simulation, std::uint32_t tick,
 
 void travel(zday::Simulation &game, zday::Tile target) {
     check(game.move_to(target), "Unreachable target");
-    for (int i = 0; i < 32 && !(game.snapshot().survivor == target); ++i) game.step();
-    check(game.snapshot().survivor == target, "Failed to arrive");
+    for (int i = 0; i < 32 && !(game.snapshot().units[0].tile == target); ++i) game.step();
+    check(game.snapshot().units[0].tile == target, "Failed to arrive");
 }
 
 int main() {
+    zday::Simulation team;
+    check(!team.move_to({1, 1}, 2) && !team.move_to({1, 1}, -1), "Invalid roster id");
+    check(team.move_to(zday::market.sites[0], 0), "Send Mara");
+    check(team.move_to(zday::market.sites[2], 1), "Send Eli");
+    for (int i = 0; i < 36; ++i) team.step();
+    check(!team.defending() && team.snapshot().units[0].carrying == zday::Cargo::meals &&
+          team.snapshot().units[1].carrying == zday::Cargo::timber, "Independent packs");
+    check(team.move_to(zday::market.shelter, 1), "Recall Eli");
+    for (int i = 0; i < 36; ++i) team.step();
+    check(team.defending() && team.snapshot().walls == 6 && team.snapshot().food == 3,
+          "Carpentry bonus or independent recall failed");
+    travel(team, zday::market.shelter);
+    travel(team, zday::market.sites[4]);
+    travel(team, zday::market.shelter);
+    check(team.move_to(zday::market.sites[1], 2), "Recruit unavailable");
+    check(team.move_to(zday::market.sites[1], 1), "Group order");
+    for (int i = 0; i < 36; ++i) team.step();
+    check(team.snapshot().units[1].carrying == zday::Cargo::meals &&
+          team.snapshot().units[2].carrying == zday::Cargo::empty, "Cache contention");
     for (int count = 0; count <= 5; ++count) {
         zday::Simulation game;
         for (int i = 0; i < count; ++i) {
@@ -53,13 +72,13 @@ int main() {
     check(hungry.snapshot().outcome == zday::Outcome::hungry, "Expected starvation");
     zday::Simulation run;
     travel(run, zday::market.sites[0]);
-    check(run.snapshot().carrying == zday::Cargo::meals, "Missing cargo");
+    check(run.snapshot().units[0].carrying == zday::Cargo::meals, "Missing cargo");
     travel(run, zday::market.sites[1]);
     check(!run.snapshot().taken[1], "Full pack consumed another cache");
     travel(run, zday::market.shelter);
     travel(run, zday::market.sites[0]);
     travel(run, zday::market.shelter);
-    check(run.snapshot().food == 6, "Duplicate deposit");
+    check(run.snapshot().food == 7, "Duplicate deposit");
     auto invalid = zday::market;
     invalid.shelter = {2, 2};
     check(!invalid.valid(), "Reject blocked shelter");
@@ -67,7 +86,7 @@ int main() {
     invalid.buildings[0].w = 100;
     check(!invalid.valid(), "Reject oversize footprint");
     zday::Simulation simulation;
-    const auto start = simulation.snapshot().survivor;
+    const auto start = simulation.snapshot().units[0].tile;
     expect_snapshot(simulation, 0, {8, 6});
 
     const zday::Tile destination{start.x + 1, start.y - 1};
@@ -94,9 +113,9 @@ int main() {
     check(simulation.move_to({8, 1}), "Route around center building");
     check(!simulation.move_to({8, 3}), "Building must reject movement");
     for (int i = 0; i < 9; ++i) {
-        const auto before = simulation.snapshot().survivor;
+        const auto before = simulation.snapshot().units[0].tile;
         simulation.step();
-        const auto after = simulation.snapshot().survivor;
+        const auto after = simulation.snapshot().units[0].tile;
         check(zday::Simulation::walkable(after), "Entered building");
         check(std::abs(before.x - after.x) + std::abs(before.y - after.y) == 1,
               "Expected one cardinal step");

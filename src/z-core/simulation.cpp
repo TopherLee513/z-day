@@ -2,11 +2,12 @@
 
 namespace zday {
 
-bool Simulation::move_to(Tile destination) noexcept {
-    if (state_.outcome != Outcome::playing) return false;
-    const int length = route(state_.survivor, destination, route_);
+bool Simulation::move_to(Tile destination, int id) noexcept {
+    if (state_.outcome != Outcome::playing || id < 0 || id >= state_.crew) return false;
+    auto &unit = state_.units[id];
+    const int length = route(unit.tile, destination, routes_[id]);
     if (length < 0) return false;
-    remaining_ = length;
+    unit.steps = length;
     return true;
 }
 
@@ -44,20 +45,27 @@ int Simulation::route(Tile origin, Tile destination, Path &path) noexcept {
     return -1;
 }
 
-void Simulation::arrive() noexcept {
-    if (state_.survivor == market.shelter) {
-        switch (state_.carrying) {
-        case Cargo::meals: state_.food += 3; break;
-        case Cargo::timber: state_.walls += 2; break;
+bool Simulation::defending() const noexcept {
+    for (int i = 0; i < state_.crew; ++i)
+        if (state_.units[i].tile == market.shelter) return true;
+    return false;
+}
+
+void Simulation::arrive(int id) noexcept {
+    auto &unit = state_.units[id];
+    if (unit.tile == market.shelter) {
+        switch (unit.carrying) {
+        case Cargo::meals: state_.food += profiles[id].foraging; break;
+        case Cargo::timber: state_.walls += profiles[id].carpentry; break;
         case Cargo::recruit: ++state_.crew; break;
         case Cargo::empty: break;
         }
-        state_.carrying = Cargo::empty;
-    } else if (state_.carrying == Cargo::empty) {
+        unit.carrying = Cargo::empty;
+    } else if (unit.carrying == Cargo::empty) {
         for (std::size_t i = 0; i < supplies.size(); ++i) {
-            if (!state_.taken[i] && state_.survivor == market.sites[i]) {
+            if (!state_.taken[i] && unit.tile == market.sites[i]) {
                 state_.taken[i] = true;
-                state_.carrying = supplies[i];
+                unit.carrying = supplies[i];
                 break;
             }
         }
@@ -81,7 +89,7 @@ void Simulation::raid() noexcept {
 
     // Deliveries on the boundary count before the raid resolves.
     state_.horde = {-1, -1};
-    state_.walls -= state_.night + 1 - int(state_.survivor == market.shelter);
+    state_.walls -= state_.night + 1 - int(defending());
     state_.food -= state_.crew;
     if (state_.walls <= 0) state_.outcome = Outcome::breached;
     else if (state_.food < 0) state_.outcome = Outcome::hungry;
@@ -92,9 +100,16 @@ void Simulation::raid() noexcept {
 
 void Simulation::step() noexcept {
     if (state_.outcome != Outcome::playing) return;
-    if (remaining_ > 0) {
-        state_.survivor = route_[--remaining_];
-        if (remaining_ == 0) arrive();
+    // Stable ID order breaks ties when two survivors reach one cache.
+    for (int id = 0; id < state_.crew; ++id) {
+        auto &unit = state_.units[id];
+        if (unit.cooldown > 0) {
+            --unit.cooldown;
+        } else if (unit.steps > 0) {
+            unit.tile = routes_[id][--unit.steps];
+            unit.cooldown = profiles[id].ticks_per_cell - 1;
+            if (unit.steps == 0) arrive(id);
+        }
     }
     ++state_.tick;
     raid();

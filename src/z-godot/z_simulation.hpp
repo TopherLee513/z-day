@@ -14,6 +14,7 @@ class ZSimulation : public godot::RefCounted {
 
 public:
     bool move_to(godot::Vector2i tile);
+    bool order(int id, godot::Vector2i tile);
     void step();
     godot::Vector2i get_survivor_tile() const;
     godot::Vector2i get_grid_size() const;
