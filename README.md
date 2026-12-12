@@ -4,6 +4,17 @@ A 3D zombie survival strategy game with a portable C++ simulation and a Godot cl
 
 See the [implementation roadmap](ROADMAP.md) for feature order and [AGENTS.md](AGENTS.md) for contributor instructions.
 
+## Play Ash Market
+
+Start a patrol and survive three raids on a fictional block. You have a runner and a shelter keeper. Bring a third survivor home before the final raid. A full patrol lasts 60 seconds unless you choose to skip ahead.
+
+1. Tap a **FOOD**, **WOOD** or **HELP** marker. The runner walks around buildings. Tap open pavement to redirect the runner.
+2. Tap **Go home** after pickup. A runner carries one load. Food adds three meals, wood restores two wall points and HELP adds a survivor. Each site can be used once.
+3. Every 20 seconds the crew eats one meal per person. The three raids deal two, three and four damage respectively. Being at home reduces each hit by one. Keep walls above zero. The left panel shows the cost at your current position.
+4. **Wait for raid** skips directly to the next attack while at home. **Pause** stops the clock. **Play again** resets the block after victory or defeat.
+
+On Android use the ARM64 debug APK in landscape. To play from source, stage the project below and run it in Godot 4.5. The prototype has no persistent save.
+
 ## Build the core
 
 The repository presets require CMake 3.21 or later, Ninja, and a C++17 compiler.
@@ -57,7 +68,7 @@ cmake --preset godot-web
 cmake --build --preset stage-web
 ```
 
-Staging a target adds or updates its library while retaining the other target libraries in `addons/z-day/bin/`. Stage the editor's native library and the library for the export architecture. Run the main scene to try the current 3D movement demo.
+Staging a target adds or updates its library while retaining the other target libraries in `addons/z-day/bin/`. Stage the editor's native library and the library for the export architecture. Run the main scene to try the Ash Market patrol.
 
 ## Export from Godot
 
@@ -72,12 +83,11 @@ Install the matching Godot export templates, then export from the staged project
 
 The native presets use debug builds by default. For release builds, reconfigure the corresponding preset with `-DCMAKE_BUILD_TYPE=Release -DGODOTCPP_TARGET=template_release` and restage before exporting. The Web preset enables extensions and uses the single-threaded template. Serve it over HTTP on localhost or HTTPS on a host configured for cross-origin isolation. [Godot 4.5 Web export](https://docs.godotengine.org/en/4.5/tutorials/export/exporting_for_web.html)
 
-## Ash Market test block
+## Patrol regression checks
 
-Launch the staged project and click an open street, sidewalk or courtyard. The gold survivor walks around five buildings. Clicking a building leaves the current route intact. The block is fictional.
-
-After staging and importing the project, check camera picking and movement with Godot 4.5.
+Run after staging and importing the project. The first test checks projection and pathfinding. The second uses viewport clicks to exercise controls, five deliveries, a horde approach, victory, restart and defeat.
 
 ```sh
 godot --headless --path _build/z-godot --script res://tests/block.gd
+godot --headless --path _build/z-godot --script res://tests/patrol.gd
 ```

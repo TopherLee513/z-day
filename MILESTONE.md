@@ -67,6 +67,11 @@ For Web, validate whether the pinned extension and template work together in the
 ## 1. Playable graybox
 
 - [x] Build the synthetic city block and verify obstacle-aware movement in C++ and Godot.
+- [x] Define a checked fixed-size Ash Market fixture with a shelter, three gates and five supply or rescue sites.
+- [x] Deliver one load per trip, rescue the third survivor and resolve three raids with victory, breach, hunger and missed-rescue endings.
+- [x] Exercise pause, delivery, attack, victory, restart and defeat through Godot viewport clicks.
+- [x] Package an ARM64 debug APK and verify its archive and signature.
+- [ ] Test launch, touch hit areas, audio, focus changes and a full patrol on a physical Android device.
 - [ ] Validate the shared district format against the synthetic fixture before importing Cincinnati.
 
 - [ ] Implement fixed ticks, seeded RNG, commands and event output, stable entity IDs, tile occupancy and navigation, and a headless scenario runner.

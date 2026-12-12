@@ -13,7 +13,13 @@ The first playable test is whether a player can see a clear route to supplies an
 
 Only 3a and 3b are designed to run concurrently. Freeze the format at step 2. Integrate schema changes separately before either consumer relies on them. Keep platform proofs running alongside the loop and defer city streaming until the district fits the smallest tested device.
 
-## First scenario proposal
+## Playable checkpoint
+
+The [Ash Market patrol](README.md#play-ash-market) compresses three days into three 20-second raids. It uses one controllable runner, automatic repairs and a single shelter. This tests the delivery and defense loop before introducing job scheduling. The fixture is compiled into the core. The general district reader, round-trip checks and Cincinnati conversion remain open. Keep the patrol as a regression test while adding them.
+
+Next, test on a phone and record missed taps, time to first delivery and whether the reason for each loss is clear. Then finish the district format and verify identical routes before and after serialization.
+
+## Longer scenario proposal
 
 Start two survivors at a shelter with four meals and zero materials. Each of three days lasts four minutes of daylight and two minutes of night. One worker can recover supplies while the other maintains shelter. Spend two materials to repair a breach. Consume one meal per survivor at dusk. A hungry survivor misses the next work shift. Rescue a third survivor and keep the shelter and two connected supply sites occupied through the third dawn to win. Lose if the shelter falls, everyone dies or the final deadline passes without control. Tune these values after timed playtests.
 
