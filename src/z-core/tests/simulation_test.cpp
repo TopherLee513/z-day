@@ -1,9 +1,7 @@
 #include "z_core/simulation.hpp"
-
-#include <cstdlib>
 #include <iostream>
-
-namespace {
+#include <cstdlib>
+using namespace zday;
 
 void check(bool condition, const char *message) {
     if (!condition) {
@@ -11,125 +9,99 @@ void check(bool condition, const char *message) {
         std::exit(EXIT_FAILURE);
     }
 }
-
-void expect_snapshot(const zday::Simulation &simulation, std::uint32_t tick,
-                     zday::Tile tile) {
-    const auto state = simulation.snapshot();
-    check(state.tick == tick && state.units[0].tile.x == tile.x &&
-              state.units[0].tile.y == tile.y,
-          "Unexpected tick or survivor position");
+void advance(Simulation &s, int ticks) {
+    while (ticks--) s.step();
 }
-
-} // namespace
-
-void travel(zday::Simulation &game, zday::Tile target) {
-    check(game.move_to(target), "Unreachable target");
-    for (int i = 0; i < 32 && !(game.snapshot().units[0].tile == target); ++i) game.step();
-    check(game.snapshot().units[0].tile == target, "Failed to arrive");
+Snapshot pair_at(Tile a, Tile b) {
+    Snapshot state = Simulation().snapshot();
+    for (auto &u : state.units) u.hp = 0;
+    state.units[0].hp = state.units[18].hp = 100;
+    state.units[0].tile = a;
+    state.units[18].tile = b;
+    return state;
 }
 
 int main() {
-    zday::Simulation team;
-    check(!team.move_to({1, 1}, 2) && !team.move_to({1, 1}, -1), "Invalid roster id");
-    check(team.move_to(zday::market.sites[0], 0), "Send Mara");
-    check(team.move_to(zday::market.sites[2], 1), "Send Eli");
-    for (int i = 0; i < 36; ++i) team.step();
-    check(!team.defending() && team.snapshot().units[0].carrying == zday::Cargo::meals &&
-          team.snapshot().units[1].carrying == zday::Cargo::timber, "Independent packs");
-    check(team.move_to(zday::market.shelter, 1), "Recall Eli");
-    for (int i = 0; i < 36; ++i) team.step();
-    check(team.defending() && team.snapshot().walls == 6 && team.snapshot().food == 3,
-          "Carpentry bonus or independent recall failed");
-    check(team.snapshot().units[1].deliveries == 1 && team.snapshot().units[1].distance == 16 &&
-          team.snapshot().units[0].deliveries == 0, "Individual patrol stats");
-    travel(team, zday::market.shelter);
-    travel(team, zday::market.sites[4]);
-    travel(team, zday::market.shelter);
-    check(team.move_to(zday::market.sites[1], 2), "Recruit unavailable");
-    check(team.move_to(zday::market.sites[1], 1), "Group order");
-    for (int i = 0; i < 36; ++i) team.step();
-    check(team.snapshot().units[1].carrying == zday::Cargo::meals &&
-          team.snapshot().units[2].carrying == zday::Cargo::empty, "Cache contention");
-    for (int count = 0; count <= 5; ++count) {
-        zday::Simulation game;
-        for (int i = 0; i < count; ++i) {
-            travel(game, zday::market.sites[i]);
-            travel(game, zday::market.shelter);
-        }
-        for (int i = 0; i < 1200; ++i) {
-            game.step();
-            const auto horde = game.snapshot().horde;
-            check(horde.x < 0 || game.walkable(horde), "Horde inside wall");
-        }
-        using zday::Outcome;
-        const auto expected = count < 4 ? Outcome::breached :
-            count == 4 ? Outcome::missing : Outcome::safe;
-        check(game.snapshot().outcome == expected, "Wrong scenario result");
-        check(!game.move_to({0, 0}), "Game over accepted input");
+    Simulation game;
+    const auto &s = game.snapshot();
+    int indoor = 0, zombies = 0;
+    for (auto &u : s.units) {
+        check(city.open(u.tile), "Spawn in wall");
+        indoor += city.lot(u.tile) >= 0;
+        zombies += u.infected;
     }
-    zday::Simulation hungry;
-    travel(hungry, zday::market.sites[2]);
-    travel(hungry, zday::market.shelter);
-    for (int i = 0; i < 800; ++i) hungry.step();
-    check(hungry.snapshot().outcome == zday::Outcome::hungry, "Expected starvation");
-    zday::Simulation run;
-    travel(run, zday::market.sites[0]);
-    check(run.snapshot().units[0].carrying == zday::Cargo::meals, "Missing cargo");
-    travel(run, zday::market.sites[1]);
-    check(!run.snapshot().taken[1], "Full pack consumed another cache");
-    travel(run, zday::market.shelter);
-    travel(run, zday::market.sites[0]);
-    travel(run, zday::market.shelter);
-    check(run.snapshot().food == 7, "Duplicate deposit");
-    auto invalid = zday::market;
-    invalid.shelter = {2, 2};
-    check(!invalid.valid(), "Reject blocked shelter");
-    invalid = zday::market;
-    invalid.buildings[0].w = 100;
-    check(!invalid.valid(), "Reject oversize footprint");
-    zday::Simulation simulation;
-    const auto start = simulation.snapshot().units[0].tile;
-    expect_snapshot(simulation, 0, {8, 6});
+    check(indoor > 18 && zombies == 36, "Missing population");
+    advance(game, 1250);
+    check(s.outcome == Outcome::playing && s.units[0].hp == 100 && s.walls == 3,
+          "Unexpected timed attack");
+    check(!game.move_to({-1, 0}) && !game.move_to({0, 0}, 18), "Invalid order");
+    check(game.move_to({18, 14}), "Enter room");
+    advance(game, 60);
+    check(s.units[0].tile == city.room(20) && s.units[1].tile == City::home,
+          "Wrong occupant");
+    check(game.move_to(City::home), "Exit room");
+    advance(game, 60);
+    check(s.units[0].tile == City::home, "Stuck indoors");
+    check(game.move_to(city.supplies[8]), "Food order");
+    advance(game, 60);
+    check(s.units[0].carrying == Cargo::meals && game.move_to(City::home), "Pickup");
+    advance(game, 70);
+    check(s.food == 6 && s.units[0].deliveries == 1, "Expected food delivery and one healing meal");
 
-    const zday::Tile destination{start.x + 1, start.y - 1};
-    check(simulation.move_to({0, 0}), "Map origin should be valid");
-    check(simulation.move_to(destination), "Destination should be valid");
-    check(!simulation.move_to({-1, 0}), "Negative coordinates should be rejected");
-    check(!simulation.move_to({0, zday::Simulation::height}),
-          "Coordinates beyond the map should be rejected");
-    expect_snapshot(simulation, 0, start);
+    Simulation hidden(pair_at({1, 3}, {6, 3}), 9);
+    advance(hidden, 100);
+    check(hidden.snapshot().units[18].distance == 0, "Saw through wall");
+    Simulation sight(pair_at({1, 6}, {6, 6}), 2);
+    sight.step();
+    check(sight.snapshot().units[18].tile == Tile{5,6}, "No pursuit");
+    advance(sight, 22);
+    check(sight.snapshot().units[0].hp < 100 && sight.snapshot().units[18].hp < 100,
+          "Missing contact damage");
+    Simulation doorway(pair_at(city.room(0), {4,5}), 2);
+    doorway.step();
+    check(doorway.snapshot().units[18].tile == city.room(0), "Infected did not enter");
+    doorway.step();
+    check(doorway.snapshot().units[0].hp == 88, "No doorway contact");
+    Simulation concealed(pair_at(city.room(0), {4,6}), 2);
+    advance(concealed, 50);
+    check(concealed.snapshot().units[18].distance == 0, "Sight through roof");
 
-    simulation.step();
-    expect_snapshot(simulation, 1, {destination.x, start.y});
-    simulation.step();
-    expect_snapshot(simulation, 2, destination);
-    simulation.step();
-    expect_snapshot(simulation, 3, destination);
-
-    check(simulation.move_to(start), "Starting tile should be valid");
-    simulation.step();
-    expect_snapshot(simulation, 4, {start.x, destination.y});
-    simulation.step();
-    expect_snapshot(simulation, 5, start);
-
-    check(simulation.move_to({8, 1}), "Route around center building");
-    check(!simulation.move_to({8, 3}), "Building must reject movement");
-    for (int i = 0; i < 9; ++i) {
-        const auto before = simulation.snapshot().units[0].tile;
-        simulation.step();
-        const auto after = simulation.snapshot().units[0].tile;
-        check(zday::Simulation::walkable(after), "Entered building");
-        check(std::abs(before.x - after.x) + std::abs(before.y - after.y) == 1,
-              "Expected one cardinal step");
+    auto initial = pair_at({1,6}, {2,6});
+    initial.units[1].hp = 100;
+    int cases = 0;
+    for (int seed = 1; seed <= 1000; ++seed) {
+        Simulation trial(initial, seed);
+        trial.step();
+        if (trial.snapshot().units[0].incubation) {
+            ++cases;
+            check(trial.move_to({1, 11}), "Incubation order");
+            advance(trial, 300);
+            const auto &u = trial.snapshot().units[0];
+            check(u.infected && !u.active() && !u.skills.fighting && !u.skills.perception &&
+                  !u.skills.foraging && !u.skills.carpentry && !trial.move_to({0,0}),
+                  "Conversion kept skills or control");
+        }
     }
-    expect_snapshot(simulation, 14, {8, 1});
-    check(simulation.move_to(start), "Return path");
-    check(simulation.move_to({8, 1}), "Cancel by targeting current tile");
-    simulation.step();
-    expect_snapshot(simulation, 15, {8, 1});
-
-    for (int y = 0; y < zday::Simulation::height; ++y)
-        for (int x = 0; x < zday::Simulation::width; ++x)
-            check(simulation.move_to({x, y}) == zday::Simulation::walkable({x, y}),
-                  "Every open tile must be connected");
+    check(cases > 15 && cases < 45, "Unexpected infection sample");
+    initial.units[0].fatigue = initial.units[18].fatigue = 100;
+    check(initial.units[0].tired() && !initial.units[18].tired(), "Fatigue rules");
+    initial.units[18].tile = {14,11};
+    Simulation resting(initial, 1);
+    advance(resting, 150);
+    check(!resting.snapshot().units[0].tired(), "Rest did not recover fatigue");
+    initial.units[2].hp = 100;
+    initial.units[2].tile = {1, 7};
+    Simulation rescue(initial, 2);
+    rescue.step();
+    check(rescue.move_to({0, 0}, 2), "Nearby survivor not recruited");
+    auto outcome = pair_at({1,6}, {2,6});
+    outcome.units[18].hp = 1;
+    Simulation clear(outcome, 1);
+    clear.step();
+    check(clear.snapshot().outcome == Outcome::cleared, "No victory");
+    outcome.units[18].hp = 100;
+    outcome.units[0].hp = 1;
+    Simulation lost(outcome, 1);
+    lost.step();
+    check(lost.snapshot().outcome == Outcome::lost, "No defeat");
 }

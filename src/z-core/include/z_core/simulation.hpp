@@ -1,72 +1,58 @@
 #pragma once
 
-#include "district.hpp"
-#include <array>
+#include "city.hpp"
 
 namespace zday {
 
-enum class Cargo { empty, meals, timber, recruit };
-inline constexpr std::array<Cargo, 5> supplies{
-    Cargo::meals, Cargo::meals, Cargo::timber, Cargo::timber, Cargo::recruit
-};
-
-enum class Outcome { playing, safe, breached, hungry, missing };
-
-struct Profile {
-    const char *name, *gender;
-    int ticks_per_cell, foraging, carpentry;
-};
-
-// Roster indices are stable command IDs. The rescue activates the final slot.
-inline constexpr std::array<Profile, 3> profiles{{
-    {"Mara", "Woman", 1, 4, 2},
-    {"Eli", "Man", 2, 3, 3},
-    {"Jo", "Nonbinary", 2, 5, 2}
-}};
+enum class Cargo { empty, meals, timber };
+enum class Outcome { playing, cleared, lost };
+struct Skills { int fighting = 0, perception = 0, foraging = 0, carpentry = 0; };
 
 struct Unit {
-    Tile tile = market.shelter;
+    Tile tile{};
+    int hp = 100, fatigue = 0;
+    int danger = -1;
+    bool infected = false, allied = false;
+    Skills skills{};
+    int incubation = 0, cooldown = 0, recovery = 0;
+    int distance = 0, deliveries = 0, steps = 0;
     Cargo carrying = Cargo::empty;
-    int steps = 0;
-    int cooldown = 0;
-    int distance = 0, deliveries = 0;
+    Tile goal{};
+    bool active() const { return hp > 0 && allied && !infected; }
+    bool tired() const { return !infected && fatigue >= 75; }
+    int pace() const { return infected ? 6 : (tired() ? 6 : 3); }
 };
 
 struct Snapshot {
-    std::uint32_t tick;
-    std::array<Unit, profiles.size()> units{};
-    int food = 3, walls = 3, crew = 2;
+    static constexpr int humans = City::blocks * 2, population = City::blocks * 6;
+    std::array<Unit, population> units{};
+    std::array<bool, city.supplies.size()> taken{};
+    std::uint32_t tick = 0;
+    int food = 3, walls = 3;
     Outcome outcome = Outcome::playing;
-    int night = 1;
-    int seconds = 20;
-    Tile horde{-1, -1};
-    std::array<bool, supplies.size()> taken{};
 };
 
 class Simulation {
 public:
-    static constexpr std::int32_t width = market.width;
-    static constexpr std::int32_t height = market.height;
-    static constexpr std::uint32_t ticks_per_second = 20;
-
-    static constexpr auto &buildings = market.buildings;
-    static bool walkable(Tile tile) noexcept { return market.walkable(tile); }
-
-    // The latest valid destination takes effect on the next tick.
-    [[nodiscard]] bool move_to(Tile destination, int id = 0) noexcept;
-    [[nodiscard]] bool defending() const noexcept;
-    void step() noexcept;
-    [[nodiscard]] Snapshot snapshot() const noexcept;
+    static constexpr int width = City::width, height = City::height, ticks_per_second = 20;
+    static constexpr auto &buildings = city.buildings;
+    explicit Simulation(std::uint32_t seed = 1);
+    void set_seed(std::uint32_t seed) { random_ = seed; }
+    Simulation(const Snapshot &initial, std::uint32_t seed);
+    [[nodiscard]] bool move_to(Tile destination, int id = 0);
+    static bool visible(Tile a, Tile b);
+    void step();
+    const Snapshot &snapshot() const { return state_; }
 
 private:
-    using Path = std::array<Tile, width * height>;
-    static int route(Tile origin, Tile destination, Path &path) noexcept;
-    void raid() noexcept;
-    void arrive(int id) noexcept;
+    using Path = std::array<std::uint16_t, City::cells>;
+    std::array<Path, Snapshot::population> paths_;
     Snapshot state_{};
-    std::array<Path, profiles.size()> routes_{};
-    Path invasion_{};
-    int invasion_length_ = 0;
+    std::uint32_t random_;
+    bool route(int id, Tile goal);
+    void arrive(Unit &unit);
+    void encounter(int id);
+    void strike(Unit &a, Unit &b);
+    static void turn(Unit &unit);
 };
-
 } // namespace zday

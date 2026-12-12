@@ -5,50 +5,65 @@
 
 namespace zday::godot_bridge {
 godot::Dictionary ZSimulation::status() const {
-    const auto state = simulation_.snapshot();
+    const auto &s = simulation_.snapshot();
     const auto point = [](Tile t) { return godot::Vector2i(t.x, t.y); };
+    static constexpr const char *names[] = {
+        "Mara","Eli","Jo","Vic","Nina","Cal","Luz","Sam","Ben","Ivy","Ari","Bea",
+        "Jay","Rae","Sol","Kim","Max","Ada","Rex","Pia","Dev","Lou","Dan","Oli",
+        "Hal","Tia","Lee","Kay","Zev","Noa","Gia","Omar","Mia","Ava","Gus","Leo",
+        "Remy","Jan","Ian","Tess","Ty","Uma","Jae","Lia","Finn","Nico","Val","Eve",
+        "Ash","Zoe","Kai","Ali","Pat","Kit"
+    };
+    static_assert(std::size(names) == Snapshot::population);
+    static constexpr const char *genders[] = {"Woman", "Man", "Nonbinary", "Man", "Woman"};
     godot::Dictionary result;
-    result["home"] = point(market.shelter);
-    result["runner"] = point(state.units[0].tile);
-    result["horde"] = point(state.horde);
-    result["night"] = state.night;
-    result["seconds"] = state.seconds;
-    result["food"] = state.food;
-    result["crew"] = state.crew;
-    result["walls"] = state.walls;
-    result["damage"] = state.night + 1 - int(simulation_.defending());
-    result["outcome"] = int(state.outcome);
-    result["cargo"] = int(state.units[0].carrying);
-    godot::Array units;
-    bool settled = true;
-    for (int id = 0; id < state.crew; ++id) {
-        const auto &unit = state.units[id];
-        const auto &profile = profiles[id];
-        godot::Dictionary person;
-        person["id"] = id;
-        person["name"] = profile.name;
-        person["gender"] = profile.gender;
-        person["speed"] = int(Simulation::ticks_per_second / profile.ticks_per_cell);
-        person["distance"] = unit.distance;
-        person["deliveries"] = unit.deliveries;
-        person["foraging"] = profile.foraging;
-        person["carpentry"] = profile.carpentry;
-        person["tile"] = point(unit.tile);
-        person["cargo"] = int(unit.carrying);
-        units.push_back(person);
-        settled = settled && unit.tile == market.shelter && unit.steps == 0;
+    result["home"] = point(City::home);
+    result["block"] = godot::Vector2i(market.width, market.height);
+    result["food"] = s.food;
+    result["walls"] = s.walls;
+    result["outcome"] = int(s.outcome);
+    godot::Array units, crew;
+    int infected = 0, people = 0;
+    for (int id = 0; id < Snapshot::population; ++id) {
+        const auto &u = s.units[id];
+        if (u.active()) crew.push_back(id);
+        if (u.hp) u.infected ? ++infected : ++people;
+        godot::Dictionary p;
+        p["id"] = id;
+        p["name"] = names[id];
+        p["gender"] = genders[id % std::size(genders)];
+        p["speed"] = double(Simulation::ticks_per_second) / u.pace();
+        p["distance"] = u.distance;
+        p["deliveries"] = u.deliveries;
+        p["foraging"] = u.skills.foraging;
+        p["carpentry"] = u.skills.carpentry;
+        p["fighting"] = u.skills.fighting;
+        p["perception"] = u.skills.perception;
+        p["tile"] = point(u.tile);
+        p["room"] = city.lot(u.tile);
+        p["cargo"] = int(u.carrying);
+        p["hp"] = u.hp;
+        p["fatigue"] = u.fatigue;
+        p["tired"] = u.tired();
+        p["infected"] = u.infected;
+        p["turning"] = (u.incubation + 19) / 20;
+        p["danger"] = u.danger;
+        p["active"] = u.active();
+        units.push_back(p);
     }
-    result["settled"] = settled;
+    result["crew"] = crew;
+    result["people"] = people;
+    result["infected"] = infected;
     result["units"] = units;
     godot::Dictionary sites;
-    for (std::size_t i = 0; i < supplies.size(); ++i)
-        if (!state.taken[i]) sites[point(market.sites[i])] = int(supplies[i]);
+    for (std::size_t i = 0; i < city.supplies.size(); ++i)
+        if (!s.taken[i]) sites[point(city.supplies[i])] = i % 2 + 1;
     result["sites"] = sites;
     return result;
 }
 
-
 void ZSimulation::_bind_methods() {
+    godot::ClassDB::bind_method(godot::D_METHOD("set_seed", "seed"), &ZSimulation::set_seed);
     godot::ClassDB::bind_method(godot::D_METHOD("order", "id", "tile"), &ZSimulation::order);
     godot::ClassDB::bind_method(godot::D_METHOD("status"), &ZSimulation::status);
     godot::ClassDB::bind_method(godot::D_METHOD("get_buildings"), &ZSimulation::get_buildings);

@@ -16,6 +16,7 @@ public:
     bool move_to(godot::Vector2i tile);
     bool order(int id, godot::Vector2i tile);
     void step();
+    void set_seed(int seed) { simulation_.set_seed(seed); }
     godot::Vector2i get_survivor_tile() const;
     godot::Vector2i get_grid_size() const;
     godot::Array get_buildings() const;

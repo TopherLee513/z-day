@@ -1,124 +1,208 @@
 #include "z_core/simulation.hpp"
 
+#include <algorithm>
+#include <cstdlib>
+
 namespace zday {
 
-bool Simulation::move_to(Tile destination, int id) noexcept {
-    if (state_.outcome != Outcome::playing || id < 0 || id >= state_.crew) return false;
-    auto &unit = state_.units[id];
-    const int length = route(unit.tile, destination, routes_[id]);
-    if (length < 0) return false;
-    unit.steps = length;
+namespace {
+int distance(Tile a, Tile b) {
+    return std::abs(a.x - b.x) + std::abs(a.y - b.y);
+}
+}
+
+Simulation::Simulation(std::uint32_t seed) : random_(seed) {
+    // Two survivors per block, with the initial pair in the center.
+    constexpr int blocks[] = {4, 0, 1, 2, 3, 5, 6, 7, 8};
+    for (int i = 0; i < Snapshot::humans; ++i) {
+        auto &u = state_.units[i];
+        const int block = blocks[i / 2];
+        u.allied = i < 2;
+        u.tile = u.allied ? City::home : (block % 2 ? city.room(block * 5)
+                                                    : City::local(block, {3 + i % 2, 5}));
+        u.skills = {2 + i % 4, 2 + (i * 3) % 5, 3 + (i + 1) % 3, 2 + i % 3};
+    }
+    for (int block = 0; block < City::blocks; ++block) {
+        for (int j = 0; j < 4; ++j) {
+            auto &u = state_.units[Snapshot::humans + block * 4 + j];
+            u.tile = j < 2 ? city.room(block * 5 + (block % 2 ? 3 : 4))
+                           : City::local(block, {13 + j - 2, 1});
+            turn(u);
+        }
+    }
+}
+
+Simulation::Simulation(const Snapshot &initial, std::uint32_t seed)
+    : state_(initial), random_(seed) {
+    for (auto &u : state_.units) u.steps = 0;
+}
+
+void Simulation::turn(Unit &u) {
+    u.infected = true;
+    u.allied = false;
+    u.skills = {};
+    u.incubation = u.steps = u.cooldown = u.recovery = 0;
+    u.carrying = Cargo::empty;
+    u.hp = 75;
+}
+
+bool Simulation::visible(Tile a, Tile b) {
+    if (!city.open(a) || !city.open(b)) return false;
+    if (a == b) return true;
+    if (city.lot(a) >= 0 || city.lot(b) >= 0) return city.edge(a, b);
+    // Trace cell boundaries. Either wall at a corner blocks diagonal sight.
+    const int dx = std::abs(a.x - b.x), dy = std::abs(a.y - b.y);
+    const int sx = a.x < b.x ? 1 : -1, sy = a.y < b.y ? 1 : -1;
+    int x = 0, y = 0;
+    while (x < dx || y < dy) {
+        const int decision = (2 * x + 1) * dy - (2 * y + 1) * dx;
+        if (decision == 0 && (city.lot({a.x + sx, a.y}) >= 0 ||
+                              city.lot({a.x, a.y + sy}) >= 0)) return false;
+        if (decision <= 0) { a.x += sx; ++x; }
+        if (decision >= 0) { a.y += sy; ++y; }
+        if (city.lot(a) >= 0) return false;
+    }
     return true;
 }
 
-int Simulation::route(Tile origin, Tile destination, Path &path) noexcept {
-    if (!walkable(destination))
-        return -1;
+bool Simulation::move_to(Tile destination, int id) {
+    if (id < 0 || id >= Snapshot::population || state_.outcome != Outcome::playing ||
+        !state_.units[id].active() || !City::contains(destination)) return false;
+    return route(id, city.destination(destination));
+}
 
-    // Breadth-first search with horizontal neighbors first for stable ties.
-    constexpr Tile directions[] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
-    const auto index = [](Tile tile) { return tile.y * width + tile.x; };
-    std::array<int, width * height> parent;
+bool Simulation::route(int id, Tile goal) {
+    auto &u = state_.units[id];
+    if (u.steps && u.goal == goal) return true;
+    constexpr Tile directions[] = {{1,0}, {-1,0}, {0,1}, {0,-1}};
+    std::array<int, City::cells> parent, queue;
     parent.fill(-1);
-    std::array<Tile, width * height> queue;
-    queue[0] = origin;
-    const int start = index(queue[0]);
-    parent[start] = start;
+    const int start = City::index(u.tile);
+    queue[0] = parent[start] = start;
     int tail = 1;
     for (int head = 0; head < tail; ++head) {
-        const auto here = queue[head];
-        if (index(here) == index(destination)) {
-            // Replace the active route only after finding a complete path.
-            int length = 0;
-            for (int i = index(here); i != start; i = parent[i])
-                path[length++] = {i % width, i / width};
-            return length;
+        const auto here = City::tile(queue[head]);
+        if (here == goal) {
+            u.steps = 0;
+            u.goal = goal;
+            for (int i = queue[head]; i != start; i = parent[i])
+                paths_[id][u.steps++] = static_cast<std::uint16_t>(i);
+            if (!u.steps) arrive(u);
+            return true;
         }
         for (auto d : directions) {
             Tile next{here.x + d.x, here.y + d.y};
-            if (!walkable(next) || parent[index(next)] != -1)
-                continue;
-            parent[index(next)] = index(here);
-            queue[tail++] = next;
+            if (!city.edge(here, next)) continue;
+            const int n = City::index(next);
+            if (parent[n] != -1) continue;
+            parent[n] = queue[head];
+            queue[tail++] = n;
         }
     }
-    return -1;
-}
-
-bool Simulation::defending() const noexcept {
-    for (int i = 0; i < state_.crew; ++i)
-        if (state_.units[i].tile == market.shelter) return true;
     return false;
 }
 
-void Simulation::arrive(int id) noexcept {
-    auto &unit = state_.units[id];
-    if (unit.tile == market.shelter) {
-        if (unit.carrying != Cargo::empty) ++unit.deliveries;
-        switch (unit.carrying) {
-        case Cargo::meals: state_.food += profiles[id].foraging; break;
-        case Cargo::timber: state_.walls += profiles[id].carpentry; break;
-        case Cargo::recruit: ++state_.crew; break;
-        case Cargo::empty: break;
-        }
-        unit.carrying = Cargo::empty;
-    } else if (unit.carrying == Cargo::empty) {
-        for (std::size_t i = 0; i < supplies.size(); ++i) {
-            if (!state_.taken[i] && unit.tile == market.sites[i]) {
+void Simulation::arrive(Unit &u) {
+    if (!u.active()) return;
+    if (u.tile == City::home) {
+        if (u.carrying != Cargo::empty) ++u.deliveries;
+        if (u.carrying == Cargo::meals) state_.food += u.skills.foraging;
+        if (u.carrying == Cargo::timber) state_.walls += u.skills.carpentry;
+        u.carrying = Cargo::empty;
+    } else if (u.carrying == Cargo::empty) {
+        for (std::size_t i = 0; i < city.supplies.size(); ++i) {
+            if (!state_.taken[i] && u.tile == city.supplies[i]) {
+                u.carrying = i % 2 ? Cargo::timber : Cargo::meals;
                 state_.taken[i] = true;
-                unit.carrying = supplies[i];
                 break;
             }
         }
     }
 }
 
-void Simulation::raid() noexcept {
-    constexpr int period = 20 * ticks_per_second;
-    constexpr int approach = 6 * ticks_per_second;
-    const int left = period - state_.tick % period;
-    state_.seconds = (left + ticks_per_second - 1) / ticks_per_second;
-    if (left == approach) {
-        state_.horde = market.gates[state_.night - 1];
-        invasion_length_ = route(state_.horde, market.shelter, invasion_);
+void Simulation::strike(Unit &a, Unit &b) {
+    a.recovery = a.tired() ? 30 : 18;
+    int damage = 12;
+    if (a.infected) {
+        random_ = random_ * 1664525u + 1013904223u;
+        if (!b.incubation && (random_ >> 8) % 100 < 3) b.incubation = 15 * ticks_per_second;
+    } else {
+        damage = 9 + a.skills.fighting * 3;
+        a.fatigue = std::min(100, a.fatigue + 8);
     }
-    if (left < approach && invasion_length_ > 0) {
-        const int steps = (approach - left) * invasion_length_ / approach;
-        if (steps > 0) state_.horde = invasion_[invasion_length_ - steps];
+    if (b.tile == City::home && b.active() && state_.walls > 0) {
+        --state_.walls;
+        damage /= 2;
     }
-    if (left != period) return;
-
-    // Deliveries on the boundary count before the raid resolves.
-    state_.horde = {-1, -1};
-    state_.walls -= state_.night + 1 - int(defending());
-    state_.food -= state_.crew;
-    if (state_.walls <= 0) state_.outcome = Outcome::breached;
-    else if (state_.food < 0) state_.outcome = Outcome::hungry;
-    else if (state_.night == 3)
-        state_.outcome = state_.crew == 3 ? Outcome::safe : Outcome::missing;
-    else ++state_.night;
+    b.hp = std::max(0, b.hp - damage);
+    if (!b.hp) b.steps = b.incubation = 0;
 }
 
-void Simulation::step() noexcept {
+void Simulation::encounter(int id) {
+    auto &a = state_.units[id];
+    int range = a.infected ? 5 : 2 + a.skills.perception;
+    int target = -1;
+    for (int j = 0; j < Snapshot::population; ++j) {
+        auto &b = state_.units[j];
+        if (!b.hp || j == id) continue;
+        const int d = distance(a.tile, b.tile);
+        if (a.active() && !b.infected && !b.allied && d <= 2 && visible(a.tile, b.tile))
+            b.allied = true;
+        if (a.infected == b.infected || d > range || !visible(a.tile, b.tile)) continue;
+        target = j;
+        range = d - 1;
+    }
+    a.danger = target;
+    if (target < 0) return; // Finish pursuit to the last seen tile only.
+    auto &b = state_.units[target];
+    if (a.infected && city.lot(b.tile) >= 0 && !(a.tile == b.tile)) {
+        route(id, b.tile);
+        return;
+    }
+    if (distance(a.tile, b.tile) <= 1) {
+        if (a.infected) a.steps = 0;
+        if (!a.recovery) strike(a, b);
+    } else if (a.infected && !a.cooldown) {
+        route(id, b.tile);
+    }
+}
+
+void Simulation::step() {
     if (state_.outcome != Outcome::playing) return;
-    // Stable ID order breaks ties when two survivors reach one cache.
-    for (int id = 0; id < state_.crew; ++id) {
-        auto &unit = state_.units[id];
-        if (unit.cooldown > 0) {
-            --unit.cooldown;
-        } else if (unit.steps > 0) {
-            unit.tile = routes_[id][--unit.steps];
-            ++unit.distance;
-            unit.cooldown = profiles[id].ticks_per_cell - 1;
-            if (unit.steps == 0) arrive(id);
+    ++state_.tick;
+    for (auto &u : state_.units) {
+        if (!u.hp) continue;
+        if (u.incubation && --u.incubation == 0) turn(u);
+        if (u.cooldown) --u.cooldown;
+        if (u.recovery) --u.recovery;
+    }
+    for (int i = 0; i < Snapshot::population; ++i) {
+        auto &u = state_.units[i];
+        if (!u.hp) continue;
+        encounter(i);
+        if (u.steps && !u.cooldown) {
+            u.tile = City::tile(paths_[i][--u.steps]);
+            ++u.distance;
+            u.cooldown = u.pace();
+            if (!u.infected) u.fatigue = std::min(100, u.fatigue + 2);
+            if (!u.steps) arrive(u);
+        } else if (!u.infected && !u.steps && !u.recovery && state_.tick % 10 == 0) {
+            const bool resting = city.lot(u.tile) >= 0 || u.tile == City::home;
+            u.fatigue = std::max(0, u.fatigue - (resting ? 6 : 2));
+            if (u.active() && u.tile == City::home && u.hp < 100 && state_.food > 0 &&
+                state_.tick % 40 == 0) {
+                --state_.food;
+                u.hp = std::min(100, u.hp + 15);
+            }
         }
     }
-    ++state_.tick;
-    raid();
-}
-
-Snapshot Simulation::snapshot() const noexcept {
-    return state_;
+    int crew = 0, threats = 0;
+    for (const auto &u : state_.units) {
+        if (u.active()) ++crew;
+        if (u.hp && (u.infected || u.incubation)) ++threats;
+    }
+    if (!crew) state_.outcome = Outcome::lost;
+    else if (!threats) state_.outcome = Outcome::cleared;
 }
 
 } // namespace zday
