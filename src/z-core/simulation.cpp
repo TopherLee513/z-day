@@ -2,17 +2,6 @@
 
 namespace zday {
 
-bool Simulation::walkable(Tile tile) noexcept {
-    if (tile.x < 0 || tile.x >= width || tile.y < 0 || tile.y >= height)
-        return false;
-    for (const auto &b : buildings) {
-        if (tile.x >= b.x && tile.x < b.x + b.w &&
-            tile.y >= b.y && tile.y < b.y + b.h)
-            return false;
-    }
-    return true;
-}
-
 bool Simulation::move_to(Tile destination) noexcept {
     if (!walkable(destination))
         return false;

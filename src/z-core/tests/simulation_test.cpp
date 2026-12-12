@@ -23,6 +23,12 @@ void expect_snapshot(const zday::Simulation &simulation, std::uint32_t tick,
 } // namespace
 
 int main() {
+    auto invalid = zday::market;
+    invalid.shelter = {2, 2};
+    check(!invalid.valid(), "Reject blocked shelter");
+    invalid = zday::market;
+    invalid.buildings[0].w = 100;
+    check(!invalid.valid(), "Reject oversize footprint");
     zday::Simulation simulation;
     const auto start = simulation.snapshot().survivor;
     expect_snapshot(simulation, 0, {8, 6});
