@@ -23,6 +23,19 @@ func _test() -> void:
 	root.add_child(scene)
 	var hud: CanvasLayer = scene.hud
 	_click(hud.action)
+	_gesture(Vector2(540, 300), Vector2(400, 300))
+	if not is_equal_approx(scene.center.x, 27.5):
+		push_error("Camera did not cross the block continuously")
+		quit(1)
+		return
+	for i in 6:
+		_click(hud.minus_button)
+	if scene.camera.size != 45 or not scene.models[8].visible or not scene.models[14].visible:
+		push_error("Full district zoom failed")
+		quit(1)
+		return
+	scene._zoom(1.0 / 3.0)
+	scene._focus(Vector2i.ONE)
 	var goal: Vector2 = scene.camera.unproject_position(Vector3(22.5, 0, 17.5))
 	_tap(goal)
 	_advance(5)
@@ -53,6 +66,7 @@ func _test() -> void:
 		quit(1)
 		return
 	_click(hud.multi)
+	_click(hud.box_button)
 	_gesture(goal - Vector2(30, 30), _unit(0) + Vector2(25, 30))
 	if scene.selected != [0, 1]:
 		push_error("Box select failed")

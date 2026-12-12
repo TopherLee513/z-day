@@ -1,5 +1,10 @@
 extends CanvasLayer
 
+signal zoom(factor: float)
+var box_button: Button
+var minus_button: Button
+var plus_button: Button
+const RELATIONS := [Color("#ff9944"), Color("#bf9bfe"), Color("#62d6e6")]
 signal travel(tile: Vector2i)
 signal choose(id: int)
 signal restart
@@ -12,8 +17,7 @@ const RED := Color("#ff796b")
 const MINT := Color("#7fe4bc")
 const BLUE := Color("#85caff")
 const LOADS := ["Empty", "Food", "Wood"]
-const GUIDE := "Select a survivor and tap a roof. Search for 3 seconds to find loot.\nBring supplies home. Assign a gardener through Home block.\nMeals are due every 90 seconds. Improve B2 with scavenged wood.\n\nTap the map to explore. Recruit blue survivors and clear red infected.\nEach hit risks infection. An infected survivor turns after 15 seconds."
-
+const GUIDE := "Drag the map to pan. Use + and – to zoom. Box selects a group.\nTap a name, then a roof. Open Pack & jobs to search more containers.\nGo home delivers resources and returns the crew to automatic duties.\n\nRecruit blue survivors. Trade with independent groups in Neighbors.\nKeep everyone fed and clear the infected."
 var field := preload("res://field_panel.gd").new()
 var pack_button: Button
 var groups_button: Button
@@ -42,7 +46,7 @@ var next_button: Button
 
 const WORK := ["Garden", "Workshop", "Clinic", "Kitchen", "Lookout"]
 const GEAR := ["None", "Sparrow", "Rook", "Kestrel"]
-const BENEFITS := ["Harvest every 40 s", "Repair walls every 20 s", "Heal crew in B2", "Save one meal at dinner", "Extend walls across B2"]
+const BENEFITS := ["Harvest every 40 s", "Repair walls every 20 s", "Heal crew in B2", "Stretch dinner supplies", "Extend walls across B2"]
 var base_panel: Panel
 var jobs: Array[Button] = []
 var job_labels: Array[Label] = []
@@ -182,7 +186,7 @@ func build(state: Dictionary, buildings: Array) -> void:
 	_label(self, Rect2(0, 4, 160, 46), 21, GOLD).text = "Z–DAY"
 	heading = _label(self, Rect2(160, 6, 478, 45), 17, PAPER)
 	base_button = _button(self, Rect2(636, 8, 154, 44), "Home block", GOLD, _open_base)
-	for i in 5:
+	for i in lots.size():
 		var tag := _label(self, Rect2(0, 0, 120, 23), 13, PAPER)
 		tag.add_theme_color_override("font_outline_color", INK)
 		tag.add_theme_constant_override("outline_size", 5)
@@ -203,7 +207,15 @@ func build(state: Dictionary, buildings: Array) -> void:
 	home_button = _button(self, Rect2(809, 398, 142, 46), "Go home", GOLD, _travel.bind(state.home))
 	_button(self, Rect2(809, 452, 142, 46), "Find unit", BLUE, _find)
 	pause_button = _button(self, Rect2(809, 534, 142, 52), "Pause", PAPER, pause_game)
-	hint = _label(self, Rect2(160, 544, 640, 52), 16, PAPER)
+	minus_button = _button(self, Rect2(168, 548, 48, 44), "–", PAPER, func(): zoom.emit(1.25))
+	plus_button = _button(self, Rect2(224, 548, 48, 44), "+", PAPER, func(): zoom.emit(0.8))
+	box_button = _button(self, Rect2(710, 548, 82, 44), "Box", MINT, func(): pass)
+	box_button.toggle_mode = true
+	box_button.toggled.connect(func(on): box_button.text = "Box ON" if on else "Box")
+	hint = _label(self, Rect2(275, 544, 432, 52), 14, PAPER)
+	_button(self, Rect2(809, 500, 142, 40), "Road Crew", MINT, func(): choose.emit(-2))
+	pause_button.position.y = 546
+	pause_button.size.y = 44
 	for tile in state.sites:
 		var food: bool = state.sites[tile] == 1
 		markers[tile] = _button(self, Rect2(0,0,56,36), "FOOD" if food else "WOOD",
@@ -341,27 +353,32 @@ func refresh(s: Dictionary, selected: Array[int], camera: Camera3D) -> void:
 	heading.text = "%s%d    /    DAY %d    /    DINNER %ds    /    %d INFECTED" % [
 		char(65 + map.current.x), map.current.y + 1, s.day, s.time, s.infected]
 	stats.text = "Crew   %d / %d\nMeals   %d\nWood   %d\nWalls   %d" % [s.crew.size(), s.people, s.food, s.wood, s.walls]
-	for i in roof_tags.size():
-		var index: int = (map.current.y * 3 + map.current.x) * 5 + i
+	for index in roof_tags.size():
 		var lot: Rect2i = lots[index]
-		var tag := roof_tags[i]
+		var tag := roof_tags[index]
+		var point := camera.unproject_position(Vector3(lot.position.x + lot.size.x * 0.5, 0, lot.end.y))
+		tag.visible = Rect2(217, 83, 526, 452).has_point(point) and camera.size < 24
+		if not tag.visible:
+			continue
+		var i: int = index - s.first_room
 		tag.text = "" if s.searched[index] == 7 else "?"
-		if map.current == Vector2i.ONE:
+		if i >= 0 and i < WORK.size():
 			tag.text += " " + WORK[i]
 			if i == 0:
 				tag.text += " %d%%" % s.growth
-		tag.position = camera.unproject_position(Vector3(lot.position.x + lot.size.x * 0.5, 0, lot.end.y)) - Vector2(60, 24)
+		tag.position = point - Vector2(60, 24)
 	home_button.disabled = selected.is_empty()
-	pack.text = "Green • Crew\nBlue • Survivors\nRed • Infected\n\nTap a dot's block\nto explore."
+	pack.text = "Green • Crew\nBlue • Survivors\nRed • Infected\n\nTap the map\nto explore."
 	if inspected >= 0 and s.units[inspected].hp:
 		pack.text = _profile(s.units[inspected])
 	elif selected.size():
 		pack.text = "%d selected" % selected.size()
 	for tile: Vector2i in markers:
 		var button: Button = markers[tile]
-		button.visible = s.sites.has(tile) and tile / s.block == map.current
+		var point := camera.unproject_position(Vector3(tile.x + 0.5, 0, tile.y + 0.5))
+		button.visible = s.sites.has(tile) and Rect2(189,79,582,442).has_point(point) and camera.size < 26
 		if button.visible:
-			button.position = camera.unproject_position(Vector3(tile.x + 0.5, 0, tile.y + 0.5)) - button.size / 2
+			button.position = point - button.size / 2
 	hint.text = "? Unsearched roof    /    Select a survivor, then tap to loot."
 	if selected.size():
 		hint.text = "%d selected   /   Tap a destination or Go home." % selected.size()

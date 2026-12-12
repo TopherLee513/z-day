@@ -12,6 +12,10 @@ var models: Array[MeshInstance3D] = []
 var rings: Array[MeshInstance3D] = []
 var drag_start := Vector2.ZERO
 var dragging := false
+var center := Vector2.ZERO
+var drag_center := Vector2.ZERO
+var box_mode := false
+var moved := false
 var cue := AudioStreamPlayer.new()
 
 @onready var camera: Camera3D = $Camera3D
@@ -32,6 +36,7 @@ func _ready() -> void:
 	hud.choose.connect(_choose)
 	hud.travel.connect(_travel)
 	hud.focus_block.connect(_focus)
+	hud.zoom.connect(_zoom)
 	hud.restart.connect(_restart)
 	hud.field.action.connect(_field_action)
 	_restart()
@@ -69,18 +74,50 @@ func _restart() -> void:
 	hud.multi.button_pressed = false
 	hud.multi.text = "Multi   OFF"
 	previous.clear()
+	camera.size = 15
 	simulation = ZSimulation.new()
 	simulation.set_seed(randi_range(1, 2147483646))
 	_focus(Vector2i.ONE)
 
 
 func _focus(block: Vector2i) -> void:
-	hud.map.current = block.clamp(Vector2i.ZERO, Vector2i(2, 2))
 	var size: Vector2i = simulation.status().block
-	var mid := (Vector2(hud.map.current) + Vector2(0.5, 0.5)) * Vector2(size)
-	var center := Vector3(mid.x, 0, mid.y)
-	camera.look_at_from_position(center + Vector3(0, 24, 4.5), center)
+	_set_center((Vector2(block) + Vector2(0.5, 0.5)) * Vector2(size))
 	_refresh()
+
+
+func _set_center(point: Vector2) -> void:
+	var bounds := Vector2(simulation.get_grid_size())
+	var half_view := Vector2(camera.size * 640.0 / 1200.0, camera.size * 0.4)
+	center = point.clamp(half_view, bounds - half_view)
+	var target := Vector3(center.x, 0, center.y)
+	camera.look_at_from_position(target + Vector3(0, 24, 4.5), target)
+	hud.map.current = Vector2i(center / (bounds / 3.0))
+	hud.map.view = Rect2((center - half_view) / bounds, 2 * half_view / bounds)
+
+
+func _zoom(factor: float) -> void:
+	if hud.stopped:
+		return
+	camera.size = clampf(camera.size * factor, 9, 45)
+	_set_center(center)
+	_present(previous)
+
+
+func _pan(point: Vector2) -> void:
+	var delta := (point - drag_start) * camera.size / 600
+	delta.y *= 1.0174
+	_set_center(drag_center - delta)
+	_present(previous)
+
+
+func _process(delta: float) -> void:
+	if hud.stopped or dragging:
+		return
+	var motion := Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
+	if motion.length_squared() > 0:
+		_set_center(center + motion * delta * camera.size)
+		_present(previous)
 
 
 func _spawn_units(count: int) -> void:
@@ -109,7 +146,7 @@ func _spawn_units(count: int) -> void:
 func _position_units(state: Dictionary) -> void:
 	var groups := {}
 	for u in state.units:
-		models[u.id].visible = u.hp > 0 and u.tile / state.block == hud.map.current
+		models[u.id].visible = u.hp > 0
 		hud.bars[u.id].hide()
 		if models[u.id].visible:
 			if not groups.has(u.tile):
@@ -129,6 +166,8 @@ func _position_units(state: Dictionary) -> void:
 				var angle := PI + TAU * i / peers.size()
 				pos += Vector3(cos(angle), 0, sin(angle)) * 0.38
 			var color := Hud.MINT if u.active else Hud.BLUE
+			if u.group >= 0:
+				color = Hud.RELATIONS[state.groups[u.group].relation + 1]
 			if u.infected:
 				color = Hud.RED
 			elif u.turning:
@@ -143,13 +182,18 @@ func _position_units(state: Dictionary) -> void:
 			bar.color = color
 			bar.position = camera.unproject_position(pos) - Vector2(10, 19)
 			bar.size = Vector2(maxf(2, u.hp * 0.2), 4)
-			bar.show()
+			bar.visible = Rect2(160,60,620,475).has_point(bar.position) and camera.size < 30
 
 
 func _choose(id: int) -> void:
 	if hud.stopped:
 		return
-	if id == -1:
+	if id == -2:
+		selected.clear()
+		for member in previous.crew:
+			if previous.units[member].road:
+				selected.append(member)
+	elif id == -1:
 		selected.assign(previous.crew)
 	elif hud.multi.button_pressed or Input.is_key_pressed(KEY_SHIFT):
 		if id in selected:
@@ -171,29 +215,43 @@ func _travel(tile: Vector2i) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if hud.stopped:
+	if hud.stopped or not event is InputEventMouseButton or not event.pressed:
 		return
-	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+	if event.button_index == MOUSE_BUTTON_WHEEL_UP:
+		_zoom(0.8)
+	elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+		_zoom(1.25)
+	elif event.button_index == MOUSE_BUTTON_LEFT:
 		drag_start = event.position
+		drag_center = center
+		box_mode = hud.box_button.button_pressed or event.shift_pressed
 		dragging = true
+		moved = false
 
 
 func _input(event: InputEvent) -> void:
 	if not dragging:
 		return
 	if event is InputEventMouseMotion:
-		var box := Rect2(drag_start, event.position - drag_start).abs()
-		hud.marquee.position = box.position
-		hud.marquee.size = box.size
-		hud.marquee.visible = box.size.length() >= 12
+		moved = moved or drag_start.distance_to(event.position) >= 12
+		if box_mode:
+			var box := Rect2(drag_start, event.position - drag_start).abs()
+			hud.marquee.position = box.position
+			hud.marquee.size = box.size
+			hud.marquee.visible = moved
+		elif moved:
+			_pan(event.position)
 	elif event is InputEventMouseButton and not event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		dragging = false
 		hud.marquee.hide()
 		get_viewport().set_input_as_handled()
 		if hud.stopped:
 			return
-		if drag_start.distance_to(event.position) >= 12:
-			_box_select(Rect2(drag_start, event.position - drag_start).abs())
+		if moved or drag_start.distance_to(event.position) >= 12:
+			if box_mode:
+				_box_select(Rect2(drag_start, event.position - drag_start).abs())
+			else:
+				_pan(event.position)
 		else:
 			_tap(event.position)
 
@@ -209,7 +267,7 @@ func _box_select(box: Rect2) -> void:
 
 
 func _tap(point: Vector2) -> void:
-	var closest := 19.0
+	var closest := clampf(285.0 / camera.size, 8, 22)
 	var target := -1
 	for id in models.size():
 		if not models[id].visible:
@@ -248,8 +306,7 @@ func _refresh() -> void:
 	for id in selected.duplicate():
 		if not state.units[id].active:
 			selected.erase(id)
-	_position_units(state)
-	board.update_home(state)
+	_present(state)
 	if not previous.is_empty():
 		if state.outcome != 0:
 			_tone(660 if state.outcome == 1 else 100, 0.5)
@@ -262,6 +319,11 @@ func _refresh() -> void:
 					_tone(120 if u.hp < previous.units[id].hp else 494, 0.14)
 					break
 	previous = state
+
+
+func _present(state: Dictionary) -> void:
+	_position_units(state)
+	board.update_home(state)
 	hud.refresh(state, selected, camera)
 
 

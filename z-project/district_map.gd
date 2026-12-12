@@ -2,6 +2,7 @@ extends Control
 
 signal focus_block(block: Vector2i)
 
+var view := Rect2()
 var current := Vector2i.ONE
 var state := {}
 
@@ -18,15 +19,17 @@ func _draw() -> void:
 		for x in 3:
 			var rect := Rect2(Vector2(x, y) * cell, cell).grow(-1)
 			draw_rect(rect, Color("#31454b"))
-			if current == Vector2i(x, y):
-				draw_rect(rect, Color("#fff2cc"), false, 2)
+
 	if state.is_empty():
 		return
 	for u in state.units:
 		if not u.hp:
 			continue
 		var color := Color("#ff695e") if u.infected else Color("#89caff")
+		if u.group >= 0:
+			color = [Color("#ff9944"), Color("#bf9bfe"), Color("#62d6e6")][state.groups[u.group].relation + 1]
 		if u.active:
 			color = Color("#82ffd1")
 		var at := (Vector2(u.tile) + Vector2(0.5, 0.5)) / Vector2(state.block) * cell
 		draw_circle(at, 3 if u.active else 2, color)
+	draw_rect(Rect2(view.position * size, view.size * size), Color("#fff2cc"), false, 2)
