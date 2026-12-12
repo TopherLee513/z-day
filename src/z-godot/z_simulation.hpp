@@ -16,6 +16,8 @@ public:
     bool move_to(godot::Vector2i tile);
     bool order(int id, godot::Vector2i tile);
     void step();
+    bool assign(int id, int job) { return simulation_.assign(id, job); }
+    bool upgrade() { return simulation_.upgrade(); }
     void set_seed(int seed) { simulation_.set_seed(seed); }
     godot::Vector2i get_survivor_tile() const;
     godot::Vector2i get_grid_size() const;

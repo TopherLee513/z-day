@@ -25,12 +25,24 @@ func _ready() -> void:
 	board.mark_home(state.home)
 	add_child(cue)
 	_spawn_units(state.units.size())
-	hud.build(state)
+	hud.build(state, simulation.get_buildings())
+	hud.assign_worker.connect(_assign)
+	hud.upgrade_block.connect(_upgrade)
 	hud.choose.connect(_choose)
 	hud.travel.connect(_travel)
 	hud.focus_block.connect(_focus)
 	hud.restart.connect(_restart)
 	_restart()
+
+
+func _assign(id: int, job: int) -> void:
+	simulation.assign(id, job)
+	_refresh()
+
+
+func _upgrade() -> void:
+	simulation.upgrade()
+	_refresh()
 
 
 func _restart() -> void:

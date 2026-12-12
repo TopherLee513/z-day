@@ -12,7 +12,7 @@ const RED := Color("#ff796b")
 const MINT := Color("#7fe4bc")
 const BLUE := Color("#85caff")
 const LOADS := ["Empty", "Food", "Wood"]
-const GUIDE := "Tap a name or green unit, then a street, building or supply.\nDrag to select a group. Tap the district map to change blocks.\n\nFind blue survivors and approach them to recruit. Clear all red infected.\nRest indoors. Go home to deliver supplies and heal.\nA hit has a 3% chance to infect you. Turning takes 15 seconds."
+const GUIDE := "Select a survivor and tap a roof. Search for 3 seconds to find loot.\nBring supplies home. Assign a gardener through Home block.\nMeals are due every 90 seconds. Improve B2 with scavenged wood.\n\nTap the map to explore. Recruit blue survivors and clear red infected.\nEach hit risks infection. An infected survivor turns after 15 seconds."
 
 var roster: Array[Button] = []
 var multi: Button
@@ -36,6 +36,98 @@ var inspected := -1
 var bars: Array[ColorRect] = []
 var page := 0
 var next_button: Button
+
+const WORK := ["Garden", "Workshop", "Clinic", "Kitchen", "Lookout"]
+const GEAR := ["None", "Sparrow", "Rook", "Kestrel"]
+const BENEFITS := ["Harvest every 40 s", "Repair walls every 20 s", "Heal crew in B2", "Save one meal at dinner", "Extend walls across B2"]
+var base_panel: Panel
+var jobs: Array[Button] = []
+var job_labels: Array[Label] = []
+var resources: Label
+var instructions: Label
+var upgrade_button: Button
+var base_button: Button
+var back: Button
+var roof_tags: Array[Label] = []
+var lots: Array
+signal assign_worker(id: int, job: int)
+signal upgrade_block
+
+
+func _build_base() -> void:
+	base_panel = Panel.new()
+	base_panel.size = Vector2(960, 600)
+	base_panel.add_theme_stylebox_override("panel", _style(Color("#0d1c23")))
+	add_child(base_panel)
+	base_panel.hide()
+	_label(base_panel, Rect2(30, 12, 900, 43), 26, GOLD).text = "B2    /    HOME BLOCK"
+	resources = _label(base_panel, Rect2(20, 58, 920, 32), 18, PAPER)
+	instructions = _label(base_panel, Rect2(20, 93, 920, 35), 17, MINT)
+	for i in WORK.size():
+		var y := 142 + i * 66
+		var row := ColorRect.new()
+		row.position = Vector2(40, y)
+		row.size = Vector2(880, 59)
+		row.color = Color("#172e34")
+		base_panel.add_child(row)
+		_label(base_panel, Rect2(43, y, 150, 59), 19, GOLD).text = WORK[i]
+		job_labels.append(_label(base_panel, Rect2(195, y, 490, 59), 17, PAPER))
+		jobs.append(_button(base_panel, Rect2(700, y + 6, 200, 47), "", MINT, _staff.bind(i)))
+	upgrade_button = _button(base_panel, Rect2(40, 480, 450, 54), "", GOLD, _upgrade)
+	back = _button(base_panel, Rect2(640, 480, 280, 54), "Return to streets", PAPER, _close_base)
+	_label(base_panel, Rect2(25, 546, 910, 35), 16, PAPER).text = "Upgrades add a garden plot and 4 wall points. Each plot yields 2 meals."
+
+
+func _open_base() -> void:
+	if stopped:
+		return
+	stopped = true
+	base_panel.show()
+	_base_status(map.state)
+
+
+func _close_base() -> void:
+	base_panel.hide()
+	stopped = false
+
+
+func _staff(job: int) -> void:
+	if highlighted.size() == 1:
+		assign_worker.emit(highlighted[0], job)
+
+
+func _upgrade() -> void:
+	upgrade_block.emit()
+
+
+func _base_status(s: Dictionary) -> void:
+	resources.text = "Level %d    /    %d wood    /    %d meals    /    %d wall points    /    Dinner in %ds" % [
+		s.level, s.wood, s.food, s.walls, s.time]
+	var id := highlighted[0] if highlighted.size() == 1 else -1
+	instructions.text = "Select one survivor on the street before assigning a job."
+	if id >= 0:
+		instructions.text = "Assign %s to one building. A new movement order ends the assignment." % s.units[id].name
+	for i in WORK.size():
+		var job: Dictionary = s.jobs[i]
+		var status := "Vacant"
+		if job.id >= 0:
+			status = s.units[job.id].name + (" working" if job.working else " assigned")
+		var benefit: String = BENEFITS[i]
+		if i == 0:
+			benefit = "%d plots  /  %d%% grown" % [s.level, s.growth]
+		job_labels[i].text = benefit + "    •    " + status
+		var mine: bool = id >= 0 and job.id == id
+		jobs[i].disabled = id < 0 or (not mine and (job.blocked or job.id >= 0))
+		jobs[i].text = "Assign"
+		if mine:
+			jobs[i].text = "Recall"
+		elif job.blocked:
+			jobs[i].text = "Clear infected"
+		elif job.id >= 0:
+			jobs[i].text = "Staffed"
+	upgrade_button.disabled = s.cost == 0 or s.wood < s.cost
+	upgrade_button.text = "Upgrade to level %d   /   %d wood" % [s.level + 1, s.cost] if s.cost else "Fully upgraded"
+
 
 func _style(color: Color) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
@@ -76,7 +168,8 @@ func _button(parent: Node, rect: Rect2, caption: String, color: Color, callback:
 	return button
 
 
-func build(state: Dictionary) -> void:
+func build(state: Dictionary, buildings: Array) -> void:
+	lots = buildings
 	for rect in [Rect2(0,0,160,600), Rect2(800,0,160,600), Rect2(160,0,640,60), Rect2(160,540,640,60)]:
 		var panel := ColorRect.new()
 		panel.color = INK
@@ -84,13 +177,20 @@ func build(state: Dictionary) -> void:
 		panel.size = rect.size
 		add_child(panel)
 	_label(self, Rect2(0, 4, 160, 46), 21, GOLD).text = "Z–DAY"
-	heading = _label(self, Rect2(160, 6, 640, 45), 19, PAPER)
+	heading = _label(self, Rect2(160, 6, 478, 45), 17, PAPER)
+	base_button = _button(self, Rect2(636, 8, 154, 44), "Home block", GOLD, _open_base)
+	for i in 5:
+		var tag := _label(self, Rect2(0, 0, 120, 23), 13, PAPER)
+		tag.add_theme_color_override("font_outline_color", INK)
+		tag.add_theme_constant_override("outline_size", 5)
+		tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		roof_tags.append(tag)
 	map.position = Vector2(8, 53)
 	map.size = Vector2(144, 114)
 	map.focus_block.connect(func(block): focus_block.emit(block))
 	add_child(map)
-	stats = _label(self, Rect2(0, 172, 159, 98), 16, PAPER)
-	pack = _label(self, Rect2(0, 277, 159, 310), 15, MINT)
+	stats = _label(self, Rect2(0, 170, 159, 108), 15, PAPER)
+	pack = _label(self, Rect2(0, 277, 159, 312), 14, MINT)
 	for i in 4:
 		roster.append(_button(self, Rect2(809, 9 + i * 55, 142, 49), "", MINT, _choose_slot.bind(i)))
 	next_button = _button(self, Rect2(809, 232, 142, 46), "Next team", BLUE, _next)
@@ -114,6 +214,7 @@ func build(state: Dictionary) -> void:
 	marquee.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(marquee)
 	marquee.hide()
+	_build_base()
 	overlay = Panel.new()
 	overlay.size = Vector2(960, 600)
 	overlay.add_theme_stylebox_override("panel", _style(Color(0.02, 0.06, 0.08, 0.9)))
@@ -205,7 +306,9 @@ func _profile(u: Dictionary) -> String:
 		return lines + "%s\nNo fatigue limit\nNo skills\n%.1f cells/s" % [u.gender, u.speed]
 	lines += "Fatigue  %d%%\n%.1f cells/s\nFight  %d\nPerception  %d\nForaging  %d\nCarpentry  %d\n" % [
 		u.fatigue, u.speed, u.fighting, u.perception, u.foraging, u.carpentry]
-	lines += "Walked  %d\nTrips  %d\nPack  %s" % [u.distance, u.deliveries, LOADS[u.cargo]]
+	lines += "Trips %d  /  %d tiles\nPack  %s\nWeapon  %s" % [u.deliveries, u.distance, LOADS[u.cargo], GEAR[u.weapon]]
+	if u.job >= 0:
+		lines += "\n" + WORK[u.job]
 	if u.turning:
 		lines += "\nTurning in %ds" % u.turning
 	elif u.tired:
@@ -218,9 +321,21 @@ func refresh(s: Dictionary, selected: Array[int], camera: Camera3D) -> void:
 	map.queue_redraw()
 	highlighted = selected
 	_update_roster()
-	heading.text = "ASH MARKET    /    %s%d     •     %d INFECTED" % [
-		char(65 + map.current.x), map.current.y + 1, s.infected]
-	stats.text = "Crew   %d / %d\nMeals   %d\nWalls   %d" % [s.crew.size(), s.people, s.food, s.walls]
+	if base_panel.visible:
+		_base_status(s)
+	heading.text = "%s%d    /    DAY %d    /    DINNER %ds    /    %d INFECTED" % [
+		char(65 + map.current.x), map.current.y + 1, s.day, s.time, s.infected]
+	stats.text = "Crew   %d / %d\nMeals   %d\nWood   %d\nWalls   %d" % [s.crew.size(), s.people, s.food, s.wood, s.walls]
+	for i in roof_tags.size():
+		var index: int = (map.current.y * 3 + map.current.x) * 5 + i
+		var lot: Rect2i = lots[index]
+		var tag := roof_tags[i]
+		tag.text = "" if s.searched[index] else "◆"
+		if map.current == Vector2i.ONE:
+			tag.text += " " + WORK[i]
+			if i == 0:
+				tag.text += " %d%%" % s.growth
+		tag.position = camera.unproject_position(Vector3(lot.position.x + lot.size.x * 0.5, 0, lot.end.y)) - Vector2(60, 24)
 	home_button.disabled = selected.is_empty()
 	pack.text = "Green • Crew\nBlue • Survivors\nRed • Infected\n\nTap a dot's block\nto explore."
 	if inspected >= 0 and s.units[inspected].hp:
@@ -232,9 +347,17 @@ func refresh(s: Dictionary, selected: Array[int], camera: Camera3D) -> void:
 		button.visible = s.sites.has(tile) and tile / s.block == map.current
 		if button.visible:
 			button.position = camera.unproject_position(Vector3(tile.x + 0.5, 0, tile.y + 0.5)) - button.size / 2
-	hint.text = "Tap a green unit to select. Tap a roof to enter."
+	hint.text = "◆ Unsearched roof    /    Select a survivor, then tap to loot."
 	if selected.size():
 		hint.text = "%d selected   /   Tap a destination or Go home." % selected.size()
+	if inspected >= 0:
+		var person: Dictionary = s.units[inspected]
+		if person.search:
+			hint.text = "Searching  %d%%" % person.search
+		elif person.cargo:
+			hint.text = "Found %s. Go home to deliver." % LOADS[person.cargo]
+	if s.missed and s.time > 82:
+		hint.text = "%d missed dinner and lost 20 HP." % s.missed
 	for id in s.crew:
 		var u: Dictionary = s.units[id]
 		if u.danger >= 0:

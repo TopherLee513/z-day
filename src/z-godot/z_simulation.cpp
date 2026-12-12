@@ -21,6 +21,28 @@ godot::Dictionary ZSimulation::status() const {
     result["block"] = godot::Vector2i(market.width, market.height);
     result["food"] = s.food;
     result["walls"] = s.walls;
+    result["wood"] = s.timber;
+    result["level"] = s.level;
+    result["cost"] = s.upgrade_cost();
+    result["growth"] = s.growth * 100 / grow_ticks;
+    result["day"] = int(s.tick / day_ticks + 1);
+    result["time"] = int((day_ticks - s.tick % day_ticks + 19) / 20);
+    result["missed"] = s.missed;
+    result["first_room"] = first_home_room;
+    godot::Array jobs, searched;
+    for (int i = 0; i < job_count; ++i) {
+        godot::Dictionary job;
+        job["id"] = s.worker(i);
+        job["working"] = s.staffed(i);
+        bool unsafe = false;
+        for (const auto &u : s.units)
+            if (u.hp && u.infected && u.tile == city.room(first_home_room + i)) unsafe = true;
+        job["blocked"] = unsafe;
+        jobs.push_back(job);
+    }
+    for (bool done : s.searched) searched.push_back(done);
+    result["jobs"] = jobs;
+    result["searched"] = searched;
     result["outcome"] = int(s.outcome);
     godot::Array units, crew;
     int infected = 0, people = 0;
@@ -42,6 +64,9 @@ godot::Dictionary ZSimulation::status() const {
         p["tile"] = point(u.tile);
         p["room"] = city.lot(u.tile);
         p["cargo"] = int(u.carrying);
+        p["job"] = u.job;
+        p["weapon"] = u.weapon;
+        p["search"] = u.search * 100 / (3 * Simulation::ticks_per_second);
         p["hp"] = u.hp;
         p["fatigue"] = u.fatigue;
         p["tired"] = u.tired();
@@ -63,6 +88,8 @@ godot::Dictionary ZSimulation::status() const {
 }
 
 void ZSimulation::_bind_methods() {
+    godot::ClassDB::bind_method(godot::D_METHOD("assign", "id", "job"), &ZSimulation::assign);
+    godot::ClassDB::bind_method(godot::D_METHOD("upgrade"), &ZSimulation::upgrade);
     godot::ClassDB::bind_method(godot::D_METHOD("set_seed", "seed"), &ZSimulation::set_seed);
     godot::ClassDB::bind_method(godot::D_METHOD("order", "id", "tile"), &ZSimulation::order);
     godot::ClassDB::bind_method(godot::D_METHOD("status"), &ZSimulation::status);

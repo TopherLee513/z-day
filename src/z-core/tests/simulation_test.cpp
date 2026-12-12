@@ -22,6 +22,36 @@ Snapshot pair_at(Tile a, Tile b) {
 }
 
 int main() {
+    Simulation base;
+    const auto &bs = base.snapshot();
+    check(!base.upgrade() && !base.assign(0, lookout), "Blocked or unaffordable action");
+    check(base.assign(0, garden) && !base.assign(1, garden), "One worker per building");
+    advance(base, 100);
+    check(bs.staffed(garden) && bs.timber == 2 && bs.growth > 0, "Garden staffing");
+    check(base.move_to(City::home), "Recall worker");
+    const int paused = bs.growth;
+    advance(base, 80);
+    check(bs.growth == paused && bs.worker(garden) < 0, "Unstaffed garden grew");
+    check(base.assign(0, garden) && base.assign(1, kitchen), "Reassign crew");
+    advance(base, 140);
+    check(bs.timber == 5 && base.upgrade() && bs.timber == 2 && bs.level == 2 &&
+          !base.upgrade(), "Upgrade transaction");
+    advance(base, 700);
+    check(bs.food == 7 && bs.staffed(kitchen), "Harvest yield");
+    auto shortage = bs;
+    shortage.tick = day_ticks - 1;
+    shortage.food = 0;
+    shortage.timber = 10;
+    Simulation empty(shortage, 4);
+    empty.step();
+    check(empty.snapshot().missed == 2 && empty.snapshot().units[0].hp == 80,
+          "Shortage did not cost health");
+    check(empty.upgrade() && !empty.upgrade() && empty.snapshot().level == 3,
+          "Upgrade cap");
+    shortage.food = 1;
+    Simulation fed(shortage, 4);
+    fed.step();
+    check(!fed.snapshot().missed && fed.snapshot().food == 0, "Kitchen meal saving");
     Simulation game;
     const auto &s = game.snapshot();
     int indoor = 0, zombies = 0;
