@@ -6,21 +6,23 @@ See the [implementation roadmap](ROADMAP.md) for feature order and [AGENTS.md](A
 
 ## Play Ash Market
 
-Start a patrol and survive three raids on a fictional block. A patrol lasts 60 seconds unless you skip ahead. Bring Jo home from HELP before the third raid.
+Lead two survivors through nine connected fictional blocks. Eighteen people and 36 infected start in small groups across 45 buildings and surrounding streets. Clear every infected and pending infection to win. Losing the entire controlled crew ends the run. There is no deadline.
 
-- **Select** by tapping a survivor or their name. White rings mark selected units. Start with no selection.
-- **Move** by tapping open pavement or a supply marker. Orders replace only the selected survivors’ routes. Reassign people while the others continue their trips.
-- **Group** by dragging a box, tapping Select all, or turning Multi on and tapping people to add or remove them. On desktop Shift also toggles membership. Turn Multi off for single selection. People can share a tile. Use the roster to pick someone in a crowd.
-- **Deliver** with Go home. Each survivor carries one load. Only the first eligible arrival claims a cache. Ties go to the earlier roster entry. Escorting Jo home unlocks a third selectable unit.
-- **Defend** by keeping at least one survivor home to reduce raid damage by one. The three raids deal two, three and four damage before defense. Each consumes one meal per person. Keep walls above zero. Wait for raid requires the whole crew home and idle.
+### Commands
 
-Tap one name to see gender, movement speed, distance walked in cells, deliveries, load and skills. Foraging sets meals per food delivery. Carpentry sets wall points per wood delivery.
+- Tap a green survivor or roster name to select. White rings show the selection. Drag a box, toggle Multi, hold Shift or use Select all to form groups. The team button cycles through roster pages.
+- Tap a square on the district map to change blocks without dropping your selection. Find unit centers the block of the inspected character. The map shows every group for prototype testing.
+- Tap a street or roof to move. Each building has one shared interior location reached through its south door. Figures shown on a roof represent people inside. Tap open pavement to leave.
+- Approach blue survivors within two cells and clear sight to recruit them. Tap a blue or red unit to inspect it. With a crew selected, this also orders the crew to that position.
+- Tap FOOD or WOOD to collect one load per person, then Go home to deliver. Foraging and carpentry determine meals and wall points per load. Injured crew resting at home can spend one meal every two seconds to regain up to 15 HP. Each wall point halves one incoming hit at home.
 
-| Survivor | Gender | Cells per second | Foraging | Carpentry |
-| --- | --- | ---: | ---: | ---: |
-| Mara | Woman | 20 | 4 | 2 |
-| Eli | Man | 10 | 3 | 3 |
-| Jo | Nonbinary | 10 | 5 | 2 |
+### Encounters
+
+Infected detect people within five cardinal steps of clear sight, pursue the last observed position and attack on contact. Buildings block vision. Occupants see each other and the cell outside the door. Crew members automatically fight at close range. Fighting increases damage and perception extends warning range.
+
+Survivors start at 100 HP. Moving and fighting raise fatigue. At 75% they move and fight more slowly. Stop to recover, preferably indoors or at home. Infected have 75 HP, no skills and no exhaustion penalty.
+
+Each damaging infected hit has a 3% chance to start a 15-second conversion. The unit turns gold and shows a countdown. If still alive at expiry, they switch sides where they stand and lose skills, orders and cargo. Separate them from the group before they turn.
 
 On Android use the ARM64 debug APK in landscape. To play from source, stage the project below and run it in Godot 4.5. The prototype has no persistent save.
 
@@ -94,7 +96,7 @@ The native presets use debug builds by default. For release builds, reconfigure 
 
 ## Patrol regression checks
 
-Run after staging and importing the project. The first test checks projection and pathfinding. The second uses viewport clicks to exercise controls, five deliveries, a horde approach, victory, restart and defeat.
+Run after staging and importing the project. These scripts check camera picking across all blocks, room entry, starting population, pause, delivery, restart, selection and recruitment. Run the core tests for combat, conversion, fatigue and scenario endings.
 
 ```sh
 godot --headless --path _build/z-godot --script res://tests/block.gd
