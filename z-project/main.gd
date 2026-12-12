@@ -5,6 +5,8 @@ const Hud = preload("res://market_hud.gd")
 const GROUND := Plane(Vector3.UP, 0.0)
 
 var simulation := ZSimulation.new()
+var previous := {}
+var cue := AudioStreamPlayer.new()
 var horde := Node3D.new()
 
 @onready var camera: Camera3D = $Camera3D
@@ -21,6 +23,7 @@ func _ready() -> void:
 	var state := simulation.status()
 	board.mark_home(state.home)
 	add_child(horde)
+	add_child(cue)
 	for offset in [Vector3(-0.25, 0.4, -0.2), Vector3(0.23, 0.4, 0), Vector3(-0.15, 0.4, 0.3)]:
 		var zombie := MeshInstance3D.new()
 		var body := CapsuleMesh.new()
@@ -40,6 +43,7 @@ func _ready() -> void:
 
 
 func _restart() -> void:
+	previous.clear()
 	simulation = ZSimulation.new()
 	_refresh()
 
@@ -54,8 +58,10 @@ func _wait_at_home() -> void:
 	if hud.stopped or state.runner != state.home:
 		return
 	_travel(state.home)
-	while state.night == simulation.status().night and simulation.status().outcome == 0:
+	var current := state
+	while state.night == current.night and current.outcome == 0:
 		simulation.step()
+		current = simulation.status()
 	_refresh()
 
 
@@ -82,4 +88,33 @@ func _refresh() -> void:
 	horde.visible = state.horde.x >= 0
 	horde.position = Vector3(state.horde.x + 0.5, 0, state.horde.y + 0.5)
 	$Sun.light_energy = 0.82 if horde.visible else 1.35
+	if not previous.is_empty():
+		if state.outcome != 0:
+			_tone(660 if state.outcome == 1 else 100, 0.5)
+		elif previous.night != state.night or previous.horde.x < 0 and horde.visible:
+			_tone(130, 0.32)
+		elif previous.cargo != state.cargo:
+			_tone(740 if state.cargo == 0 else 494, 0.14)
+	previous = state
 	hud.refresh(state)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and is_node_ready():
+		hud.pause_game()
+
+
+func _tone(frequency: float, duration: float) -> void:
+	var stream := AudioStreamWAV.new()
+	stream.mix_rate = 22050
+	stream.format = AudioStreamWAV.FORMAT_16_BITS
+	var samples := int(duration * stream.mix_rate)
+	var bytes := PackedByteArray()
+	bytes.resize(samples * 2)
+	for i in samples:
+		var phase := float(i) / stream.mix_rate
+		var envelope := sin(PI * i / samples)
+		bytes.encode_s16(i * 2, int(6000 * envelope * sin(TAU * frequency * phase)))
+	stream.data = bytes
+	cue.stream = stream
+	cue.play()

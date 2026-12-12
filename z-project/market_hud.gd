@@ -21,6 +21,7 @@ var clock_label: Label
 var pack: Label
 var hint: Label
 var report: Label
+var home_button: Button
 var pause_button: Button
 var wait_button: Button
 var overlay: Panel
@@ -78,7 +79,7 @@ func build(camera: Camera3D, state: Dictionary) -> void:
 	stats = _label(self, Rect2(0, 180, 155, 165), 19, PAPER)
 	report = _label(self, Rect2(0, 355, 155, 145), 16, MINT)
 	pack = _label(self, Rect2(801, 75, 159, 85), 18, GOLD)
-	_button(self, Rect2(815, 185, 130, 52), "Go home", MINT, _travel.bind(state.home))
+	home_button = _button(self, Rect2(815, 185, 130, 52), "Go home", MINT, _travel.bind(state.home))
 	wait_button = _button(self, Rect2(815, 252, 130, 52), "Wait for raid", GOLD, func(): wait_at_home.emit())
 	pause_button = _button(self, Rect2(815, 477, 130, 52), "Pause", PAPER, pause_game)
 	hint = _label(self, Rect2(0, 549, 960, 43), 18, PAPER)
@@ -116,6 +117,7 @@ func pause_game() -> void:
 		return
 	stopped = true
 	title.text = "Patrol paused"
+	note.text = "Collect one load per trip. Go home to deliver it.\nKeep the walls above zero and feed everyone at each raid.\nBring the blue HELP survivor home before the third raid."
 	action.text = "Resume"
 	overlay.show()
 
@@ -125,15 +127,17 @@ func refresh(s: Dictionary) -> void:
 		markers[tile].visible = s.sites.has(tile)
 		markers[tile].disabled = s.cargo != 0
 	clock_label.text = "RAID %d / 3\n%02d s" % [s.night, s.seconds]
-	clock_label.modulate = RED if s.seconds <= 6 else Color.WHITE
+	clock_label.add_theme_color_override("font_color", RED if s.seconds <= 6 else GOLD)
 	stats.text = "CREW   %d / 3\n\nMEALS    %d\n\nWALL    %d" % [s.crew, maxi(s.food, 0), maxi(s.walls, 0)]
 	pack.text = "PACK\n" + LOADS[s.cargo]
 	report.text = "Raid cost\n%d meals\n%d wall points" % [s.crew, s.damage]
-	report.modulate = RED if s.food < s.crew or s.walls <= s.damage else Color.WHITE
+	report.add_theme_color_override("font_color", RED if s.food < s.crew or s.walls <= s.damage else MINT)
 	wait_button.disabled = s.runner != s.home
 	hint.text = "Tap FOOD, WOOD or HELP to send your runner."
 	if s.cargo != 0:
 		hint.text = "Return home to deliver your load."
+	elif s.horde.x >= 0:
+		hint.text = "Horde approaching! Stay home to reduce damage."
 	elif s.sites.is_empty():
 		hint.text = "All sites cleared. Stay home and wait for each raid."
 	if s.outcome != 0:
