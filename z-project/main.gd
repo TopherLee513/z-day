@@ -33,7 +33,25 @@ func _ready() -> void:
 	hud.travel.connect(_travel)
 	hud.focus_block.connect(_focus)
 	hud.restart.connect(_restart)
+	hud.field.action.connect(_field_action)
 	_restart()
+
+
+func _field_action(kind: String, index: int) -> void:
+	if kind == "offer":
+		simulation.offer(index)
+	elif selected.size() == 1:
+		var id := selected[0]
+		match kind:
+			"road":
+				simulation.road_crew(id, not previous.units[id].road)
+				hud.field.dismiss()
+			"use":
+				simulation.use_item(id, index)
+			"search":
+				if simulation.search_slot(id, index):
+					hud.field.dismiss()
+	_refresh()
 
 
 func _assign(id: int, job: int) -> void:

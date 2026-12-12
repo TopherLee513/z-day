@@ -40,7 +40,22 @@ godot::Dictionary ZSimulation::status() const {
         job["blocked"] = unsafe;
         jobs.push_back(job);
     }
-    for (int mask : s.searched) searched.push_back(bool(mask & 1));
+    for (int mask : s.searched) searched.push_back(mask);
+    godot::Array groups;
+    for (int i = 0; i < int(s.groups.size()); ++i) {
+        const auto &g = s.groups[i];
+        godot::Dictionary group;
+        group["level"] = g.level;
+        group["food"] = g.food;
+        group["wood"] = g.wood;
+        group["block"] = g.block;
+        group["relation"] = g.relation;
+        int count = 0;
+        for (const auto &u : s.units) if (u.hp && u.group == i) ++count;
+        group["count"] = count;
+        groups.push_back(group);
+    }
+    result["groups"] = groups;
     result["jobs"] = jobs;
     result["searched"] = searched;
     result["outcome"] = int(s.outcome);
@@ -66,6 +81,24 @@ godot::Dictionary ZSimulation::status() const {
         p["cargo"] = int(u.cargo());
         p["job"] = u.job;
         p["weapon"] = u.weapon;
+        p["armor"] = u.armor;
+        p["road"] = u.road;
+        p["morale"] = u.morale;
+        p["leisure"] = u.leisure;
+        p["group"] = u.group;
+        p["moving"] = u.steps > 0;
+        p["cooking"] = u.skills.cooking;
+        p["shooting"] = u.skills.shooting;
+        p["medicine"] = u.skills.medicine;
+        p["target_slot"] = u.target_slot;
+        godot::Array pack, fixtures;
+        for (auto item : u.pack) pack.push_back(int(item));
+        const int room = city.lot(u.tile);
+        if (room >= 0)
+            for (int slot = 0; slot < 3; ++slot)
+                fixtures.push_back(int(container(room, slot).kind));
+        p["pack"] = pack;
+        p["fixtures"] = fixtures;
         p["search"] = u.search * 100 / (3 * Simulation::ticks_per_second);
         p["hp"] = u.hp;
         p["fatigue"] = u.fatigue;
@@ -88,6 +121,10 @@ godot::Dictionary ZSimulation::status() const {
 }
 
 void ZSimulation::_bind_methods() {
+    godot::ClassDB::bind_method(godot::D_METHOD("road_crew", "id", "on"), &ZSimulation::road_crew);
+    godot::ClassDB::bind_method(godot::D_METHOD("offer", "group"), &ZSimulation::offer);
+    godot::ClassDB::bind_method(godot::D_METHOD("use_item", "id", "slot"), &ZSimulation::use_item);
+    godot::ClassDB::bind_method(godot::D_METHOD("search_slot", "id", "slot"), &ZSimulation::search_slot);
     godot::ClassDB::bind_method(godot::D_METHOD("assign", "id", "job"), &ZSimulation::assign);
     godot::ClassDB::bind_method(godot::D_METHOD("upgrade"), &ZSimulation::upgrade);
     godot::ClassDB::bind_method(godot::D_METHOD("set_seed", "seed"), &ZSimulation::set_seed);

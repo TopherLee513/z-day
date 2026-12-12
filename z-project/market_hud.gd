@@ -14,6 +14,9 @@ const BLUE := Color("#85caff")
 const LOADS := ["Empty", "Food", "Wood"]
 const GUIDE := "Select a survivor and tap a roof. Search for 3 seconds to find loot.\nBring supplies home. Assign a gardener through Home block.\nMeals are due every 90 seconds. Improve B2 with scavenged wood.\n\nTap the map to explore. Recruit blue survivors and clear red infected.\nEach hit risks infection. An infected survivor turns after 15 seconds."
 
+var field := preload("res://field_panel.gd").new()
+var pack_button: Button
+var groups_button: Button
 var roster: Array[Button] = []
 var multi: Button
 var all_button: Button
@@ -190,7 +193,7 @@ func build(state: Dictionary, buildings: Array) -> void:
 	map.focus_block.connect(func(block): focus_block.emit(block))
 	add_child(map)
 	stats = _label(self, Rect2(0, 170, 159, 108), 15, PAPER)
-	pack = _label(self, Rect2(0, 277, 159, 312), 14, MINT)
+	pack = _label(self, Rect2(0, 273, 159, 200), 14, MINT)
 	for i in 4:
 		roster.append(_button(self, Rect2(809, 9 + i * 55, 142, 49), "", MINT, _choose_slot.bind(i)))
 	next_button = _button(self, Rect2(809, 232, 142, 46), "Next team", BLUE, _next)
@@ -214,6 +217,10 @@ func build(state: Dictionary, buildings: Array) -> void:
 	marquee.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(marquee)
 	marquee.hide()
+	pack_button = _button(self, Rect2(9, 479, 142, 48), "Pack & jobs", GOLD, field.open.bind(false))
+	groups_button = _button(self, Rect2(9, 535, 142, 48), "Neighbors", BLUE, field.open.bind(true))
+	add_child(field)
+	field.build(self)
 	_build_base()
 	overlay = Panel.new()
 	overlay.size = Vector2(960, 600)
@@ -291,7 +298,9 @@ func _update_roster() -> void:
 		var u: Dictionary = s.units[s.crew[index]]
 		var label := "> " if u.id in highlighted else ""
 		var detail := "%d HP" % u.hp
-		if u.cargo:
+		if u.road:
+			detail = "Road"
+		elif u.cargo:
 			detail = LOADS[u.cargo]
 		if u.turning:
 			detail = "! %ds" % u.turning
@@ -301,14 +310,17 @@ func _update_roster() -> void:
 func _profile(u: Dictionary) -> String:
 	var kind: String = "Infected" if u.infected else u.gender
 	var place := "Street" if u.room < 0 else "Building %d" % (u.room + 1)
-	var lines := "%s  /  %s\n%s\nHP  %d\n" % [u.name, kind, place, u.hp]
+	var lines := "%s / %s\n%s\nHP %d" % [u.name, kind, place, u.hp]
 	if u.infected:
-		return lines + "%s\nNo fatigue limit\nNo skills\n%.1f cells/s" % [u.gender, u.speed]
-	lines += "Fatigue  %d%%\n%.1f cells/s\nFight  %d\nPerception  %d\nForaging  %d\nCarpentry  %d\n" % [
-		u.fatigue, u.speed, u.fighting, u.perception, u.foraging, u.carpentry]
-	lines += "Trips %d  /  %d tiles\nPack  %s\nWeapon  %s" % [u.deliveries, u.distance, LOADS[u.cargo], GEAR[u.weapon]]
-	if u.job >= 0:
-		lines += "\n" + WORK[u.job]
+		return lines + "\nNo fatigue limit\nNo skills"
+	var role := "Unaligned"
+	if u.group >= 0:
+		role = field.GROUPS[u.group]
+	elif u.active:
+		role = "Road Crew" if u.road else ("Free time" if u.leisure else "Home")
+		if u.job >= 0 and not u.leisure:
+			role = WORK[u.job]
+	lines += "\n%s\nMorale %d\nFatigue %d%%\nPack %d / 6" % [role, u.morale, u.fatigue, 6 - u.pack.count(0)]
 	if u.turning:
 		lines += "\nTurning in %ds" % u.turning
 	elif u.tired:
@@ -320,6 +332,9 @@ func refresh(s: Dictionary, selected: Array[int], camera: Camera3D) -> void:
 	map.state = s
 	map.queue_redraw()
 	highlighted = selected
+	pack_button.disabled = selected.size() != 1
+	if field.visible:
+		field.refresh(s)
 	_update_roster()
 	if base_panel.visible:
 		_base_status(s)
@@ -330,7 +345,7 @@ func refresh(s: Dictionary, selected: Array[int], camera: Camera3D) -> void:
 		var index: int = (map.current.y * 3 + map.current.x) * 5 + i
 		var lot: Rect2i = lots[index]
 		var tag := roof_tags[i]
-		tag.text = "" if s.searched[index] else "?"
+		tag.text = "" if s.searched[index] == 7 else "?"
 		if map.current == Vector2i.ONE:
 			tag.text += " " + WORK[i]
 			if i == 0:
@@ -354,6 +369,8 @@ func refresh(s: Dictionary, selected: Array[int], camera: Camera3D) -> void:
 		var person: Dictionary = s.units[inspected]
 		if person.search:
 			hint.text = "Searching  %d%%" % person.search
+		elif person.room >= 0 and person.active and s.searched[person.room] != 7:
+			hint.text = "Open Pack & jobs to search individual containers."
 		elif person.cargo:
 			hint.text = "Found %s. Go home to deliver." % LOADS[person.cargo]
 	if s.missed and s.time > 82:

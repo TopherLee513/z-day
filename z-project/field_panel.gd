@@ -1,0 +1,108 @@
+extends Panel
+
+signal action(kind: String, index: int)
+const Art = preload("res://fixture_art.gd")
+const ITEMS := ["Empty", "Rations", "Timber", "Bandages", "Water", "Armor", "Weapon"]
+const FIXTURES := ["Refrigerator", "Pantry", "Medicine cabinet", "Locker", "Toolbox", "Cooler", "Wardrobe", "Trunk"]
+const GROUPS := ["Canal Union", "The Foundry", "Hilltop", "South Yard"]
+const TERMS := ["Hostile", "Neutral", "Ally"]
+var heading: Label
+var detail: Label
+var info: Label
+var slots: Array[Button] = []
+var boxes: Array[Button] = []
+var drawings := []
+var road: Button
+var offers: Array[Button] = []
+var factions: Array[Label] = []
+var close_button: Button
+var diplomacy := false
+var hud: CanvasLayer
+
+
+func build(owner_hud: CanvasLayer) -> void:
+	hud = owner_hud
+	size = Vector2(960, 600)
+	add_theme_stylebox_override("panel", hud._style(Color("#10222a")))
+	heading = hud._label(self, Rect2(15, 11, 930, 42), 24, hud.GOLD)
+	detail = hud._label(self, Rect2(10, 56, 940, 62), 17, hud.PAPER)
+	info = hud._label(self, Rect2(10, 445, 940, 58), 16, hud.MINT)
+	for i in 6:
+		slots.append(hud._button(self, Rect2(36 + i * 150, 128, 138, 54), "", hud.MINT, _command.bind("use", i)))
+	for i in 3:
+		var image := Art.new()
+		image.position = Vector2(116 + i * 300, 205)
+		image.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(image)
+		drawings.append(image)
+		boxes.append(hud._button(self, Rect2(43 + i * 300, 353, 274, 66), "", hud.GOLD, _command.bind("search", i)))
+	for i in 4:
+		factions.append(hud._label(self, Rect2(24, 122 + i * 79, 680, 68), 18, hud.PAPER))
+		offers.append(hud._button(self, Rect2(713, 129 + i * 79, 211, 54), "Send 2 meals", hud.MINT, _command.bind("offer", i)))
+	road = hud._button(self, Rect2(42, 515, 360, 56), "", hud.GOLD, _command.bind("road", 0))
+	close_button = hud._button(self, Rect2(578, 515, 340, 56), "Back to world", hud.PAPER, dismiss)
+	hide()
+
+
+func _command(kind: String, index: int) -> void:
+	action.emit(kind, index)
+
+
+func dismiss() -> void:
+	hide()
+	hud.stopped = false
+
+
+func open(groups: bool) -> void:
+	if hud.stopped:
+		return
+	diplomacy = groups
+	hud.stopped = true
+	show()
+	refresh(hud.map.state)
+
+
+func refresh(s: Dictionary) -> void:
+	for node in slots + boxes + drawings + [road]:
+		node.visible = not diplomacy
+	for node in offers + factions:
+		node.visible = diplomacy
+	if diplomacy:
+		heading.text = "NEIGHBORS    /    %d MEALS" % s.food
+		detail.text = "A gift improves relations by one step. Allies share surplus food at dinner.\nHostile crews defend their own block."
+		for i in 4:
+			var g: Dictionary = s.groups[i]
+			factions[i].text = "%s%d    /    %s    /    %s    /    Level %d\n%d people     •     %d meals     •     %d wood" % [
+				char(65 + g.block % 3), 1 + int(g.block / 3), GROUPS[i], TERMS[g.relation + 1], g.level, g.count, g.food, g.wood]
+			offers[i].disabled = s.food < 2 or g.relation == 1 or not g.count
+			offers[i].text = "Disbanded" if not g.count else ("Allied" if g.relation == 1 else "Send 2 meals")
+		info.text = "Each crew searches local buildings and brings supplies to its own base."
+		return
+	var u: Dictionary = s.units[hud.highlighted[0]]
+	var role: String = "Road Crew" if u.road else ("Free time" if u.leisure else "Home")
+	if u.job >= 0 and not u.leisure:
+		role = hud.WORK[u.job]
+	heading.text = "%s   /   %s   /   %d HP   /   Morale %d" % [u.name, role, u.hp, u.morale]
+	detail.text = "Cooking %d    Carpentry %d    Shooting %d    Medicine %d    Foraging %d    Fighting %d\nWeapon   %s     •     Armor   %d/3     •     Pack   %d/6     •     Fatigue   %d%%" % [
+		u.cooking, u.carpentry, u.shooting, u.medicine, u.foraging, u.fighting,
+		hud.GEAR[u.weapon], u.armor, 6 - u.pack.count(0), u.fatigue]
+	for i in 6:
+		var item: int = u.pack[i]
+		slots[i].text = ITEMS[item]
+		slots[i].disabled = not ((item in [1,4] and u.fatigue > 0) or (item == 3 and u.hp < 100))
+	road.text = "Return to home duties" if u.road else "Join Road Crew"
+	for i in 3:
+		var available: bool = u.room >= 0 and not u.moving
+		drawings[i].visible = available
+		boxes[i].visible = available
+		if available:
+			var empty: bool = (s.searched[u.room] & (1 << i)) != 0
+			var kind: int = u.fixtures[i]
+			drawings[i].kind = kind
+			drawings[i].queue_redraw()
+			drawings[i].modulate = Color("#777777") if empty else Color.WHITE
+			boxes[i].disabled = empty
+			boxes[i].text = FIXTURES[kind] + ("\nEmpty" if empty else "\nSearch")
+	info.text = "Tap rations or water to recover fatigue. Bandages restore HP. Gear equips automatically."
+	if u.room < 0 or u.moving:
+		info.text += "\nEnter a building to search its containers."
