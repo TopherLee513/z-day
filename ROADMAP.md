@@ -16,3 +16,5 @@ Only 3a and 3b are designed to run concurrently. Freeze the format at step 2. In
 ## First scenario proposal
 
 Start two survivors at a shelter with four meals and zero materials. Each of three days lasts four minutes of daylight and two minutes of night. One worker can recover supplies while the other maintains shelter. Spend two materials to repair a breach. Consume one meal per survivor at dusk. A hungry survivor misses the next work shift. Rescue a third survivor and keep the shelter and two connected supply sites occupied through the third dawn to win. Lose if the shelter falls, everyone dies or the final deadline passes without control. Tune these values after timed playtests.
+
+See the [Cincinnati data pilot](docs/cincinnati.md) for extraction and validation details.
