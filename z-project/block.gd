@@ -11,6 +11,11 @@ var beds := []
 var crops := []
 var lights := []
 var cube := BoxMesh.new()
+var textures := preload("res://surfaces.gd").new()
+var textured := {}
+var outposts := []
+var street_loot := {}
+const PAVING := ["#656356", "#556662", "#705e51", "#655d57", "#576b61", "#58686b", "#7a735e", "#596658", "#685e59"]
 
 
 func _box(center: Vector3, size: Vector3, tint: String, yaw := 0.0) -> void:
@@ -18,12 +23,19 @@ func _box(center: Vector3, size: Vector3, tint: String, yaw := 0.0) -> void:
 	colors.append(Color(tint))
 
 
-func _batch() -> MultiMeshInstance3D:
+func _surface(kind: int, center: Vector3, size: Vector3, tint: String) -> void:
+	if not textured.has(kind):
+		textured[kind] = [[], []]
+	textured[kind][0].append(Transform3D(Basis.from_scale(size), center))
+	textured[kind][1].append(Color(tint))
+
+
+func _batch(geometry: BoxMesh = cube) -> MultiMeshInstance3D:
 	var batch := MultiMeshInstance3D.new()
 	var mesh := MultiMesh.new()
 	mesh.transform_format = MultiMesh.TRANSFORM_3D
 	mesh.use_colors = true
-	mesh.mesh = cube
+	mesh.mesh = geometry
 	mesh.instance_count = tiles.size()
 	for i in tiles.size():
 		mesh.set_instance_transform(i, tiles[i])
@@ -48,13 +60,22 @@ func build(size: Vector2i, lots: Array, block: Vector2i) -> void:
 				_building(lots[index], index)
 				index += 1
 			_batch()
+	for kind in textured:
+		var geometry := BoxMesh.new()
+		geometry.material = textures.materials[kind]
+		tiles.assign(textured[kind][0])
+		colors.assign(textured[kind][1])
+		_batch(geometry)
+	textured.clear()
 
 
 func _street(size: Vector2i, offset: Vector3) -> void:
 	var center := offset + Vector3(size.x * 0.5, 0, size.y * 0.5)
-	_box(center + Vector3.DOWN * 0.09, Vector3(size.x, 0.1, size.y), "#303c46")
+	_surface(0, center + Vector3.DOWN * 0.09, Vector3(size.x, 0.1, size.y), "#303c46")
 	_box(center + Vector3.DOWN * 0.04, Vector3(size.x - 2, 0.08, size.y - 2), "#696e6b")
-	_box(center, Vector3(size.x - 4, 0.012, size.y - 4), "#53605b")
+	var district := int(offset.x / size.x) + int(offset.z / size.y) * 3
+	_surface(1, center, Vector3(size.x - 4, 0.012, size.y - 4), PAVING[district])
+	_roadside(offset, district)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 541 + int(offset.x * 33 + offset.z)
 	for x in range(1, size.x - 1):
@@ -83,7 +104,7 @@ func _street(size: Vector2i, offset: Vector3) -> void:
 	# Worn parking bays and abandoned compact cars.
 	for x in [3.5, 5.5, 7.5, 9.5, 11.5]:
 		_box(offset + Vector3(x, 0.02, 6.4), Vector3(0.05, 0.01, 0.85), "#c2bc9b")
-	for x in [4.4, 10.6]:
+	for x in [4.4 + rng.randf_range(-0.6, 0.8), 10.6 + rng.randf_range(-0.6, 0.9)]:
 		var pos := offset + Vector3(x, 0.14, 6.18)
 		_box(pos, Vector3(1.32, 0.22, 0.59), "#9f513e" if x < 6 else "#647e8a")
 		_box(pos + Vector3.UP * 0.17, Vector3(0.83, 0.2, 0.53), "#27383c")
@@ -93,6 +114,93 @@ func _street(size: Vector2i, offset: Vector3) -> void:
 				_box(pos + Vector3(sign_x * 0.44, -0.06, sign_z * 0.3), Vector3(0.25, 0.2, 0.1), "#23292c")
 
 
+func _roadside(origin: Vector3, district: int) -> void:
+	# Street furniture stays at curb edges, leaving unit silhouettes readable.
+	for x in [3.0, 12.8]:
+		var p := origin + Vector3(x, 0, 10.18)
+		_box(p + Vector3.UP * 0.20, Vector3(0.63, 0.36, 0.37), "#325649")
+		_box(p + Vector3.UP * 0.41, Vector3(0.68, 0.07, 0.4), "#507765")
+		for dx in [-0.21, 0.21]:
+			_box(p + Vector3(dx, 0.22, 0.19), Vector3(0.045, 0.33, 0.02), "#84937a")
+	for i in 4:
+		var p := origin + Vector3(6.3 + (i % 2) * 0.31, 0, 2.6 + i * 0.34)
+		_box(p + Vector3.UP * 0.13, Vector3(0.31, 0.26, 0.29), "#a77d4f", i * 0.2)
+		_box(p + Vector3.UP * 0.27, Vector3(0.055, 0.015, 0.28), "#e5cb95", i * 0.2)
+	var props := origin + Vector3(8.25, 0, 10.36)
+	match district % 3:
+		0:
+			# A broken-down transit shelter with a slatted seat.
+			for sign_x in [-1, 1]:
+				_box(props + Vector3(sign_x * 0.85, 0.43, 0), Vector3(0.06, 0.86, 0.08), "#253438")
+			_box(props + Vector3.UP * 0.87, Vector3(1.92, 0.10, 0.55), "#468da0")
+			_box(props + Vector3(0, 0.93, 0), Vector3(1.30, 0.03, 0.09), "#ceddd6")
+			_box(props + Vector3.UP * 0.21, Vector3(1.48, 0.07, 0.28), "#c79462")
+		1:
+			# An abandoned relief van.
+			_box(props + Vector3.UP * 0.27, Vector3(1.75, 0.49, 0.67), "#e3d9b6")
+			_box(props + Vector3(-0.52, 0.52, 0), Vector3(0.29, 0.025, 0.59), "#29434b")
+			_box(props + Vector3(0, 0.54, 0.28), Vector3(1.68, 0.04, 0.06), "#bc6447")
+			for shape in [Vector3(0.38, 0.03, 0.12), Vector3(0.12, 0.035, 0.38)]:
+				_box(props + Vector3(0.32, 0.55, 0), shape, "#368173")
+		2:
+			# Spilled oil and weathered drums.
+			for i in 5:
+				var p := props + Vector3(i * 0.34 - 0.68, 0, sin(i * 5.0) * 0.12)
+				_box(p + Vector3.UP * 0.17, Vector3(0.3, 0.34, 0.28), "#8a4b37", 0.4)
+				_box(p + Vector3.UP * 0.35, Vector3(0.26, 0.045, 0.25), "#d49c52", 0.4)
+				_box(p + Vector3(0.06, 0.38, 0.02), Vector3(0.07, 0.02, 0.07), "#372f29")
+
+
+func _landmark(roof: Vector3, district: int, kind: int) -> bool:
+	if district == 4 or (kind + district) % 3 == 0:
+		return false
+	match (district + 2 * kind) % 4:
+		0:
+			# Rain tanks with raised bands.
+			for x in [-0.57, 0.57]:
+				var p := roof + Vector3(x, 0, -0.05)
+				_box(p + Vector3.UP * 0.3, Vector3(0.78, 0.61, 0.88), "#527e91")
+				for z in [-0.29,0.29]:
+					_box(p + Vector3(0,0.33,z), Vector3(0.81,0.64,0.06),"#bdc4b9")
+				_box(p + Vector3(0.2,0.63,0.09),Vector3(0.19,0.08,0.19),"#233b43")
+		1:
+			# Sun-bleached canvas over a rooftop camp.
+			for i in 7:
+				_box(roof + Vector3((i - 3) * 0.28, 0.32 - abs(i - 3) * 0.06, 0),
+					Vector3(0.29,0.09,1.27), "#ac7546" if i % 2 else "#dbb679")
+			_box(roof + Vector3(0,0.13,0),Vector3(1.82,0.20,1.12),"#514535")
+		2:
+			for side in [-1, 1]:
+				_vent(roof + Vector3(side * 0.64,0,0))
+				_box(roof + Vector3(side * 0.5,0.09,0.46),Vector3(1.35,0.11,0.08),"#a79c7c")
+		3:
+			for x in 4:
+				var p := roof + Vector3((x - 1.5) * 0.55, 0.06, 0)
+				_box(p, Vector3(0.51,0.10,1.26),"#243d5a")
+				for z in 4:
+					_box(p + Vector3(0,0.06,z * 0.30 - 0.45),Vector3(0.45,0.03,0.25),"#497089")
+	return true
+
+
+func _outposts(state: Dictionary) -> void:
+	for tile: Vector2i in state.sites:
+		var pos := Vector3(tile.x + 0.5, 0.21, tile.y + 0.5)
+		_box(pos, Vector3(0.78,0.38,0.6), "#66bc93" if state.sites[tile] == 1 else "#df9548")
+		for x in [-0.23,0.23]:
+			_box(pos + Vector3(x,0.21,0), Vector3(0.09,0.04,0.6),"#413125")
+		street_loot[tile] = _batch()
+	for group in state.groups:
+		var pos := Vector3(group.block % 3 * state.block.x + 8.5, 0, int(group.block / 3) * state.block.y + 6.5)
+		var stages := []
+		for i in 3:
+			var post := pos + Vector3((i - 1) * 0.54, 0, -0.56)
+			_box(post + Vector3.UP * 0.25, Vector3(0.46,0.49,0.32),"#936849")
+			_box(post + Vector3.UP * 0.51, Vector3(0.41,0.04,0.30),"#d09f67")
+			_box(post + Vector3.UP * 0.55, Vector3(0.06,0.03,0.30),"#63452b")
+			stages.append(_batch())
+		outposts.append(stages)
+
+
 func _building(lot: Rect2i, i: int) -> void:
 	var kind := i % 5
 	var h: float = HEIGHTS[kind]
@@ -100,9 +208,11 @@ func _building(lot: Rect2i, i: int) -> void:
 	var extent := Vector3(lot.size.x, h, lot.size.y)
 	var mid := base + extent * 0.5
 	volumes.append(AABB(base, extent))
-	_box(mid, extent, WALLS[kind])
+	_surface(3, mid, extent, WALLS[kind])
 	var roof := Vector3(mid.x, h, mid.z)
-	_box(roof, Vector3(extent.x - 0.16, 0.06, extent.z - 0.16), ROOFS[kind])
+	var district := i / 5
+	var palette := kind if district == 4 else (kind + district) % 5
+	_surface(2, roof, Vector3(extent.x - 0.16, 0.06, extent.z - 0.16), ROOFS[palette])
 	for side in [-1, 1]:
 		_box(roof + Vector3(0, 0.08, side * (extent.z / 2 - 0.06)), Vector3(extent.x, 0.15, 0.11), "#d1c5ae")
 		_box(roof + Vector3(side * (extent.x / 2 - 0.06), 0.08, 0), Vector3(0.11, 0.15, extent.z), "#b2a899")
@@ -112,6 +222,8 @@ func _building(lot: Rect2i, i: int) -> void:
 	_box(Vector3(mid.x, 0.8, front), Vector3(0.95, 0.08, 0.32), "#ffd174")
 	for x in lot.size.x:
 		_box(Vector3(base.x + x + 0.5, h - 0.23, front), Vector3(0.65, 0.24, 0.03), "#253942")
+	if _landmark(roof, district, kind):
+		return
 	if kind == 2:
 		_box(roof + Vector3.UP * 0.06, Vector3(1.55, 0.05, 1.55), "#338777")
 		for dims in [Vector3(1, 0.06, 0.33), Vector3(0.33, 0.06, 1)]:
@@ -177,6 +289,13 @@ func mark_home(tile: Vector2i, first: int) -> void:
 
 
 func update_home(state: Dictionary) -> void:
+	if outposts.is_empty():
+		_outposts(state)
+	for tile in street_loot:
+		street_loot[tile].visible = state.sites.has(tile)
+	for index in outposts.size():
+		for level in 3:
+			outposts[index][level].visible = state.groups[index].level > level
 	for i in beds.size():
 		beds[i].visible = i < state.level
 	for i in crops.size():

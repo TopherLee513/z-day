@@ -376,7 +376,7 @@ func refresh(s: Dictionary, selected: Array[int], camera: Camera3D) -> void:
 	for tile: Vector2i in markers:
 		var button: Button = markers[tile]
 		var point := camera.unproject_position(Vector3(tile.x + 0.5, 0, tile.y + 0.5))
-		button.visible = s.sites.has(tile) and Rect2(189,79,582,442).has_point(point) and camera.size < 26
+		button.visible = s.sites.has(tile) and Rect2(189,79,582,442).has_point(point) and camera.size < 20
 		if button.visible:
 			button.position = point - button.size / 2
 	hint.text = "? Unsearched roof    /    Select a survivor, then tap to loot."

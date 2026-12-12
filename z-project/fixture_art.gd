@@ -53,7 +53,7 @@ func _draw() -> void:
 					_box(x + 2, y, 6, 1, DARK)
 				_box(x + 7, 14, 2, 3, BRASS)
 		4, 5, 7:
-			var paint: String = ["#ba5339", "#498ca0", "#797949"][kind % 4 if kind != 7 else 2]
+			var paint: String = ["#ba5339", "#498ca0", "#797949"][2 if kind == 7 else kind - 4]
 			_box(10, 8, 12, 7, DARK)
 			_box(12, 10, 8, 4, "#182e35")
 			_box(2, 13, 28, 16, DARK)
