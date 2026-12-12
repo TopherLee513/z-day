@@ -5,6 +5,11 @@
 namespace zday {
 
 enum class Cargo { empty, meals, timber };
+enum class Loot { food, wood, weapon };
+constexpr Loot stash(int room) {
+    return room % 5 == 1 || room % 5 == 4 ? Loot::weapon :
+           room % 5 == 0 || room % 5 == 3 ? Loot::wood : Loot::food;
+}
 enum class Outcome { playing, cleared, lost };
 struct Skills { int fighting = 0, perception = 0, foraging = 0, carpentry = 0; };
 
@@ -17,6 +22,7 @@ struct Unit {
     int incubation = 0, cooldown = 0, recovery = 0;
     int distance = 0, deliveries = 0, steps = 0;
     Cargo carrying = Cargo::empty;
+    int search = 0, weapon = 0;
     Tile goal{};
     bool active() const { return hp > 0 && allied && !infected; }
     bool tired() const { return !infected && fatigue >= 75; }
@@ -27,6 +33,8 @@ struct Snapshot {
     static constexpr int humans = City::blocks * 2, population = City::blocks * 6;
     std::array<Unit, population> units{};
     std::array<bool, city.supplies.size()> taken{};
+    std::array<bool, city.buildings.size()> searched{};
+    int timber = 0;
     std::uint32_t tick = 0;
     int food = 3, walls = 3;
     Outcome outcome = Outcome::playing;
@@ -51,6 +59,7 @@ private:
     std::uint32_t random_;
     bool route(int id, Tile goal);
     void arrive(Unit &unit);
+    void scavenge(Unit &unit);
     void encounter(int id);
     void strike(Unit &a, Unit &b);
     static void turn(Unit &unit);

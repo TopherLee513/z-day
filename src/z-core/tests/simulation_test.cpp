@@ -48,6 +48,23 @@ int main() {
     advance(game, 70);
     check(s.food == 6 && s.units[0].deliveries == 1, "Expected food delivery and one healing meal");
 
+    Simulation loot;
+    const auto &ls = loot.snapshot();
+    check(loot.move_to(city.room(21)), "Search order");
+    advance(loot, 30);
+    check(ls.units[0].search && !ls.searched[21], "Search takes time");
+    check(loot.move_to(City::home), "Cancel search");
+    advance(loot, 70);
+    check(!ls.searched[21] && !ls.units[0].weapon, "Cancelled search yielded loot");
+    check(loot.move_to(city.room(21)) && loot.move_to(city.room(21), 1), "Shared search");
+    advance(loot, 100);
+    check(ls.searched[21] && ls.units[0].weapon == 1 && !ls.units[1].weapon, "Duplicate weapon");
+    check(loot.move_to(city.room(20), 1), "Wood order");
+    advance(loot, 110);
+    check(ls.units[1].carrying == Cargo::timber && loot.move_to(City::home, 1), "Wood pickup");
+    advance(loot, 45);
+    check(ls.timber == 3 && ls.walls == 4, "Wood missing");
+
     Simulation hidden(pair_at({1, 3}, {6, 3}), 9);
     advance(hidden, 100);
     check(hidden.snapshot().units[18].distance == 0, "Saw through wall");

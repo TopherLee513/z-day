@@ -41,6 +41,7 @@ void Simulation::turn(Unit &u) {
     u.infected = true;
     u.allied = false;
     u.skills = {};
+    u.weapon = u.search = 0;
     u.incubation = u.steps = u.cooldown = u.recovery = 0;
     u.carrying = Cargo::empty;
     u.hp = 75;
@@ -68,7 +69,9 @@ bool Simulation::visible(Tile a, Tile b) {
 bool Simulation::move_to(Tile destination, int id) {
     if (id < 0 || id >= Snapshot::population || state_.outcome != Outcome::playing ||
         !state_.units[id].active() || !City::contains(destination)) return false;
-    return route(id, city.destination(destination));
+    if (!route(id, city.destination(destination))) return false;
+    if (state_.units[id].steps) state_.units[id].search = 0;
+    return true;
 }
 
 bool Simulation::route(int id, Tile goal) {
@@ -107,7 +110,10 @@ void Simulation::arrive(Unit &u) {
     if (u.tile == City::home) {
         if (u.carrying != Cargo::empty) ++u.deliveries;
         if (u.carrying == Cargo::meals) state_.food += u.skills.foraging;
-        if (u.carrying == Cargo::timber) state_.walls += u.skills.carpentry;
+        if (u.carrying == Cargo::timber) {
+            state_.timber += u.skills.carpentry;
+            ++state_.walls;
+        }
         u.carrying = Cargo::empty;
     } else if (u.carrying == Cargo::empty) {
         for (std::size_t i = 0; i < city.supplies.size(); ++i) {
@@ -120,6 +126,24 @@ void Simulation::arrive(Unit &u) {
     }
 }
 
+void Simulation::scavenge(Unit &u) {
+    const int room = city.lot(u.tile);
+    if (!u.active() || room < 0 || state_.searched[room] || u.steps || u.recovery ||
+        (u.carrying != Cargo::empty && stash(room) != Loot::weapon)) {
+        u.search = 0;
+        return;
+    }
+    if (stash(room) == Loot::weapon && u.weapon == 3) return;
+    if (++u.search < 3 * ticks_per_second) return;
+    state_.searched[room] = true;
+    u.search = 0;
+    switch (stash(room)) {
+    case Loot::wood: u.carrying = Cargo::timber; break;
+    case Loot::food: u.carrying = Cargo::meals; break;
+    case Loot::weapon: u.weapon = std::min(3, u.weapon + 1); break;
+    }
+}
+
 void Simulation::strike(Unit &a, Unit &b) {
     a.recovery = a.tired() ? 30 : 18;
     int damage = 12;
@@ -127,7 +151,7 @@ void Simulation::strike(Unit &a, Unit &b) {
         random_ = random_ * 1664525u + 1013904223u;
         if (!b.incubation && (random_ >> 8) % 100 < 3) b.incubation = 15 * ticks_per_second;
     } else {
-        damage = 9 + a.skills.fighting * 3;
+        damage = 9 + a.skills.fighting * 3 + a.weapon * 4;
         a.fatigue = std::min(100, a.fatigue + 8);
     }
     if (b.tile == City::home && b.active() && state_.walls > 0) {
@@ -196,6 +220,8 @@ void Simulation::step() {
             }
         }
     }
+    // Resolve searches after all movement and contact, in roster order.
+    for (auto &u : state_.units) scavenge(u);
     int crew = 0, threats = 0;
     for (const auto &u : state_.units) {
         if (u.active()) ++crew;
