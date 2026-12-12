@@ -1,0 +1,32 @@
+extends Control
+
+signal focus_block(block: Vector2i)
+
+var current := Vector2i.ONE
+var state := {}
+
+
+func _gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		focus_block.emit(Vector2i(event.position / size * 3.0))
+		accept_event()
+
+
+func _draw() -> void:
+	var cell := size / 3.0
+	for y in 3:
+		for x in 3:
+			var rect := Rect2(Vector2(x, y) * cell, cell).grow(-1)
+			draw_rect(rect, Color("#31454b"))
+			if current == Vector2i(x, y):
+				draw_rect(rect, Color("#fff2cc"), false, 2)
+	if state.is_empty():
+		return
+	for u in state.units:
+		if not u.hp:
+			continue
+		var color := Color("#ff695e") if u.infected else Color("#89caff")
+		if u.active:
+			color = Color("#82ffd1")
+		var at := (Vector2(u.tile) + Vector2(0.5, 0.5)) / Vector2(state.block) * cell
+		draw_circle(at, 3 if u.active else 2, color)

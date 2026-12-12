@@ -12,7 +12,6 @@ var rings: Array[MeshInstance3D] = []
 var drag_start := Vector2.ZERO
 var dragging := false
 var cue := AudioStreamPlayer.new()
-var horde := Node3D.new()
 
 @onready var camera: Camera3D = $Camera3D
 @onready var board: Block = $Board
@@ -21,32 +20,17 @@ var horde := Node3D.new()
 
 
 func _ready() -> void:
-	var size := simulation.get_grid_size()
-	var center := Vector3(size.x * 0.5, 0.0, size.y * 0.5)
-	camera.look_at_from_position(center + Vector3(0.0, 24.0, 4.5), center)
-	board.build(size, simulation.get_buildings())
 	var state := simulation.status()
+	board.build(simulation.get_grid_size(), simulation.get_buildings(), state.block)
 	board.mark_home(state.home)
-	add_child(horde)
 	add_child(cue)
-	for offset in [Vector3(-0.25, 0.4, -0.2), Vector3(0.23, 0.4, 0), Vector3(-0.15, 0.4, 0.3)]:
-		var zombie := MeshInstance3D.new()
-		var body := CapsuleMesh.new()
-		body.radius = 0.18
-		body.height = 0.8
-		var material := StandardMaterial3D.new()
-		material.albedo_color = Color("#ff5046")
-		body.material = material
-		zombie.mesh = body
-		zombie.position = offset
-		horde.add_child(zombie)
-	_spawn_units()
-	hud.build(camera, state)
+	_spawn_units(state.units.size())
+	hud.build(state)
 	hud.choose.connect(_choose)
 	hud.travel.connect(_travel)
-	hud.wait_at_home.connect(_wait_at_home)
+	hud.focus_block.connect(_focus)
 	hud.restart.connect(_restart)
-	_refresh()
+	_restart()
 
 
 func _restart() -> void:
@@ -55,17 +39,27 @@ func _restart() -> void:
 	hud.multi.text = "Multi   OFF"
 	previous.clear()
 	simulation = ZSimulation.new()
+	simulation.set_seed(randi_range(1, 2147483646))
+	_focus(Vector2i.ONE)
+
+
+func _focus(block: Vector2i) -> void:
+	hud.map.current = block.clamp(Vector2i.ZERO, Vector2i(2, 2))
+	var size: Vector2i = simulation.status().block
+	var mid := (Vector2(hud.map.current) + Vector2(0.5, 0.5)) * Vector2(size)
+	var center := Vector3(mid.x, 0, mid.y)
+	camera.look_at_from_position(center + Vector3(0, 24, 4.5), center)
 	_refresh()
 
 
-func _spawn_units() -> void:
-	for id in Hud.UNIFORMS.size():
+func _spawn_units(count: int) -> void:
+	for id in count:
 		var model := survivor if id == 0 else MeshInstance3D.new()
 		if id != 0:
 			model.mesh = survivor.mesh
 			add_child(model)
 		var tint := StandardMaterial3D.new()
-		tint.albedo_color = Hud.UNIFORMS[id]
+		tint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		model.material_override = tint
 		var ring := MeshInstance3D.new()
 		var torus := TorusMesh.new()
@@ -83,28 +77,47 @@ func _spawn_units() -> void:
 
 
 func _position_units(state: Dictionary) -> void:
-	for id in models.size():
-		models[id].visible = id < state.crew
-		if id >= state.crew:
-			continue
-		var tile: Vector2i = state.units[id].tile
-		var peers := []
-		for other in state.units:
-			if other.tile == tile:
-				peers.append(other.id)
-		var offset := Vector3.ZERO
-		if peers.size() > 1:
-			var angle := PI + TAU * peers.find(id) / peers.size()
-			offset = Vector3(cos(angle), 0, sin(angle)) * 0.36
-		models[id].position = Vector3(tile.x + 0.5, 0.5, tile.y + 0.5) + offset
-		rings[id].visible = id in selected
+	var groups := {}
+	for u in state.units:
+		models[u.id].visible = u.hp > 0 and u.tile / state.block == hud.map.current
+		hud.bars[u.id].hide()
+		if models[u.id].visible:
+			if not groups.has(u.tile):
+				groups[u.tile] = []
+			groups[u.tile].append(u.id)
+	for tile: Vector2i in groups:
+		var peers: Array = groups[tile]
+		for i in peers.size():
+			var id: int = peers[i]
+			var u: Dictionary = state.units[id]
+			var pos := Vector3(tile.x + 0.5, 0.5, tile.y + 0.5)
+			if u.room >= 0:
+				var volume: AABB = board.volumes[u.room]
+				pos = volume.get_center()
+				pos.y = volume.end.y + 0.60
+			if peers.size() > 1:
+				var angle := PI + TAU * i / peers.size()
+				pos += Vector3(cos(angle), 0, sin(angle)) * 0.38
+			var color := Hud.MINT if u.active else Hud.BLUE
+			if u.infected:
+				color = Hud.RED
+			elif u.turning:
+				color = Hud.GOLD
+			models[id].material_override.albedo_color = color
+			models[id].position = pos
+			rings[id].visible = id in selected
+			var bar := hud.bars[id]
+			bar.color = color
+			bar.position = camera.unproject_position(pos) - Vector2(10, 19)
+			bar.size = Vector2(maxf(2, u.hp * 0.2), 4)
+			bar.show()
 
 
 func _choose(id: int) -> void:
 	if hud.stopped:
 		return
 	if id == -1:
-		selected.assign(range(previous.crew))
+		selected.assign(previous.crew)
 	elif hud.multi.button_pressed or Input.is_key_pressed(KEY_SHIFT):
 		if id in selected:
 			selected.erase(id)
@@ -112,6 +125,7 @@ func _choose(id: int) -> void:
 			selected.append(id)
 	else:
 		selected.assign([id])
+	hud.inspected = selected[0] if selected.size() == 1 else -1
 	_refresh()
 
 
@@ -120,17 +134,6 @@ func _travel(tile: Vector2i) -> void:
 		return
 	for id in selected:
 		simulation.order(id, tile)
-	_refresh()
-
-
-func _wait_at_home() -> void:
-	var state := simulation.status()
-	if hud.stopped or not state.settled:
-		return
-	var current := state
-	while state.night == current.night and current.outcome == 0:
-		simulation.step()
-		current = simulation.status()
 	_refresh()
 
 
@@ -166,25 +169,35 @@ func _box_select(box: Rect2) -> void:
 	if not hud.multi.button_pressed and not Input.is_key_pressed(KEY_SHIFT):
 		selected.clear()
 	for id in previous.crew:
-		if id not in selected and box.has_point(camera.unproject_position(models[id].position)):
+		if models[id].visible and id not in selected and box.has_point(camera.unproject_position(models[id].position)):
 			selected.append(id)
+	hud.inspected = selected[0] if selected.size() == 1 else -1
 	_refresh()
 
 
 func _tap(point: Vector2) -> void:
-	var closest := 22.0
+	var closest := 19.0
 	var target := -1
-	for id in previous.crew:
+	for id in models.size():
+		if not models[id].visible:
+			continue
 		var distance := point.distance_to(camera.unproject_position(models[id].position))
 		if distance < closest:
 			closest = distance
 			target = id
 	if target >= 0:
-		_choose(target)
+		if previous.units[target].active:
+			_choose(target)
+		else:
+			hud.inspected = target
+			_travel(previous.units[target].tile)
 		return
 	var origin := camera.project_ray_origin(point)
 	var direction := camera.project_ray_normal(point)
-	if board.hits_building(origin, direction):
+	var room := board.roof_at(origin, direction)
+	if room >= 0:
+		var base: Vector3 = board.volumes[room].position
+		_travel(Vector2i(int(base.x), int(base.z)))
 		return
 	var hit: Variant = GROUND.intersects_ray(origin, direction)
 	if hit != null:
@@ -199,23 +212,23 @@ func _physics_process(_delta: float) -> void:
 
 func _refresh() -> void:
 	var state := simulation.status()
+	for id in selected.duplicate():
+		if not state.units[id].active:
+			selected.erase(id)
 	_position_units(state)
-	horde.visible = state.horde.x >= 0
-	horde.position = Vector3(state.horde.x + 0.5, 0, state.horde.y + 0.5)
-	$Sun.light_energy = 0.82 if horde.visible else 1.35
 	if not previous.is_empty():
 		if state.outcome != 0:
 			_tone(660 if state.outcome == 1 else 100, 0.5)
-		elif previous.night != state.night or previous.horde.x < 0 and horde.visible:
-			_tone(130, 0.32)
+		elif state.crew.size() != previous.crew.size():
+			_tone(620 if state.crew.size() > previous.crew.size() else 140, 0.25)
 		else:
-			for unit in previous.units:
-				var cargo: int = state.units[unit.id].cargo
-				if unit.cargo != cargo:
-					_tone(740 if cargo == 0 else 494, 0.14)
+			for id in state.crew:
+				var u: Dictionary = state.units[id]
+				if u.hp < previous.units[id].hp or u.cargo != previous.units[id].cargo:
+					_tone(120 if u.hp < previous.units[id].hp else 494, 0.14)
 					break
 	previous = state
-	hud.refresh(state, selected)
+	hud.refresh(state, selected, camera)
 
 
 func _notification(what: int) -> void:

@@ -24,40 +24,33 @@ func _click(button: Button) -> void:
 func _test() -> void:
 	scene = load("res://main.tscn").instantiate()
 	root.add_child(scene)
+	scene.simulation.set_seed(1)
 	var hud: CanvasLayer = scene.hud
 	_click(hud.action)
 	_click(hud.pause_button)
 	_advance(400)
-	if not hud.stopped or scene.simulation.status().night != 1:
+	if not hud.stopped or scene.previous.infected != 36 or scene.previous.people != 18:
 		quit(1)
 		return
 	_click(hud.action)
 	_click(hud.roster[0])
-	for tile in hud.markers:
-		_click(hud.markers[tile])
-		_advance(20)
-		if scene.simulation.status().cargo == 0 or hud.markers[tile].visible:
-			push_error("Pickup failed at %s" % tile)
-			quit(1)
-			return
-		_click(hud.home_button)
-		_advance(20)
-	_advance(100)
-	if not scene.horde.visible:
+	_click(hud.markers[Vector2i(17,15)])
+	_advance(40)
+	if scene.previous.units[0].cargo != 1:
+		push_error("Food pickup failed")
 		quit(1)
 		return
-	for i in 3:
-		_click(hud.wait_button)
-	if not hud.ended or scene.simulation.status().outcome != 1:
-		push_error("Expected victory")
+	_click(hud.home_button)
+	_advance(55)
+	if scene.previous.units[0].deliveries != 1 or scene.previous.food <= 3:
+		push_error("Delivery failed")
 		quit(1)
 		return
-	_click(hud.action)
-	_advance(800)
-	if not hud.ended or scene.simulation.status().outcome != 2:
-		push_error("Expected defeat after restart")
+	scene._restart()
+	if scene.selected.size() or scene.previous.food != 3 or scene.previous.crew.size() != 2:
 		quit(1)
 		return
+	hud.pause_game()
 	await create_timer(1.2).timeout
-	print("Patrol passed: pause, five deliveries, raid, victory, restart, defeat")
+	print("Population, pause, delivery and restart passed")
 	quit()

@@ -23,10 +23,10 @@ func _test() -> void:
 	root.add_child(scene)
 	var hud: CanvasLayer = scene.hud
 	_click(hud.action)
-	var goal: Vector2 = scene.camera.unproject_position(Vector3(6.5, 0, 5.5))
+	var goal: Vector2 = scene.camera.unproject_position(Vector3(22.5, 0, 17.5))
 	_tap(goal)
 	_advance(5)
-	if not scene.previous.settled:
+	if scene.previous.units[0].tile != scene.previous.home:
 		push_error("Moved without selection")
 		quit(1)
 		return
@@ -37,7 +37,7 @@ func _test() -> void:
 		return
 	_tap(goal)
 	_advance(10)
-	if scene.previous.units[1].tile != Vector2i(6, 5) or scene.previous.units[0].tile != scene.previous.home:
+	if scene.previous.units[1].tile != Vector2i(22, 17) or scene.previous.units[0].tile != scene.previous.home:
 		push_error("Independent movement failed")
 		quit(1)
 		return
@@ -58,31 +58,32 @@ func _test() -> void:
 		push_error("Box select failed")
 		quit(1)
 		return
-	_tap(scene.camera.unproject_position(Vector3(3.5, 0, 6.5)))
+	_tap(scene.camera.unproject_position(Vector3(19.5, 0, 18.5)))
 	_advance(20)
-	for unit in scene.previous.units:
-		if unit.tile != Vector2i(3, 6):
+	for unit in scene.previous.units.slice(0, 2):
+		if unit.tile != Vector2i(19, 18):
 			push_error("Group move failed")
 			quit(1)
 			return
 	_click(hud.roster[0])
-	_click(hud.markers[Vector2i(1, 9)])
-	_advance(15)
-	_click(hud.home_button)
-	_advance(20)
-	_click(hud.roster[2])
-	if scene.selected != [2] or not "Jo" in hud.pack.text:
-		push_error("Recruit selection failed")
+	_tap(hud.map.position + Vector2(20, 55))
+	if hud.map.current != Vector2i(0, 1):
+		push_error("Map focus failed")
+		quit(1)
+		return
+	scene.simulation.set_seed(1)
+	_tap(_unit(8))
+	_advance(100)
+	if not scene.previous.units[8].active:
+		push_error("Recruitment failed")
 		quit(1)
 		return
 	_click(hud.all_button)
-	_click(hud.home_button)
-	_advance(20)
-	if scene.selected.size() != 3 or not scene.previous.settled:
+	if scene.selected.size() < 3:
 		push_error("Select all failed")
 		quit(1)
 		return
-	print("Selection passed: tap, toggle, box, group move, split, recruit, recall")
-	scene.hud.pause_game()
+	hud.pause_game()
 	await create_timer(1.2).timeout
+	print("Selection, box, group move, split, map focus and recruitment passed")
 	quit()

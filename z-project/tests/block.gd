@@ -10,40 +10,34 @@ func _test() -> void:
 	root.add_child(scene)
 	scene.hud.resume_game()
 	scene._choose(0)
-	var simulation: Object = scene.get("simulation")
-	if simulation.get_buildings().size() != 5 or scene.get_node("Board").volumes.size() != 5:
+	var lots: Array = scene.simulation.get_buildings()
+	if lots.size() != 45 or scene.board.volumes.size() != 45:
 		quit(1)
 		return
-	var destination := Vector2i(8, 1)
-	var camera: Camera3D = scene.get_node("Camera3D")
-	var size: Vector2i = simulation.get_grid_size()
-	for y in size.y:
-		for x in size.x:
-			var point := camera.unproject_position(Vector3(x + 0.5, 0, y + 0.5))
-			var blocked: bool = scene.get_node("Board").hits_building(
-				camera.project_ray_origin(point), camera.project_ray_normal(point)
-			)
-			var occupied := false
-			for lot: Rect2i in simulation.get_buildings():
-				occupied = occupied or lot.has_point(Vector2i(x, y))
-			if blocked != occupied or not root.get_visible_rect().has_point(point):
-				push_error("Picking mismatch at %s" % Vector2i(x, y))
-				quit(1)
-				return
-	var mouse := InputEventMouseButton.new()
-	mouse.button_index = MOUSE_BUTTON_LEFT
-	mouse.pressed = true
-	mouse.position = camera.unproject_position(
-		Vector3(destination.x + 0.5, 0, destination.y + 0.5)
-	)
-	scene._unhandled_input(mouse)
-	mouse.pressed = false
-	scene._input(mouse)
-	for tick in range(9):
+	var camera: Camera3D = scene.camera
+	for y in 3:
+		for x in 3:
+			scene._focus(Vector2i(x, y))
+			for dy in 12:
+				for dx in 16:
+					var cell := Vector2i(x * 16 + dx, y * 12 + dy)
+					var point := camera.unproject_position(Vector3(cell.x + 0.5, 0, cell.y + 0.5))
+					var room: int = scene.board.roof_at(camera.project_ray_origin(point), camera.project_ray_normal(point))
+					var expected := -1
+					for i in lots.size():
+						if lots[i].has_point(cell):
+							expected = i
+					if room != expected or not Rect2(160, 60, 640, 480).has_point(point):
+						push_error("Picking mismatch at %s" % cell)
+						quit(1)
+						return
+	scene._focus(Vector2i.ONE)
+	scene._tap(camera.unproject_position(Vector3(19.5, 0, 15.5)))
+	for i in 50:
 		scene._physics_process(0.05)
-	if simulation.get_survivor_tile() != destination:
-		push_error("3D click did not move the survivor to its destination")
+	if scene.previous.units[0].room != 20 or scene.models[0].position.y < 1:
+		push_error("Roof order failed")
 		quit(1)
 		return
-	print("3D click reached ", destination)
+	print("Checked 1728 cells, 45 roofs and room entry")
 	quit()
