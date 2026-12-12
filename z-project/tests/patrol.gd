@@ -32,6 +32,7 @@ func _test() -> void:
 		quit(1)
 		return
 	_click(hud.action)
+	_click(hud.roster[0])
 	for tile in hud.markers:
 		_click(hud.markers[tile])
 		_advance(20)
@@ -57,6 +58,6 @@ func _test() -> void:
 		push_error("Expected defeat after restart")
 		quit(1)
 		return
-	await create_timer(0.65).timeout
+	await create_timer(1.2).timeout
 	print("Patrol passed: pause, five deliveries, raid, victory, restart, defeat")
 	quit()

@@ -9,6 +9,7 @@ func _test() -> void:
 	var scene: Node = load("res://main.tscn").instantiate()
 	root.add_child(scene)
 	scene.hud.resume_game()
+	scene._choose(0)
 	var simulation: Object = scene.get("simulation")
 	if simulation.get_buildings().size() != 5 or scene.get_node("Board").volumes.size() != 5:
 		quit(1)
@@ -36,6 +37,8 @@ func _test() -> void:
 		Vector3(destination.x + 0.5, 0, destination.y + 0.5)
 	)
 	scene._unhandled_input(mouse)
+	mouse.pressed = false
+	scene._input(mouse)
 	for tick in range(9):
 		scene._physics_process(0.05)
 	if simulation.get_survivor_tile() != destination:
