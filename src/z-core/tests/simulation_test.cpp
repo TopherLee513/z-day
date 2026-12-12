@@ -22,6 +22,42 @@ Snapshot pair_at(Tile a, Tile b) {
 }
 
 int main() {
+    auto field = pair_at(city.room(20), {0, 0});
+    auto &runner = field.units[0];
+    runner.pack.fill(Item::water);
+    runner.hp = 60;
+    runner.pack[3] = Item::medicine;
+    runner.fatigue = 65;
+    runner.road = true;
+    Simulation kit(field, 17);
+    check(!kit.search_slot(0, 1) && !kit.use_item(0, -1), "Full pack accepted item");
+    check(kit.use_item(0, 3) && kit.use_item(0, 1) && !kit.use_item(0, 1),
+          "Consumable use failed");
+    check(kit.snapshot().units[0].hp == 90 && kit.snapshot().units[0].fatigue == 25,
+          "No recovery");
+    check(kit.search_slot(0, 2), "Pantry search failed");
+    advance(kit, 60);
+    check(kit.snapshot().units[0].count() == 5 && kit.snapshot().searched[20] == 4,
+          "Container did not deplete independently");
+
+    auto aid = pair_at(City::home, {0, 0});
+    aid.units[12].hp = 100;
+    aid.groups[2].food = 4;
+    aid.tick = day_ticks - 1;
+    Simulation allied(aid, 3);
+    allied.step();
+    check(allied.snapshot().food == 3 && allied.snapshot().groups[2].food == 2,
+          "Ally should supply one dinner");
+    auto conflict = pair_at({33, 6}, {0,0});
+    conflict.units[6].hp = 100;
+    conflict.units[6].tile = {34,6};
+    Simulation rival(conflict, 5);
+    rival.step();
+    check(rival.snapshot().units[0].hp < 100, "Hostile encounter ignored");
+    Simulation truce(conflict, 5);
+    check(truce.offer(1), "Truce rejected");
+    truce.step();
+    check(truce.snapshot().units[0].hp == 100, "Truce ignored");
     Simulation town;
     check(!town.offer(-1) && town.offer(1) && !town.offer(1), "Diplomacy cost");
     advance(town, 400);

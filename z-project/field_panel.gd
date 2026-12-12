@@ -83,8 +83,8 @@ func refresh(s: Dictionary) -> void:
 	if u.job >= 0 and not u.leisure:
 		role = hud.WORK[u.job]
 	heading.text = "%s   /   %s   /   %d HP   /   Morale %d" % [u.name, role, u.hp, u.morale]
-	detail.text = "Cooking %d    Carpentry %d    Shooting %d    Medicine %d    Foraging %d    Fighting %d\nWeapon   %s     •     Armor   %d/3     •     Pack   %d/6     •     Fatigue   %d%%" % [
-		u.cooking, u.carpentry, u.shooting, u.medicine, u.foraging, u.fighting,
+	detail.text = "Cooking %d    Carpentry %d    Shooting %d    Medicine %d    Foraging %d    Fighting %d    Perception %d\nWeapon   %s     •     Armor   %d/3     •     Pack   %d/6     •     Fatigue   %d%%" % [
+		u.cooking, u.carpentry, u.shooting, u.medicine, u.foraging, u.fighting, u.perception,
 		hud.GEAR[u.weapon], u.armor, 6 - u.pack.count(0), u.fatigue]
 	for i in 6:
 		var item: int = u.pack[i]
@@ -101,8 +101,8 @@ func refresh(s: Dictionary) -> void:
 			drawings[i].kind = kind
 			drawings[i].queue_redraw()
 			drawings[i].modulate = Color("#777777") if empty else Color.WHITE
-			boxes[i].disabled = empty
-			boxes[i].text = FIXTURES[kind] + ("\nEmpty" if empty else "\nSearch")
+			boxes[i].disabled = empty or not u.fits[i]
+			boxes[i].text = FIXTURES[kind] + ("\nEmpty" if empty else ("\nSearch" if u.fits[i] else "\nNo space"))
 	info.text = "Tap rations or water to recover fatigue. Bandages restore HP. Gear equips automatically."
 	if u.room < 0 or u.moving:
 		info.text += "\nEnter a building to search its containers."

@@ -130,9 +130,17 @@ Item Unit::cargo() const {
     return Item::empty;
 }
 
+bool Unit::fits(Item item) const {
+    if (item == Item::empty) return false;
+    if (item == Item::armor) return armor < 3;
+    if (item == Item::weapon) return weapon < 3;
+    return count() < int(pack.size());
+}
+
 bool Unit::take(Item item) {
-    if (item == Item::weapon && weapon < 3) { ++weapon; return true; }
-    if (item == Item::armor && armor < 3) { ++armor; return true; }
+    if (!fits(item)) return false;
+    if (item == Item::weapon) { ++weapon; return true; }
+    if (item == Item::armor) { ++armor; return true; }
     auto free = std::find(pack.begin(), pack.end(), Item::empty);
     if (free == pack.end()) return false;
     *free = item;
@@ -188,6 +196,7 @@ bool Simulation::search_slot(int id, int slot) {
     auto &u = state_.units[id];
     const int room = city.lot(u.tile);
     if (!u.active() || u.steps || room < 0 || (state_.searched[room] & (1 << slot))) return false;
+    if (!u.fits(container(room, slot).item)) return false;
     u.target_slot = slot;
     u.search = 0;
     return true;
@@ -202,9 +211,7 @@ void Simulation::scavenge(Unit &u) {
     }
     const int slot = u.target_slot < 0 ? 0 : u.target_slot;
     const Item item = container(room, slot).item;
-    if ((state_.searched[room] & (1 << slot)) ||
-        (item == Item::weapon && u.weapon == 3) || (item == Item::armor && u.armor == 3) ||
-        (u.count() == int(u.pack.size()) && item != Item::armor && item != Item::weapon)) {
+    if ((state_.searched[room] & (1 << slot)) || !u.fits(item)) {
         u.target_slot = -1;
         u.search = 0;
         return;
@@ -231,6 +238,11 @@ void Simulation::strike(Unit &a, Unit &b) {
     if ((b.tile == City::home || protected_block) && b.active() && state_.walls > 0) {
         --state_.walls;
         damage /= 2;
+    }
+    if (b.group >= 0) {
+        const auto &g = state_.groups[b.group];
+        if (b.tile.y / market.height * City::columns + b.tile.x / market.width == g.block)
+            damage -= 2 * (g.level - 1);
     }
     if (!b.infected) b.morale = std::max(0, b.morale - 3);
     b.hp = std::max(0, b.hp - std::max(1, damage - b.armor * 2));
@@ -386,6 +398,18 @@ void Simulation::settlement() {
             if (u.active() && !u.recovery && u.tile.x / market.width == 1 &&
                 u.tile.y / market.height == 1) u.hp = std::min(100, u.hp + 3 + s.units[s.worker(clinic)].skills.medicine);
     }
+    // A crew has to bring timber home before starting each timed build.
+    for (int i = 0; i < int(s.groups.size()); ++i) {
+        auto &g = s.groups[i];
+        if (g.level == 3 || g.wood < g.level + 1) continue;
+        const bool alive = std::any_of(s.units.begin(), s.units.end(),
+            [i](const Unit &u) { return u.group == i && u.hp; });
+        if (alive && ++g.construction >= (12 + i * 2) * ticks_per_second * g.level) {
+            g.wood -= g.level + 1;
+            g.construction = 0;
+            ++g.level;
+        }
+    }
     if (s.tick % day_ticks != 0) return;
     for (int i = 0; i < int(s.groups.size()); ++i) {
         auto &g = s.groups[i];
@@ -461,10 +485,6 @@ void Simulation::neighbors(int id) {
             item = Item::empty;
         }
         ++u.deliveries;
-        if (g.level < 3 && g.wood >= g.level + 1) {
-            g.wood -= g.level + 1;
-            ++g.level;
-        }
     }
     for (int n = 0; n < 15; ++n) {
         const int k = (n + (id % 2) * 3) % 15;
@@ -472,7 +492,7 @@ void Simulation::neighbors(int id) {
         const int slot = k / 5;
         if (state_.searched[room] & (1 << slot)) continue;
         const auto item = container(room, slot).item;
-        if ((item == Item::weapon && u.weapon == 3) || (item == Item::armor && u.armor == 3)) continue;
+        if (!u.fits(item)) continue;
         bool reserved = false;
         for (const auto &other : state_.units)
             if (&other != &u && other.hp && other.group == u.group &&

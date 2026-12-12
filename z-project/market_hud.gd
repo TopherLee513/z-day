@@ -395,8 +395,8 @@ func refresh(s: Dictionary, selected: Array[int], camera: Camera3D) -> void:
 	for id in s.crew:
 		var u: Dictionary = s.units[id]
 		if u.danger >= 0:
-			hint.text = "%s spotted infected in %s%d." % [
-				u.name, char(65 + int(u.tile.x / s.block.x)), 1 + int(u.tile.y / s.block.y)]
+			hint.text = "%s spotted %s in %s%d." % [
+				u.name, "infected" if s.units[u.danger].infected else "rivals", char(65 + int(u.tile.x / s.block.x)), 1 + int(u.tile.y / s.block.y)]
 		if u.turning:
 			hint.text = "%s will turn in %ds. Separate the group." % [u.name, u.turning]
 			break

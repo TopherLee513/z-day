@@ -43,6 +43,7 @@ struct Unit {
     int armor = 0, target_slot = -1;
     int count() const;
     Item cargo() const;
+    bool fits(Item item) const;
     bool take(Item item);
     int search = 0, weapon = 0, job = -1;
     Tile goal{};
@@ -53,7 +54,7 @@ struct Unit {
 
 struct Group {
     int block, relation; // -1 hostile, 0 neutral, 1 ally
-    int food = 3, wood = 0, level = 1;
+    int food = 3, wood = 0, level = 1, construction = 0;
 };
 
 struct Snapshot {

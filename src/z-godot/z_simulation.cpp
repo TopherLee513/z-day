@@ -91,12 +91,15 @@ godot::Dictionary ZSimulation::status() const {
         p["shooting"] = u.skills.shooting;
         p["medicine"] = u.skills.medicine;
         p["target_slot"] = u.target_slot;
-        godot::Array pack, fixtures;
+        godot::Array pack, fixtures, fits;
         for (auto item : u.pack) pack.push_back(int(item));
         const int room = city.lot(u.tile);
         if (room >= 0)
-            for (int slot = 0; slot < 3; ++slot)
+            for (int slot = 0; slot < 3; ++slot) {
                 fixtures.push_back(int(container(room, slot).kind));
+                fits.push_back(u.fits(container(room, slot).item));
+            }
+        p["fits"] = fits;
         p["pack"] = pack;
         p["fixtures"] = fixtures;
         p["search"] = u.search * 100 / (3 * Simulation::ticks_per_second);
