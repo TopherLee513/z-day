@@ -73,8 +73,12 @@ For Web, validate whether the pinned extension and template work together in the
 - [x] Select and move individuals or groups by tap, roster and drag box. Track named survivors, gender, skills, cargo, distance and deliveries.
 - [x] Exercise pause, delivery, cross-block orders, recruitment and restart through Godot. Verify both endings in core tests.
 - [x] Package an ARM64 debug APK and verify its archive and signature.
-- [x] Search buildings once, collect weapon tiers, deliver materials, assign five home jobs and grow rooftop food across three settlement levels.
+- [x] Search each container once, collect weapon tiers, deliver materials, assign five home jobs and grow rooftop food across three settlement levels.
 - [x] Test interrupted searches, contested loot, empty stockpiles, missed meals, growth pauses and upgrade costs.
+- [x] Pan and zoom across the full district. Keep orders and group selection across block boundaries.
+- [x] Give each person a six-slot inventory and separate armor and weapon tiers. Test consumption, search contention and full packs.
+- [x] Assign jobs by skill with scheduled breaks, morale and explicit Road Crew orders.
+- [x] Simulate wandering infected and four neighboring factions with shared loot, construction, hostility, truces and food aid.
 - [ ] Test launch, touch hit areas, audio, focus changes and a full patrol on a physical Android device.
 - [ ] Validate the shared district format against the synthetic fixture before importing Cincinnati.
 
