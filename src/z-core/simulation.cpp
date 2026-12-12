@@ -54,6 +54,7 @@ bool Simulation::defending() const noexcept {
 void Simulation::arrive(int id) noexcept {
     auto &unit = state_.units[id];
     if (unit.tile == market.shelter) {
+        if (unit.carrying != Cargo::empty) ++unit.deliveries;
         switch (unit.carrying) {
         case Cargo::meals: state_.food += profiles[id].foraging; break;
         case Cargo::timber: state_.walls += profiles[id].carpentry; break;
@@ -107,6 +108,7 @@ void Simulation::step() noexcept {
             --unit.cooldown;
         } else if (unit.steps > 0) {
             unit.tile = routes_[id][--unit.steps];
+            ++unit.distance;
             unit.cooldown = profiles[id].ticks_per_cell - 1;
             if (unit.steps == 0) arrive(id);
         }

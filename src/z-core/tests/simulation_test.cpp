@@ -40,6 +40,8 @@ int main() {
     for (int i = 0; i < 36; ++i) team.step();
     check(team.defending() && team.snapshot().walls == 6 && team.snapshot().food == 3,
           "Carpentry bonus or independent recall failed");
+    check(team.snapshot().units[1].deliveries == 1 && team.snapshot().units[1].distance == 16 &&
+          team.snapshot().units[0].deliveries == 0, "Individual patrol stats");
     travel(team, zday::market.shelter);
     travel(team, zday::market.sites[4]);
     travel(team, zday::market.shelter);

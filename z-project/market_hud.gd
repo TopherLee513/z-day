@@ -163,8 +163,8 @@ func refresh(s: Dictionary, selected: Array[int]) -> void:
 	pack.text = "NO SELECTION"
 	if selected.size() == 1:
 		var unit: Dictionary = s.units[selected[0]]
-		pack.text = "%s\n%s\n%d cells/s\n\nForaging  +%d\nCarpentry  +%d\nPack  /  %s" % [
-			unit.name, unit.gender, unit.speed, unit.foraging, unit.carpentry, LOADS[unit.cargo]]
+		pack.text = "%s\n%s\n%d cells/s\nWalked  %d\nTrips  %d\nForaging  +%d\nCarpentry  +%d\nPack  /  %s" % [
+			unit.name, unit.gender, unit.speed, unit.distance, unit.deliveries, unit.foraging, unit.carpentry, LOADS[unit.cargo]]
 	elif selected.size() > 1:
 		pack.text = "%d SELECTED" % selected.size()
 		for id in selected:

@@ -29,6 +29,7 @@ struct Unit {
     Cargo carrying = Cargo::empty;
     int steps = 0;
     int cooldown = 0;
+    int distance = 0, deliveries = 0;
 };
 
 struct Snapshot {

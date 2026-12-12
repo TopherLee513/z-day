@@ -29,6 +29,8 @@ godot::Dictionary ZSimulation::status() const {
         person["name"] = profile.name;
         person["gender"] = profile.gender;
         person["speed"] = int(Simulation::ticks_per_second / profile.ticks_per_cell);
+        person["distance"] = unit.distance;
+        person["deliveries"] = unit.deliveries;
         person["foraging"] = profile.foraging;
         person["carpentry"] = profile.carpentry;
         person["tile"] = point(unit.tile);
