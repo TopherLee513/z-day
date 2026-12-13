@@ -91,6 +91,8 @@ For Web, validate whether the pinned extension and template work together in the
 - [x] Add seven buildings per block, survivor experience and levels, tower fire, infected corpse salvage, and first-pass faction territory expansion.
 - [x] Gate settlement with five survivors and ten each of food and wood. Award block-specific food, lumber, or defense bonuses.
 - [x] Color-code player, rival, frontier, and unclaimed territory on the minimap. Make rivals' blocks require clearing before capture.
+- [x] Add autonomous looting and safe-building behavior for independent survivors, plus scavenged-timber barricades that improve defense and appear in the world.
+- [x] Distinguish residential, commercial, and industrial blocks with zone-specific container loot, local recovery/resource yields, street details, and minimap markers. Mark four dense infected blocks as red strongholds.
 - [x] Build visible perimeter walls, gates, and outposts; fortify owned blocks for damage reduction; link neighboring fortified blocks to the home resource network.
 - [ ] Test launch, touch hit areas, audio, focus changes and a full patrol on a physical Android device.
 - [ ] Validate the shared district format against the synthetic fixture before importing Cincinnati.

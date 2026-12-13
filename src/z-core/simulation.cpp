@@ -180,11 +180,16 @@ Simulation::Simulation(std::uint32_t seed) : random_(seed), roam_(seed) {
             ++members;
         }
     }
+    int infected_id = Snapshot::humans;
     for (int block = 0; block < City::blocks; ++block) {
-        for (int j = 0; j < 4; ++j) {
-            auto &u = state_.units[Snapshot::humans + block * 4 + j];
-            u.tile = j < 2 ? city.room(block * market.buildings.size() + (block % 2 ? 3 : 4))
-                           : City::local(block, {13 + j - 2, 1});
+        const bool dense = block == 2 || block == 10 || block == 14 || block == 22;
+        const bool sparse = block == 6 || block == 8 || block == 12 || block == 16;
+        const int count = dense ? 6 : sparse ? 2 : 4;
+        const int indoors = dense ? 3 : sparse ? 1 : 2;
+        for (int j = 0; j < count; ++j) {
+            auto &u = state_.units[infected_id++];
+            u.tile = j < indoors ? city.room(block * market.buildings.size() + (block + j * 2) % market.buildings.size())
+                                 : City::local(block, {13 + (j - indoors) % 3, 1 + (j - indoors) / 3});
             turn(u);
         }
     }
@@ -775,11 +780,14 @@ bool Simulation::claim_block(int block) {
     state_.block_owner[block] = 0;
     state_.block_fortification[block] = 1;
     ++state_.expansions;
-    // Every block has a recognizable specialty for the settlement to exploit.
-    const int specialty = (x + 2 * y) % 3;
-    if (specialty == 0) state_.food += 8;
-    else if (specialty == 1) state_.timber += 8;
-    else state_.walls += 6;
+    switch (zone_for_block(block)) {
+    case Zone::residential: state_.food += 10; break;
+    case Zone::commercial:
+        ++state_.stockpile[static_cast<int>(Item::medicine)];
+        ++state_.stockpile[static_cast<int>(Item::ammo)];
+        break;
+    case Zone::industrial: state_.timber += 10; state_.walls += 4; break;
+    }
     return true;
 }
 
@@ -1127,11 +1135,22 @@ void Simulation::settlement() {
     }
     if (s.tick % day_ticks != 0) return;
     for (int block = 0; block < City::blocks; ++block) {
-        if (block == City::blocks / 2 || !connected_to_home(block)) continue;
-        const int specialty = (block % City::columns + 2 * (block / City::columns)) % 3;
-        if (specialty == 0) s.food += 2;
-        else if (specialty == 1) s.timber += 2;
-        else s.walls += 2;
+        if (s.block_owner[block] == 0 && connected_to_home(block)) {
+            const Zone zone = zone_for_block(block);
+            if (zone == Zone::residential) s.food += 3;
+            else if (zone == Zone::commercial && s.tick % (day_ticks * 3) == 0)
+                ++s.stockpile[static_cast<int>(Item::medicine)];
+            else if (zone == Zone::industrial) {
+                s.timber += 3;
+                if (s.tick % (day_ticks * 3) == 0) ++s.stockpile[static_cast<int>(Item::ammo)];
+            }
+        } else if (s.block_owner[block] > 0) {
+            auto &group = s.groups[s.block_owner[block] - 1];
+            const Zone zone = zone_for_block(block);
+            if (zone == Zone::residential) group.food += 3;
+            else if (zone == Zone::commercial) { ++group.food; ++group.wood; }
+            else group.wood += 3;
+        }
     }
     for (int i = 0; i < int(s.groups.size()); ++i) {
         auto &g = s.groups[i];
@@ -1191,6 +1210,11 @@ void Simulation::settlement() {
                 g.food -= 10; g.wood -= 10;
                 s.block_owner[b] = static_cast<std::int8_t>(i + 1);
                 s.block_fortification[b] = 1;
+                switch (zone_for_block(b)) {
+                case Zone::residential: g.food += 10; break;
+                case Zone::commercial: ++g.food; ++g.wood; break;
+                case Zone::industrial: g.wood += 10; break;
+                }
                 break;
             }
         }
@@ -1354,7 +1378,12 @@ void Simulation::step() {
             if (!u.steps) arrive(u);
         } else if (!u.infected && !u.steps && !u.recovery && state_.tick % 10 == 0) {
             const bool resting = city.lot(u.tile) >= 0 || u.tile == City::home;
-            u.fatigue = std::max(0, u.fatigue - (resting ? 6 : 2));
+            int recovery = resting ? 6 : 2;
+            if (resting && city.contains(u.tile)) {
+                const int block = u.tile.y / market.height * City::columns + u.tile.x / market.width;
+                if (zone_for_block(block) == Zone::residential) recovery += 2;
+            }
+            u.fatigue = std::max(0, u.fatigue - recovery);
             if (u.active() && u.tile == City::home && u.hp < 100 && state_.food > 0 &&
                 state_.tick % 40 == 0) {
                 --state_.food;

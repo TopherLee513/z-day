@@ -12,6 +12,16 @@ struct Tile {
 
 struct Building { int x, y, w, h; };
 
+enum class Zone : std::uint8_t { residential, commercial, industrial };
+
+constexpr Zone zone_for_block(int block) {
+    if (block == 12 || block == 7 || block == 11 || block == 13 || block == 17)
+        return Zone::commercial;
+    if (block == 0 || block == 4 || block == 20 || block == 24)
+        return Zone::industrial;
+    return Zone::residential;
+}
+
 // V1 fixed-size fixture. Each record is an integer, independent of struct padding.
 struct District {
     int version, width, height;

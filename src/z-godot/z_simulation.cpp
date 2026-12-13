@@ -37,13 +37,24 @@ godot::Dictionary ZSimulation::status() const {
     result["block_fortification"] = fortifications;
     result["block_links"] = links;
     result["connected_blocks"] = connected;
+    godot::PackedInt32Array block_infected;
+    for (int block = 0; block < City::blocks; ++block) {
+        int count = 0;
+        for (int id = Snapshot::humans; id < Snapshot::population; ++id) {
+            const auto &u = s.units[id];
+            if (u.hp && u.infected && u.tile.y / market.height * City::columns + u.tile.x / market.width == block)
+                ++count;
+        }
+        block_infected.push_back(count);
+    }
+    result["block_infected"] = block_infected;
     result["expansions"] = s.expansions;
     result["crew_required"] = 5 + s.expansions;
     result["claim_food"] = 10;
     result["claim_wood"] = 10;
     result["specialty"] = godot::PackedInt32Array();
     godot::PackedInt32Array specialties;
-    for (int i = 0; i < City::blocks; ++i) specialties.push_back((i % City::columns + 2 * (i / City::columns)) % 3);
+    for (int i = 0; i < City::blocks; ++i) specialties.push_back(static_cast<int>(zone_for_block(i)));
     result["specialty"] = specialties;
     result["crew_count"] = simulation_.crew_count();
     result["road_crew_count"] = simulation_.road_crew_count();

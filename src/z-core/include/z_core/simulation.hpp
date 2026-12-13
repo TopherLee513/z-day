@@ -17,6 +17,24 @@ constexpr Cache container(int room, int slot) {
         {{Fixture::trunk, Item::timber}, {Fixture::pantry, Item::meals}, {Fixture::fridge, Item::meals}},
         {{Fixture::trunk, Item::weapon}, {Fixture::cabinet, Item::medicine}, {Fixture::locker, Item::armor}}
     };
+    const int block = room / int(market.buildings.size());
+    const int building = room % int(market.buildings.size());
+    if (zone_for_block(block) == Zone::commercial) {
+        constexpr Cache market_layout[][3] = {
+            {{Fixture::fridge, Item::meals}, {Fixture::fridge, Item::water}, {Fixture::pantry, Item::meals}},
+            {{Fixture::locker, Item::weapon}, {Fixture::locker, Item::ammo}, {Fixture::wardrobe, Item::armor}},
+            {{Fixture::cabinet, Item::medicine}, {Fixture::cabinet, Item::medicine}, {Fixture::cooler, Item::water}},
+            {{Fixture::trunk, Item::timber}, {Fixture::locker, Item::ammo}, {Fixture::toolbox, Item::timber}},
+            {{Fixture::locker, Item::weapon}, {Fixture::cabinet, Item::medicine}, {Fixture::locker, Item::armor}},
+            {{Fixture::pantry, Item::meals}, {Fixture::cabinet, Item::medicine}, {Fixture::fridge, Item::water}},
+            {{Fixture::locker, Item::ammo}, {Fixture::locker, Item::ammo}, {Fixture::wardrobe, Item::armor}}
+        };
+        return market_layout[building][slot];
+    }
+    if (zone_for_block(block) == Zone::industrial && slot == 0 && building % 2 == 0)
+        return {Fixture::toolbox, Item::timber};
+    if (zone_for_block(block) == Zone::residential && slot == 0 && building % 3 == 0)
+        return {Fixture::fridge, Item::meals};
     return layouts[(room % int(market.buildings.size())) % 5][slot];
 }
 enum Job { garden, workshop, clinic, kitchen, lookout, job_count };

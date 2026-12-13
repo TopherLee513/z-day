@@ -280,6 +280,34 @@ func _roadside(origin: Vector3, district: int) -> void:
 				_box(p + Vector3.UP * 0.17, Vector3(0.3, 0.34, 0.28), "#8a4b37", 0.4)
 				_box(p + Vector3.UP * 0.35, Vector3(0.26, 0.045, 0.25), "#d49c52", 0.4)
 				_box(p + Vector3(0.06, 0.38, 0.02), Vector3(0.07, 0.02, 0.07), "#372f29")
+	var zone := _zone(district)
+	if zone == 0:
+		# Raised garden beds and a tiny coop mark the long-term residential blocks.
+		for row in 2:
+			var bed := origin + Vector3(6.7 + row * 1.05, 0.035, 5.0)
+			_box(bed, Vector3(0.82, 0.07, 0.55), "#775d42")
+			_box(bed + Vector3.UP * 0.07, Vector3(0.68, 0.05, 0.4), "#58754b")
+		_box(origin + Vector3(8.65, 0.2, 4.9), Vector3(0.65, 0.38, 0.62), "#b59b6b")
+		_box(origin + Vector3(8.65, 0.42, 4.9), Vector3(0.72, 0.08, 0.69), "#784d36")
+	elif zone == 1:
+		# Market awning, counter and striped canopy.
+		_box(origin + Vector3(8.3, 0.3, 4.85), Vector3(1.8, 0.58, 0.46), "#72513c")
+		for stripe in 5:
+			_box(origin + Vector3(7.55 + stripe * 0.37, 0.74, 4.85), Vector3(0.34, 0.06, 0.68), "#bd6d4c" if stripe % 2 else "#d6b66d")
+	else:
+		# Industrial loading pallets and a distinct hazard-striped service drum.
+		for plank in 4:
+			_box(origin + Vector3(7.55 + plank * 0.34, 0.09, 4.9), Vector3(0.29, 0.15, 0.62), "#806244")
+		_box(origin + Vector3(9.2, 0.28, 4.9), Vector3(0.5, 0.5, 0.5), "#a85e3e")
+		_box(origin + Vector3(9.2, 0.54, 4.9), Vector3(0.42, 0.04, 0.42), "#e6b94e")
+
+
+func _zone(block: int) -> int:
+	if block in [12, 7, 11, 13, 17]:
+		return 1
+	if block in [0, 4, 20, 24]:
+		return 2
+	return 0
 
 
 func _landmark(roof: Vector3, district: int, kind: int) -> bool:
@@ -342,7 +370,8 @@ func _building(lot: Rect2i, i: int) -> void:
 	_surface(3, mid, extent, WALLS[kind % WALLS.size()])
 	var roof := Vector3(mid.x, h, mid.z)
 	var district := i / 7
-	var palette := kind % 5 if district == 12 else (kind + district) % 5
+	var zone := _zone(district)
+	var palette := (kind + district * (zone + 1)) % 5
 	_surface(2, roof, Vector3(extent.x - 0.16, 0.06, extent.z - 0.16), ROOFS[palette % ROOFS.size()])
 	for side in [-1, 1]:
 		_box(roof + Vector3(0, 0.08, side * (extent.z / 2 - 0.06)), Vector3(extent.x, 0.15, 0.11), "#d1c5ae")

@@ -661,6 +661,7 @@ func refresh(s: Dictionary, selected: Array[int], camera: Camera3D) -> void:
 	var adjacent := false
 	var linkable := false
 	var blocked := false
+	var infected_in_block: int = s.block_infected[target]
 	var territory_hint := ""
 	for n in 25:
 		var near := absi(int(n % 5) - map.current.x) + absi(int(n / 5) - map.current.y) == 1
@@ -682,9 +683,8 @@ func refresh(s: Dictionary, selected: Array[int], camera: Camera3D) -> void:
 		claim_button.disabled = fort >= 3 or s.wood < wood_cost or s.food < 2
 		var connected: bool = s.connected_blocks[target] != 0
 		var type: int = s.specialty[target]
-		territory_hint = "Your block • Outpost %d/3 • %s" % [fort, "Home network shares daily resources." if connected else "Link an adjacent block to share its daily yield."]
-		if not connected:
-			territory_hint += " Specialty: " + ["food", "wood", "defenses"][type] + "."
+		territory_hint = "Your %s block • Outpost %d/3 • %s" % [["residential", "commercial", "industrial"][type], fort, "Home network shares zone resources." if connected else "Link an adjacent block to share its zone yield."]
+		territory_hint += " " + ["Gardens, chickens, and better indoor rest.", "Better food, medicine, and equipment loot.", "Timber and ammunition production."][type]
 	elif owner > 0:
 		var group: Dictionary = s.groups[owner - 1]
 		claim_button.text = "Take block"
@@ -696,9 +696,9 @@ func refresh(s: Dictionary, selected: Array[int], camera: Camera3D) -> void:
 		claim_button.icon = symbols.get_icon("Settle block")
 		claim_button.disabled = not adjacent or blocked or s.crew_count < s.crew_required or s.wood < s.claim_wood or s.food < s.claim_food
 		var type: int = s.specialty[target]
-		territory_hint = ["Food district: gain 8 meals.", "Lumber district: gain 8 wood.", "Defense district: gain 6 wall points."][type]
+		territory_hint = ["Residential: +10 food, with gardens, chickens, and better indoor rest.", "Commercial: +1 medicine and ammunition.", "Industrial: +10 wood and +4 wall points."][type]
 		if blocked:
-			territory_hint = "Clear infected and rival survivors before settling this block."
+			territory_hint = "%d infected here. Bring an armed, rested crew; dense buildings can overwhelm unprepared survivors." % infected_in_block if infected_in_block >= 5 else "Clear infected and rival survivors before settling this block."
 		elif not adjacent:
 			territory_hint = "Settle a neighboring block first to extend your frontier."
 		elif s.crew_count < s.crew_required:
