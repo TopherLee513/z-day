@@ -4,7 +4,7 @@ Z-Day is a playable 25-block survival strategy prototype. Barcelona-inspired Ash
 
 ## Current build
 
-The game has 25 connected blocks, seven buildings per block, a six-person starting crew, 100 infected, individual inventory and equipment, survivor jobs and experience, Road Crew scavenging, tower firing, corpse salvage, four neighboring groups, and a minimap-based settlement action. Settling a block costs ten food and ten wood and requires five survivors. Food, lumber, and defense specialties reward different blocks. The default Barcelona-inspired Ash Market is offline; the mobile location option currently fetches and caches map geometry but does not yet use it as the playable simulation grid.
+The game has 25 connected blocks, seven buildings per block, a six-person starting crew, 100 infected, individual inventory and equipment, survivor jobs and experience, a five-person Road Crew with first-pass threat response, tower firing, corpse salvage, and four neighboring groups. The minimap distinguishes ownership, rival territory, and frontiers. Captured blocks build visible outposts and perimeter gates; fortifications reduce defender damage, and linked blocks contribute daily specialty resources. The default Barcelona-inspired Ash Market is offline; the mobile location option currently fetches and caches map geometry but does not yet use it as the playable simulation grid.
 
 The Android ARM64 debug package is built through scripts/build-godot-exports.sh. Save schema migration and generated-map navigation are still future work. Web staging requires an installed Emscripten SDK. Physical Android gameplay and the expanded building presentation still need device verification.
 
@@ -41,7 +41,7 @@ The Android ARM64 debug package is built through scripts/build-godot-exports.sh.
 ### 4. Settlement growth and block identity
 
 - Make each block's building mix, height, and resource specialty distinct. Keep entrances reachable and preserve clear touch selection.
-- Turn settled blocks into useful outposts with storage, guards, recovery, and local production. Make their perimeter a real defense commitment.
+- Extend the first-pass outpost and linked-base system with explicit gate opening/closing, staffed guards, storage, and recovery buildings.
 - Expand infected encounters with sight, sound, density, and building access. Towers can protect an area while exposing their occupants to threats.
 - Make corpse salvage visible and searchable, with item quality based on infected type and location.
 

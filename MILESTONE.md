@@ -90,6 +90,8 @@ For Web, validate whether the pinned extension and template work together in the
 - [x] Add procedural muzzle flashes, bullet tracers, hit sprays, persistent capped blood pools, and visible grounded corpses.
 - [x] Add seven buildings per block, survivor experience and levels, tower fire, infected corpse salvage, and first-pass faction territory expansion.
 - [x] Gate settlement with five survivors and ten each of food and wood. Award block-specific food, lumber, or defense bonuses.
+- [x] Color-code player, rival, frontier, and unclaimed territory on the minimap. Make rivals' blocks require clearing before capture.
+- [x] Build visible perimeter walls, gates, and outposts; fortify owned blocks for damage reduction; link neighboring fortified blocks to the home resource network.
 - [ ] Test launch, touch hit areas, audio, focus changes and a full patrol on a physical Android device.
 - [ ] Validate the shared district format against the synthetic fixture before importing Cincinnati.
 - [ ] Verify tower combat, salvage, progression, and faction expansion in deterministic scenarios and on Android.

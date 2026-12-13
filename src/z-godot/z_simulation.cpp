@@ -28,6 +28,15 @@ godot::Dictionary ZSimulation::status() const {
     godot::PackedInt32Array owners;
     for (auto owner : s.block_owner) owners.push_back(owner);
     result["block_owner"] = owners;
+    godot::PackedInt32Array fortifications, links, connected;
+    for (int i = 0; i < City::blocks; ++i) {
+        fortifications.push_back(s.block_fortification[i]);
+        links.push_back(static_cast<int32_t>(s.block_links[i]));
+        connected.push_back(simulation_.connected_to_home(i) ? 1 : 0);
+    }
+    result["block_fortification"] = fortifications;
+    result["block_links"] = links;
+    result["connected_blocks"] = connected;
     result["expansions"] = s.expansions;
     result["crew_required"] = 5 + s.expansions;
     result["claim_food"] = 10;
@@ -165,6 +174,8 @@ void ZSimulation::_bind_methods() {
     godot::ClassDB::bind_method(godot::D_METHOD("search_slot", "id", "slot"), &ZSimulation::search_slot);
     godot::ClassDB::bind_method(godot::D_METHOD("assign", "id", "job"), &ZSimulation::assign);
     godot::ClassDB::bind_method(godot::D_METHOD("upgrade"), &ZSimulation::upgrade);
+    godot::ClassDB::bind_method(godot::D_METHOD("fortify_block", "block"), &ZSimulation::fortify_block);
+    godot::ClassDB::bind_method(godot::D_METHOD("link_blocks", "first", "second"), &ZSimulation::link_blocks);
     godot::ClassDB::bind_method(godot::D_METHOD("set_seed", "seed"), &ZSimulation::set_seed);
     godot::ClassDB::bind_method(godot::D_METHOD("order", "id", "tile"), &ZSimulation::order);
     godot::ClassDB::bind_method(godot::D_METHOD("shoot", "id", "target"), &ZSimulation::shoot);

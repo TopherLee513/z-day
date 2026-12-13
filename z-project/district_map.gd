@@ -19,21 +19,35 @@ func _draw() -> void:
 		for x in 5:
 			var rect := Rect2(Vector2(x, y) * cell, cell).grow(-1)
 			var block := x + y * 5
+			var owner := -1 if state.is_empty() else int(state.block_owner[block])
 			var tint := Color("#31454b")
-			if not state.is_empty() and state.claimed[block]:
+			if owner == 0:
 				tint = Color("#28634f")
+			elif owner > 0:
+				var group: Dictionary = state.groups[owner - 1]
+				tint = [Color("#70513c"), Color("#594777"), Color("#326575")][group.relation + 1]
 			elif x == 2 and y == 2:
 				tint = Color("#80592e")
 			elif not state.is_empty():
 				for n in 25:
-					if state.claimed[n] and absi(n % 5 - x) + absi(int(n / 5) - y) == 1:
+					if state.block_owner[n] == 0 and absi(n % 5 - x) + absi(int(n / 5) - y) == 1:
 						tint = Color("#65562e")
 						break
 			draw_rect(rect, tint)
-			draw_rect(rect.grow(-2), Color("#8fe7be" if not state.is_empty() and state.claimed[block] else "#d7ac56" if tint == Color("#65562e") else "#53646a"), false, 1)
+			var edge := Color("#8fe7be") if owner == 0 else Color("#e7a85d") if owner > 0 else Color("#d7ac56") if tint == Color("#65562e") else Color("#53646a")
+			draw_rect(rect.grow(-2), edge, false, 1)
+			if not state.is_empty() and state.block_fortification[block] > 0:
+				draw_rect(Rect2(rect.position + Vector2(3, 3), Vector2(5, 5)), Color("#f0cf84"))
 
 	if state.is_empty():
 		return
+	for block in 25:
+		var links: int = state.block_links[block]
+		var center := (Vector2(block % 5, int(block / 5)) + Vector2(0.5, 0.5)) * cell
+		for neighbor in 25:
+			if links & (1 << neighbor) and block < neighbor:
+				var other := (Vector2(neighbor % 5, int(neighbor / 5)) + Vector2(0.5, 0.5)) * cell
+				draw_line(center, other, Color("#b9f4d8"), 2.5, true)
 	for u in state.units:
 		if not u.hp:
 			continue

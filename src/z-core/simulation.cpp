@@ -10,7 +10,22 @@ namespace zday {
 
 namespace {
 constexpr std::uint32_t save_magic = 0x5A445331; // ZDS1
-constexpr std::uint32_t save_version = 1;
+constexpr std::uint32_t save_version = 2;
+struct LegacySnapshotV1 {
+    std::array<bool, City::blocks> claimed{};
+    std::array<std::int8_t, City::blocks> block_owner{};
+    int expansions = 0;
+    std::array<Group, 4> groups{};
+    std::array<Unit, Snapshot::population> units{};
+    std::array<bool, city.supplies.size()> taken{};
+    std::array<int, city.buildings.size()> searched{};
+    std::array<int, 8> stockpile{};
+    std::array<bool, Snapshot::population> looted_corpses{};
+    int timber = 0, level = 1, growth = 0, missed = 0;
+    std::uint32_t tick = 0;
+    int food = 9, walls = 3;
+    Outcome outcome = Outcome::playing;
+};
 std::uint64_t checksum(const std::uint8_t *data, std::size_t size) {
     std::uint64_t value = 1469598103934665603ULL;
     for (std::size_t i = 0; i < size; ++i) value = (value ^ data[i]) * 1099511628211ULL;
@@ -62,15 +77,43 @@ bool Simulation::load_bytes(const std::vector<std::uint8_t> &bytes) {
     if (!read(bytes, offset, magic) || !read(bytes, offset, version) ||
         !read(bytes, offset, snapshot_size) || !read(bytes, offset, path_count) ||
         !read(bytes, offset, random) || !read(bytes, offset, roam)) return false;
-    const std::size_t expected = header + sizeof(Snapshot) + paths_.size() * sizeof(Path) + trailer;
-    if (magic != save_magic || version != save_version || snapshot_size != sizeof(Snapshot) ||
+    const bool legacy = version == 1;
+    const auto expected_snapshot_size = legacy ? sizeof(LegacySnapshotV1) : sizeof(Snapshot);
+    const std::size_t expected = header + expected_snapshot_size + paths_.size() * sizeof(Path) + trailer;
+    if (magic != save_magic || (version != 1 && version != save_version) || snapshot_size != expected_snapshot_size ||
         path_count != paths_.size() || bytes.size() != expected) return false;
     std::uint64_t stored = 0;
     std::memcpy(&stored, bytes.data() + bytes.size() - trailer, trailer);
     if (stored != checksum(bytes.data(), bytes.size() - trailer)) return false;
     Snapshot next{};
-    std::memcpy(&next, bytes.data() + offset, sizeof(Snapshot));
-    offset += sizeof(Snapshot);
+    if (legacy) {
+        LegacySnapshotV1 old{};
+        std::memcpy(&old, bytes.data() + offset, sizeof(old));
+        next.claimed = old.claimed;
+        next.block_owner = old.block_owner;
+        next.expansions = old.expansions;
+        next.groups = old.groups;
+        next.units = old.units;
+        next.taken = old.taken;
+        next.searched = old.searched;
+        next.stockpile = old.stockpile;
+        next.looted_corpses = old.looted_corpses;
+        next.timber = old.timber;
+        next.level = old.level;
+        next.growth = old.growth;
+        next.missed = old.missed;
+        next.tick = old.tick;
+        next.food = old.food;
+        next.walls = old.walls;
+        next.outcome = old.outcome;
+        for (int block = 0; block < City::blocks; ++block)
+            if (next.block_owner[block] >= 0)
+                next.block_fortification[block] = block == City::blocks / 2 ? 2 : 1;
+        offset += sizeof(old);
+    } else {
+        std::memcpy(&next, bytes.data() + offset, sizeof(Snapshot));
+        offset += sizeof(Snapshot);
+    }
     if (static_cast<unsigned>(next.outcome) > static_cast<unsigned>(Outcome::lost)) return false;
     for (const auto &u : next.units) {
         if (u.hp < 0 || u.hp > 100 || u.fatigue < 0 || u.fatigue > 100 ||
@@ -104,8 +147,12 @@ Simulation::Simulation(std::uint32_t seed) : random_(seed), roam_(seed) {
     state_.claimed[City::blocks / 2] = true;
     state_.block_owner.fill(-1);
     state_.block_owner[City::blocks / 2] = 0;
+    state_.block_fortification[City::blocks / 2] = 2;
     for (int i = 0; i < int(state_.groups.size()); ++i)
+    {
         state_.block_owner[state_.groups[i].block] = static_cast<std::int8_t>(i + 1);
+        state_.block_fortification[state_.groups[i].block] = 1;
+    }
     constexpr int blocks[] = {12,0,7,4,11,13,20,17,24,1,2,3,5,6,8,9,10,14,15,16,18,19,21,22,23,12,12};
     constexpr Tile rally[] = {{5,6},{11,6},{5,5},{11,5}};
     for (int i = 0; i < Snapshot::humans; ++i) {
@@ -383,6 +430,11 @@ void Simulation::strike(Unit &a, Unit &b) {
         if (b.tile.y / market.height * City::columns + b.tile.x / market.width == g.block)
             damage -= 2 * (g.level - 1);
     }
+    if (!b.infected && city.contains(b.tile)) {
+        const int block = b.tile.y / market.height * City::columns + b.tile.x / market.width;
+        if (state_.block_owner[block] >= 0)
+            damage -= 2 * state_.block_fortification[block];
+    }
     if (!b.infected) b.morale = std::max(0, b.morale - 3);
     b.hp = std::max(0, b.hp - std::max(1, damage - b.armor * 2));
     if (!b.hp) b.steps = b.incubation = 0;
@@ -609,8 +661,7 @@ int Simulation::road_crew_count() const {
 
 bool Simulation::claim_block(int block) {
     if (state_.outcome != Outcome::playing || block < 0 || block >= City::blocks ||
-        state_.claimed[block]) return false;
-    const int home = City::blocks / 2;
+        state_.block_owner[block] == 0) return false;
     const int x = block % City::columns, y = block / City::columns;
     bool adjacent = false;
     for (int n = 0; n < City::blocks; ++n)
@@ -623,12 +674,13 @@ bool Simulation::claim_block(int block) {
         if (city.contains(u.tile) && u.hp && u.infected &&
             u.tile.x / market.width == x && u.tile.y / market.height == y) return false;
     for (const auto &u : state_.units)
-        if (u.active() && city.contains(u.tile) &&
+        if (u.hp && !u.infected && !u.active() && u.group >= 0 && city.contains(u.tile) &&
             u.tile.x / market.width == x && u.tile.y / market.height == y) return false;
     state_.timber -= 10;
     state_.food -= 10;
     state_.claimed[block] = true;
     state_.block_owner[block] = 0;
+    state_.block_fortification[block] = 1;
     ++state_.expansions;
     // Every block has a recognizable specialty for the settlement to exploit.
     const int specialty = (x + 2 * y) % 3;
@@ -636,6 +688,56 @@ bool Simulation::claim_block(int block) {
     else if (specialty == 1) state_.timber += 8;
     else state_.walls += 6;
     return true;
+}
+
+bool Simulation::fortify_block(int block) {
+    if (state_.outcome != Outcome::playing || block < 0 || block >= City::blocks ||
+        state_.block_owner[block] != 0 || state_.block_fortification[block] >= 3) return false;
+    const int level = state_.block_fortification[block];
+    const int wood_cost = 4 + 2 * level;
+    if (state_.timber < wood_cost || state_.food < 2) return false;
+    state_.timber -= wood_cost;
+    state_.food -= 2;
+    ++state_.block_fortification[block];
+    return true;
+}
+
+bool Simulation::link_blocks(int first, int second) {
+    if (state_.outcome != Outcome::playing || first < 0 || first >= City::blocks ||
+        second < 0 || second >= City::blocks || first == second ||
+        state_.block_owner[first] != 0 || state_.block_owner[second] != 0 ||
+        state_.block_fortification[first] == 0 || state_.block_fortification[second] == 0 ||
+        (state_.block_links[first] & (std::uint32_t(1) << second))) return false;
+    const int adjacent = std::abs(first % City::columns - second % City::columns) +
+                         std::abs(first / City::columns - second / City::columns);
+    if (adjacent != 1 || state_.timber < 5 || state_.food < 5) return false;
+    state_.timber -= 5;
+    state_.food -= 5;
+    state_.block_links[first] |= std::uint32_t(1) << second;
+    state_.block_links[second] |= std::uint32_t(1) << first;
+    return true;
+}
+
+bool Simulation::connected_to_home(int block) const {
+    if (block < 0 || block >= City::blocks || state_.block_owner[block] != 0) return false;
+    std::array<bool, City::blocks> visited{};
+    std::array<int, City::blocks> queue{};
+    int head = 0, tail = 0;
+    const int home = City::blocks / 2;
+    queue[tail++] = home;
+    visited[home] = true;
+    while (head < tail) {
+        const int current = queue[head++];
+        if (current == block) return true;
+        const auto links = state_.block_links[current];
+        for (int next = 0; next < City::blocks; ++next) {
+            if (!(links & (std::uint32_t(1) << next)) || visited[next] || state_.block_owner[next] != 0)
+                continue;
+            visited[next] = true;
+            queue[tail++] = next;
+        }
+    }
+    return false;
 }
 
 bool Simulation::upgrade() {
@@ -846,6 +948,13 @@ void Simulation::settlement() {
         }
     }
     if (s.tick % day_ticks != 0) return;
+    for (int block = 0; block < City::blocks; ++block) {
+        if (block == City::blocks / 2 || !connected_to_home(block)) continue;
+        const int specialty = (block % City::columns + 2 * (block / City::columns)) % 3;
+        if (specialty == 0) s.food += 2;
+        else if (specialty == 1) s.timber += 2;
+        else s.walls += 2;
+    }
     for (int i = 0; i < int(s.groups.size()); ++i) {
         auto &g = s.groups[i];
         int alive = 0;

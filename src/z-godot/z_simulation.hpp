@@ -25,6 +25,8 @@ public:
     bool search_slot(int id, int slot) { return simulation_.search_slot(id, slot); }
     bool upgrade() { return simulation_.upgrade(); }
     bool claim_block(int block) { return simulation_.claim_block(block); }
+    bool fortify_block(int block) { return simulation_.fortify_block(block); }
+    bool link_blocks(int first, int second) { return simulation_.link_blocks(first, second); }
     void set_seed(int seed) { simulation_.set_seed(seed); }
     godot::Vector2i get_survivor_tile() const;
     godot::Vector2i get_grid_size() const;

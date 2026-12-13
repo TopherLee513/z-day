@@ -32,7 +32,7 @@ On Android, **Build current city** requests approximate location only after the 
 
 ### Expand your territory
 
-Select an adjacent block on the minimap and choose **Claim block**. The claim requires at least five living survivors, ten food, and ten wood. Clear infected and friendly survivors from the block first. Each additional claim raises the survivor threshold by one. Blocks specialize in food, lumber, or defense, granting eight units of their resource when settled. Green blocks are secured, gold blocks border your territory, and gray blocks are farther away.
+Use the minimap to inspect control: green is yours, faction colors show rival territory, gold marks an available frontier, and gray is unclaimed. Select a neighboring block and use **Settle block** or **Take block**. Expansion needs five living survivors, ten food, and ten wood; each further claim raises the crew requirement. Clear infected and the occupying faction first. Settled blocks gain a visible outpost, perimeter fencing, and gates. Fortify an outpost up to level three to reduce damage to defenders. Link adjacent fortified blocks for five food and five wood; linked blocks form a larger base and each connected block contributes two units of its specialty each day.
 
 ### Road Crew and free time
 

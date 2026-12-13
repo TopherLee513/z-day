@@ -3,6 +3,7 @@ extends CanvasLayer
 signal zoom(factor: float)
 var world_button: Button
 var claim_button: Button
+var link_button: Button
 var box_button: Button
 var minus_button: Button
 var plus_button: Button
@@ -278,6 +279,7 @@ func build(state: Dictionary, buildings: Array) -> void:
 	home_button = _button(self, Rect2(809, 425, 142, 40), "Go home", GOLD, _travel.bind(state.home))
 	_button(self, Rect2(8, 486, 142, 40), "Find unit", BLUE, _find)
 	claim_button = _button(self, Rect2(809, 515, 142, 40), "Settle block", GOLD, func(): choose.emit(-3))
+	link_button = _button(self, Rect2(8, 532, 142, 40), "Link base", MINT, func(): choose.emit(-4))
 	_button(self, Rect2(809, 470, 142, 40), "Road Crew", MINT, func(): choose.emit(-2))
 	pause_button = _button(self, Rect2(809, 560, 142, 38), "Pause", PAPER, pause_game)
 	minus_button = _button(self, Rect2(168, 548, 48, 44), "–", PAPER, func(): zoom.emit(1.25))
@@ -597,25 +599,60 @@ func refresh(s: Dictionary, selected: Array[int], camera: Camera3D) -> void:
 			if i == 0:
 				tag.text += " %d%%" % s.growth
 		tag.position = point - Vector2(60, 24)
-	claim_button.disabled = true
 	var target := map.current.x + map.current.y * 5
-	if target >= 0 and target < s.claimed.size() and not s.claimed[target] and s.crew_count >= s.crew_required and s.wood >= s.claim_wood and s.food >= s.claim_food:
-		for n in range(25):
-			if s.claimed[n] and absi(int(n % 5) - map.current.x) + absi(int(n / 5) - map.current.y) == 1:
-				claim_button.disabled = false
-				break
-	claim_button.text = "Settle  10 food + 10 wood"
-	if s.claimed[target]:
-		hint.text = "Your territory. Select a neighboring block to expand."
-	elif not claim_button.disabled:
+	var owner: int = s.block_owner[target]
+	var fort: int = s.block_fortification[target]
+	var adjacent := false
+	var linkable := false
+	var blocked := false
+	var territory_hint := ""
+	for n in 25:
+		var near := absi(int(n % 5) - map.current.x) + absi(int(n / 5) - map.current.y) == 1
+		if near and s.block_owner[n] == 0:
+			adjacent = true
+			if owner == 0 and fort > 0 and s.block_fortification[n] > 0 and not (s.block_links[target] & (1 << n)):
+				linkable = true
+	for person in s.units:
+		if not person.hp:
+			continue
+		var at: Vector2i = person.tile
+		if int(at.x / s.block.x) == map.current.x and int(at.y / s.block.y) == map.current.y and (person.infected or person.group >= 0):
+			blocked = true
+	if owner == 0:
+		var wood_cost := 4 + 2 * fort
+		claim_button.text = "Outpost maxed" if fort >= 3 else "Fortify"
+		claim_button.icon = symbols.get_icon("Fortify")
+		claim_button.tooltip_text = "Upgrade perimeter: %d wood and 2 food." % wood_cost
+		claim_button.disabled = fort >= 3 or s.wood < wood_cost or s.food < 2
+		var connected: bool = s.connected_blocks[target] != 0
 		var type: int = s.specialty[target]
-		hint.text = ["Food district: gain 8 meals.", "Lumber district: gain 8 wood.", "Defensive district: gain 6 wall points."][type]
-	elif s.crew_count < s.crew_required:
-		hint.text = "Need %d survivors to claim this block." % s.crew_required
-	elif s.wood < s.claim_wood or s.food < s.claim_food:
-		hint.text = "Settlement costs 10 food and 10 wood. Send out the Road Crew."
-	elif target >= 0 and target < s.claimed.size():
-		hint.text = "Claims must connect to your territory and be cleared."
+		territory_hint = "Your block • Outpost %d/3 • %s" % [fort, "Home network shares daily resources." if connected else "Link an adjacent block to share its daily yield."]
+		if not connected:
+			territory_hint += " Specialty: " + ["food", "wood", "defenses"][type] + "."
+	elif owner > 0:
+		var group: Dictionary = s.groups[owner - 1]
+		claim_button.text = "Take block"
+		claim_button.icon = symbols.get_icon("Take rival")
+		claim_button.disabled = not adjacent or blocked or s.crew_count < s.crew_required or s.wood < s.claim_wood or s.food < s.claim_food
+		territory_hint = "%s territory • %d survivors. Clear it, then spend 10 food + 10 wood to take it." % [field.GROUPS[owner - 1], group.count]
+	else:
+		claim_button.text = "Settle block"
+		claim_button.icon = symbols.get_icon("Settle block")
+		claim_button.disabled = not adjacent or blocked or s.crew_count < s.crew_required or s.wood < s.claim_wood or s.food < s.claim_food
+		var type: int = s.specialty[target]
+		territory_hint = ["Food district: gain 8 meals.", "Lumber district: gain 8 wood.", "Defense district: gain 6 wall points."][type]
+		if blocked:
+			territory_hint = "Clear infected and rival survivors before settling this block."
+		elif not adjacent:
+			territory_hint = "Settle a neighboring block first to extend your frontier."
+		elif s.crew_count < s.crew_required:
+			territory_hint = "Need %d living survivors to expand." % s.crew_required
+		elif s.wood < s.claim_wood or s.food < s.claim_food:
+			territory_hint = "Expansion requires 10 wood and 10 food."
+	link_button.disabled = owner != 0 or not linkable or s.wood < 5 or s.food < 5
+	link_button.text = "Link base"
+	link_button.icon = symbols.get_icon("Link base")
+	link_button.tooltip_text = "Connect neighboring outposts. Costs five wood and five food; linked blocks share specialty yields."
 	home_button.disabled = selected.is_empty()
 	pack.text = "Green • Your crew\nBlue • Unaligned\nRed • Infected\n\nRoad Crew  %d / %d\nSelect all skips\nhome job staff." % [s.road_crew_count, s.road_crew_limit]
 	if inspected >= 0 and s.units[inspected].hp:
@@ -651,6 +688,8 @@ func refresh(s: Dictionary, selected: Array[int], camera: Camera3D) -> void:
 		if u.turning:
 			hint.text = "%s will turn in %ds. Separate the group." % [u.name, u.turning]
 			break
+	if selected.is_empty() and camera.size < 60:
+		hint.text = territory_hint
 	if s.outcome:
 		ended = true
 		stopped = true

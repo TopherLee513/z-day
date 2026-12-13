@@ -293,7 +293,29 @@ func _position_units(state: Dictionary) -> void:
 func _choose(id: int) -> void:
 	if id == -3:
 		var block := hud.map.current.x + hud.map.current.y * 5
-		simulation.claim_block(block)
+		var state: Dictionary = simulation.status()
+		var success: bool = simulation.fortify_block(block) if state.block_owner[block] == 0 else simulation.claim_block(block)
+		if not success:
+			hud.set_city_status("Action unavailable: check the selected block, supplies, adjacent frontier, and occupants.")
+		_refresh()
+		return
+	if id == -4:
+		var block := hud.map.current.x + hud.map.current.y * 5
+		var state: Dictionary = simulation.status()
+		var link_found := false
+		for connected_pass in [true, false]:
+			for neighbor in 25:
+				var adjacent: bool = absi(int(neighbor % 5) - int(block % 5)) + absi(int(neighbor / 5) - int(block / 5)) == 1
+				var is_connected: bool = state.connected_blocks[neighbor] != 0
+				if not adjacent or state.block_owner[neighbor] != 0 or is_connected != connected_pass:
+					continue
+				if simulation.link_blocks(block, neighbor):
+					link_found = true
+					break
+			if link_found:
+				break
+		if not link_found:
+			hud.set_city_status("Select an owned block beside another outpost; linking costs five wood and food.")
 		_refresh()
 		return
 	if hud.stopped:

@@ -15,6 +15,11 @@ var textures := preload("res://surfaces.gd").new()
 var textured := {}
 var outposts := []
 var street_loot := {}
+var territory_walls: MultiMesh
+var territory_gates: MultiMesh
+var territory_posts: MultiMesh
+var territory_caches: MultiMesh
+var territory_signature := ""
 const PAVING := ["#656356", "#556662", "#705e51", "#655d57", "#576b61", "#58686b", "#7a735e", "#596658", "#685e59"]
 
 
@@ -68,6 +73,109 @@ func build(size: Vector2i, lots: Array, block: Vector2i) -> void:
 		colors.assign(textured[kind][1])
 		_batch(geometry)
 	textured.clear()
+	_init_territory_meshes()
+
+
+func _new_territory_mesh(label: String, capacity: int, tintable := true) -> MultiMesh:
+	var geometry := BoxMesh.new()
+	var material := StandardMaterial3D.new()
+	material.vertex_color_use_as_albedo = tintable
+	material.roughness = 0.92
+	geometry.material = material
+	var mesh := MultiMesh.new()
+	mesh.transform_format = MultiMesh.TRANSFORM_3D
+	mesh.use_colors = true
+	mesh.mesh = geometry
+	mesh.instance_count = capacity
+	mesh.visible_instance_count = 0
+	var instance := MultiMeshInstance3D.new()
+	instance.name = label
+	instance.multimesh = mesh
+	add_child(instance)
+	return mesh
+
+
+func _init_territory_meshes() -> void:
+	territory_walls = _new_territory_mesh("Territory walls", 200)
+	territory_gates = _new_territory_mesh("Settlement gates", 400)
+	territory_posts = _new_territory_mesh("Gate posts", 300)
+	territory_caches = _new_territory_mesh("Territory outposts", 25)
+
+
+func _add_territory_box(mesh: MultiMesh, index: int, center: Vector3, extent: Vector3, tint: Color, yaw := 0.0) -> void:
+	mesh.set_instance_transform(index, Transform3D(Basis(Vector3.UP, yaw).scaled_local(extent), center))
+	mesh.set_instance_color(index, tint)
+
+
+func _update_territory(state: Dictionary) -> void:
+	var signature := str(state.block_owner) + str(state.block_fortification) + str(state.block_links)
+	if signature == territory_signature:
+		return
+	territory_signature = signature
+	var wall_index := 0
+	var gate_index := 0
+	var post_index := 0
+	var cache_index := 0
+	var block_size: Vector2i = state.block
+	for block in 25:
+		var owner: int = state.block_owner[block]
+		var level: int = state.block_fortification[block]
+		if owner < 0 or level < 1:
+			continue
+		var tint: Color = Color("#64c895") if owner == 0 else [Color("#e69a55"), Color("#b998ed"), Color("#57cad5")][state.groups[owner - 1].relation + 1]
+		var bx := block % 5 * block_size.x
+		var bz := int(block / 5) * block_size.y
+		var base := Vector3(bx, 0, bz)
+		var height := 0.55 + 0.15 * (level - 1)
+		var gap := 2.2
+		var linked: int = state.block_links[block]
+		var neighbor_ids := [-5, 5, -1, 1]
+		for side in 4:
+			var neighbor: int = block + neighbor_ids[side]
+			if (side == 2 and block % 5 == 0) or (side == 3 and block % 5 == 4) or neighbor < 0 or neighbor >= 25:
+				neighbor = -1
+			if neighbor >= 0 and state.block_owner[neighbor] == owner and (linked & (1 << neighbor)) != 0:
+				continue
+			var length := float(block_size.x if side < 2 else block_size.y)
+			var run := (length - gap) * 0.5
+			var gate_center: Vector3
+			var wall_extent: Vector3
+			if side < 2:
+				var boundary_z := 0.45 if side == 0 else block_size.y - 0.45
+				gate_center = base + Vector3(block_size.x * 0.5, height * 0.5, boundary_z)
+				wall_extent = Vector3(run, height, 0.19)
+				_add_territory_box(territory_walls, wall_index, base + Vector3(run * 0.5, height * 0.5, boundary_z), wall_extent, tint)
+				wall_index += 1
+				_add_territory_box(territory_walls, wall_index, base + Vector3(block_size.x - run * 0.5, height * 0.5, boundary_z), wall_extent, tint)
+				wall_index += 1
+			else:
+				var boundary_x := 0.45 if side == 2 else block_size.x - 0.45
+				gate_center = base + Vector3(boundary_x, height * 0.5, block_size.y * 0.5)
+				wall_extent = Vector3(0.19, height, run)
+				_add_territory_box(territory_walls, wall_index, base + Vector3(boundary_x, height * 0.5, run * 0.5), wall_extent, tint)
+				wall_index += 1
+				_add_territory_box(territory_walls, wall_index, base + Vector3(boundary_x, height * 0.5, block_size.y - run * 0.5), wall_extent, tint)
+				wall_index += 1
+			var posts_extent := Vector3(0.18, height + 0.08, 0.2) if side < 2 else Vector3(0.2, height + 0.08, 0.18)
+			for offset in [-gap * 0.5, gap * 0.5]:
+				var post_pos := gate_center + (Vector3(offset, 0, 0) if side < 2 else Vector3(0, 0, offset))
+				_add_territory_box(territory_posts, post_index, post_pos, posts_extent, tint)
+				post_index += 1
+			var beam_extent := Vector3(gap, 0.12, 0.2) if side < 2 else Vector3(0.2, 0.12, gap)
+			_add_territory_box(territory_posts, post_index, gate_center + Vector3.UP * (height * 0.5), beam_extent, tint)
+			post_index += 1
+			var leaf_extent := Vector3(gap * 0.75, height * 0.66, 0.07) if side < 2 else Vector3(0.07, height * 0.66, gap * 0.75)
+			var leaf_yaw := 0.7 if side < 2 else PI * 0.5 + 0.7
+			_add_territory_box(territory_gates, gate_index, gate_center + Vector3.UP * (height * 0.1) - (Vector3(gap * 0.2, 0, 0) if side < 2 else Vector3(0, 0, gap * 0.2)), leaf_extent, Color("#d5ab69"), leaf_yaw)
+			gate_index += 1
+			if owner == 0:
+				_add_territory_box(territory_caches, cache_index,
+					base + Vector3(8.0, 0.3, 6.0), Vector3(0.65 + level * 0.1, 0.55, 0.6), Color("#b58b5d"))
+				cache_index += 1
+	territory_walls.visible_instance_count = wall_index
+	territory_gates.visible_instance_count = gate_index
+	territory_posts.visible_instance_count = post_index
+	territory_caches.visible_instance_count = cache_index
 
 
 func _street(size: Vector2i, offset: Vector3) -> void:
@@ -312,6 +420,7 @@ func mark_home(tile: Vector2i, first: int) -> void:
 
 
 func update_home(state: Dictionary) -> void:
+	_update_territory(state)
 	if outposts.is_empty():
 		_outposts(state)
 	for tile in street_loot:

@@ -67,6 +67,8 @@ struct Group {
 struct Snapshot {
     std::array<bool, City::blocks> claimed{};
     std::array<std::int8_t, City::blocks> block_owner{};
+    std::array<std::uint8_t, City::blocks> block_fortification{};
+    std::array<std::uint32_t, City::blocks> block_links{};
     int expansions = 0;
     std::array<Group, 4> groups{{{0,0},{4,-1},{20,1},{24,0}}};
     static constexpr int humans = City::blocks * 2 + 4, population = humans + City::blocks * 4;
@@ -100,6 +102,9 @@ public:
     [[nodiscard]] bool assign(int id, int job);
     [[nodiscard]] bool upgrade();
     [[nodiscard]] bool claim_block(int block);
+    [[nodiscard]] bool fortify_block(int block);
+    [[nodiscard]] bool link_blocks(int first, int second);
+    [[nodiscard]] bool connected_to_home(int block) const;
     [[nodiscard]] bool search_slot(int id, int slot);
     [[nodiscard]] bool use_item(int id, int slot);
     [[nodiscard]] bool shoot(int id, int target);
