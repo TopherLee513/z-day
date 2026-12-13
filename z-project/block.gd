@@ -2,7 +2,7 @@ extends Node3D
 
 # Batch the small architectural details by block to keep draw calls low on phones.
 const WALLS := ["#b66e48", "#5a827e", "#d9b687", "#a76551", "#75838b"]
-const HEIGHTS := [1.6, 2.3, 1.25, 1.95, 1.45]
+const HEIGHTS := [1.6, 2.3, 1.25, 1.95, 1.45, 2.7, 3.5]
 const ROOFS := ["#826d58", "#417078", "#e3dac4", "#995642", "#4b5c63"]
 var volumes: Array[AABB] = []
 var tiles: Array[Transform3D] = []
@@ -56,7 +56,7 @@ func build(size: Vector2i, lots: Array, block: Vector2i) -> void:
 	for y in range(0, size.y, block.y):
 		for x in range(0, size.x, block.x):
 			_street(block, Vector3(x, 0, y))
-			for i in 5:
+			for i in 7:
 				_building(lots[index], index)
 				index += 1
 			_batch()
@@ -202,17 +202,17 @@ func _outposts(state: Dictionary) -> void:
 
 
 func _building(lot: Rect2i, i: int) -> void:
-	var kind := i % 5
+	var kind := i % 7
 	var h: float = HEIGHTS[kind]
 	var base := Vector3(lot.position.x, 0, lot.position.y)
 	var extent := Vector3(lot.size.x, h, lot.size.y)
 	var mid := base + extent * 0.5
 	volumes.append(AABB(base, extent))
-	_surface(3, mid, extent, WALLS[kind])
+	_surface(3, mid, extent, WALLS[kind % WALLS.size()])
 	var roof := Vector3(mid.x, h, mid.z)
-	var district := i / 5
-	var palette := kind if district == 12 else (kind + district) % 5
-	_surface(2, roof, Vector3(extent.x - 0.16, 0.06, extent.z - 0.16), ROOFS[palette])
+	var district := i / 7
+	var palette := kind % 5 if district == 12 else (kind + district) % 5
+	_surface(2, roof, Vector3(extent.x - 0.16, 0.06, extent.z - 0.16), ROOFS[palette % ROOFS.size()])
 	for side in [-1, 1]:
 		_box(roof + Vector3(0, 0.08, side * (extent.z / 2 - 0.06)), Vector3(extent.x, 0.15, 0.11), "#d1c5ae")
 		_box(roof + Vector3(side * (extent.x / 2 - 0.06), 0.08, 0), Vector3(0.11, 0.15, extent.z), "#b2a899")

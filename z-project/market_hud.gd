@@ -386,7 +386,7 @@ func _profile(u: Dictionary) -> String:
 		role = "Road Crew" if u.road else ("Free time" if u.leisure else "Home")
 		if u.job >= 0 and not u.leisure:
 			role = WORK[u.job]
-	lines += "\n%s\nMorale %d\nFatigue %d%%\nPack %d / 6" % [role, u.morale, u.fatigue, 6 - u.pack.count(0)]
+	lines += "\n%s\nLevel %d   XP %d\nMorale %d\nFatigue %d%%\nPack %d / 6" % [role, u.level, u.experience, u.morale, u.fatigue, 6 - u.pack.count(0)]
 	if u.turning:
 		lines += "\nTurning in %ds" % u.turning
 	elif u.tired:

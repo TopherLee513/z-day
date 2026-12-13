@@ -11,7 +11,7 @@ func _test() -> void:
 	scene.hud.resume_game()
 	scene._choose(0)
 	var lots: Array = scene.simulation.get_buildings()
-	if lots.size() != 125 or scene.board.volumes.size() != 125:
+	if lots.size() != 175 or scene.board.volumes.size() != 175:
 		quit(1)
 		return
 	var camera: Camera3D = scene.camera
@@ -39,5 +39,5 @@ func _test() -> void:
 		push_error("Roof order failed")
 		quit(1)
 		return
-	print("Checked 4800 cells, 125 roofs and room entry")
+	print("Checked 4800 cells, 175 roofs and room entry")
 	quit()

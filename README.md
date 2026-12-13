@@ -6,7 +6,7 @@ See the [implementation roadmap](ROADMAP.md) for feature order and [AGENTS.md](A
 
 ## Play Ash Market
 
-Lead six named survivors through 25 connected fictional blocks. Fifty-four survivors and 100 infected start in small groups across 125 buildings and surrounding streets. Clear every infected and pending infection to win. Losing the entire controlled crew ends the run. There is no deadline.
+Lead six named survivors through 25 connected fictional blocks. Fifty-four survivors and 100 infected start in small groups across 175 buildings and surrounding streets. Clear every infected and pending infection to win. Losing the entire controlled crew ends the run. There is no deadline.
 
 ![A large connected world](docs/district.png)
 
@@ -35,7 +35,7 @@ After the opening ten seconds, available residents choose a safe vacancy accordi
 
 ![Container search and individual pack](docs/containers.png)
 
-Each of 125 buildings holds three individually depleted containers. A question mark means something remains. [See the new start screen](docs/start.png), [city overview](docs/district.png), and [home block](docs/home-block.png). The first search starts automatically while stationary and out of combat. Open **Pack & jobs** inside a building to pick a specific fixture. Each search takes three seconds. Interrupted or competing searches cannot duplicate loot.
+Each of 175 buildings holds three individually depleted containers. A question mark means something remains. [See the new start screen](docs/start.png), [city overview](docs/district.png), and [home block](docs/home-block.png). The first search starts automatically while stationary and out of combat. Open **Pack & jobs** inside a building to pick a specific fixture. Each search takes three seconds. Interrupted or competing searches cannot duplicate loot.
 
 - Six slots per person hold rations, water, timber and bandages. Tap a usable slot to consume it. Water or rations remove 40 fatigue. Bandages restore up to 30 HP.
 - Separate fictional weapon and armor slots upgrade automatically to tier three. Armor reduces incoming damage. Shooting contributes to the Road Crew combat bonus when equipped.

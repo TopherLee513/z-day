@@ -16,7 +16,7 @@ struct Building { int x, y, w, h; };
 struct District {
     int version, width, height;
     Tile shelter;
-    std::array<Building, 5> buildings;
+    std::array<Building, 7> buildings;
     std::array<Tile, 5> sites;
     std::array<Tile, 3> gates;
 
@@ -46,7 +46,7 @@ struct District {
 inline constexpr District market{
     1, 16, 12, {8, 6},
     {{{2, 2, 4, 3}, {7, 2, 3, 2}, {11, 2, 3, 3},
-      {2, 7, 5, 3}, {10, 8, 4, 2}}},
+      {2, 7, 5, 3}, {10, 8, 4, 2}, {0, 0, 2, 2}, {14, 9, 2, 2}}},
     {{{1, 3}, {14, 9}, {4, 10}, {12, 1}, {1, 9}}},
     {{{0, 6}, {15, 5}, {8, 0}}}
 };

@@ -27,6 +27,8 @@ int main() {
     expanding.timber = 10;
     expanding.food = 10;
     expanding.claimed[12] = true;
+    expanding.block_owner.fill(-1);
+    expanding.block_owner[12] = 0;
     for (int i = 0; i < Snapshot::humans; ++i) expanding.units[i].hp = 0;
     for (int i = 0; i < 5; ++i) {
         auto &u = expanding.units[i];

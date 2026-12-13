@@ -13,6 +13,10 @@ int distance(Tile a, Tile b) {
 
 Simulation::Simulation(std::uint32_t seed) : random_(seed), roam_(seed) {
     state_.claimed[City::blocks / 2] = true;
+    state_.block_owner.fill(-1);
+    state_.block_owner[City::blocks / 2] = 0;
+    for (int i = 0; i < int(state_.groups.size()); ++i)
+        state_.block_owner[state_.groups[i].block] = static_cast<std::int8_t>(i + 1);
     constexpr int blocks[] = {12,0,7,4,11,13,20,17,24,1,2,3,5,6,8,9,10,14,15,16,18,19,21,22,23,12,12};
     constexpr Tile rally[] = {{5,6},{11,6},{5,5},{11,5}};
     for (int i = 0; i < Snapshot::humans; ++i) {
@@ -21,7 +25,7 @@ Simulation::Simulation(std::uint32_t seed) : random_(seed), roam_(seed) {
         u.allied = block == City::blocks / 2;
         for (int g = 0; g < int(state_.groups.size()); ++g)
             if (state_.groups[g].block == block) u.group = g;
-        u.tile = u.allied ? City::home : (block % 2 ? city.room(block * 5)
+        u.tile = u.allied ? City::home : (block % 2 ? city.room(block * market.buildings.size())
                                                     : City::local(block, {3 + i % 2, 5}));
         if (i >= City::blocks * 2) u.tile = City::local(block, rally[i - City::blocks * 2]);
         u.skills = {2 + i % 4, 2 + (i * 3) % 5, 3 + (i + 1) % 3, 2 + i % 3,
@@ -30,7 +34,7 @@ Simulation::Simulation(std::uint32_t seed) : random_(seed), roam_(seed) {
     for (int block = 0; block < City::blocks; ++block) {
         for (int j = 0; j < 4; ++j) {
             auto &u = state_.units[Snapshot::humans + block * 4 + j];
-            u.tile = j < 2 ? city.room(block * 5 + (block % 2 ? 3 : 4))
+            u.tile = j < 2 ? city.room(block * market.buildings.size() + (block % 2 ? 3 : 4))
                            : City::local(block, {13 + j - 2, 1});
             turn(u);
         }
@@ -219,7 +223,17 @@ void Simulation::scavenge(Unit &u) {
         return;
     }
     if (++u.search < 3 * ticks_per_second) return;
-    if (u.take(item)) state_.searched[room] |= 1 << slot;
+    if (u.take(item)) {
+        state_.searched[room] |= 1 << slot;
+        if (!u.infected) {
+            u.experience += 12;
+            u.level = std::min(10, 1 + u.experience / 100);
+            if (u.experience % 100 < 12 && u.level > 1) {
+                u.skills.perception = std::min(10, u.skills.perception + 1);
+                u.skills.foraging = std::min(10, u.skills.foraging + 1);
+            }
+        }
+    }
     u.target_slot = -1;
     u.search = 0;
 }
@@ -253,7 +267,10 @@ void Simulation::strike(Unit &a, Unit &b) {
 
 void Simulation::encounter(int id) {
     auto &a = state_.units[id];
-    int range = a.infected ? 5 : 2 + a.skills.perception;
+    const int occupied_room = city.lot(a.tile);
+    const bool tower = occupied_room >= 0 &&
+        occupied_room % int(market.buildings.size()) == 6 && a.active() && a.road && a.weapon;
+    int range = a.infected ? 5 : tower ? 9 : 2 + a.skills.perception;
     int target = -1;
     for (int j = 0; j < Snapshot::population; ++j) {
         auto &b = state_.units[j];
@@ -273,6 +290,14 @@ void Simulation::encounter(int id) {
     a.danger = target;
     if (target < 0) return; // Finish pursuit to the last seen tile only.
     auto &b = state_.units[target];
+    if (tower && b.infected && distance(a.tile, b.tile) > 1) {
+        if ((state_.tick + id * 3) % 20 == 0) {
+            b.hp = std::max(0, b.hp - a.weapon * (4 + a.skills.shooting));
+            a.fatigue = std::min(100, a.fatigue + 1);
+            if (!b.hp) b.steps = b.incubation = 0;
+        }
+        return;
+    }
     if (a.infected && city.lot(b.tile) >= 0 && !(a.tile == b.tile)) {
         route(id, b.tile);
         return;
@@ -347,6 +372,7 @@ bool Simulation::claim_block(int block) {
     state_.timber -= 10;
     state_.food -= 10;
     state_.claimed[block] = true;
+    state_.block_owner[block] = 0;
     ++state_.expansions;
     // Every block has a recognizable specialty for the settlement to exploit.
     const int specialty = (x + 2 * y) % 3;
@@ -392,6 +418,13 @@ bool Simulation::road_crew(int id, bool enabled) {
 void Simulation::routine(int id) {
     auto &u = state_.units[id];
     if (!u.active() || u.road || u.incubation || u.recovery || u.search || u.steps) return;
+    if (u.job >= 0 && state_.tick % (60 * ticks_per_second) == (id % 60) * ticks_per_second) {
+        u.experience += 20;
+        u.level = std::min(10, 1 + u.experience / 100);
+        int *skill[] = {&u.skills.foraging, &u.skills.carpentry, &u.skills.medicine,
+                        &u.skills.cooking, &u.skills.perception};
+        *skill[u.job] = std::min(10, *skill[u.job] + 1);
+    }
     // Stagger breaks so the whole settlement never clocks off together.
     const int phase = (state_.tick + id * 137) % 1800;
     if (u.job >= 0 && (phase < 1250 || phase >= 1500)) {
@@ -453,6 +486,21 @@ void Simulation::settlement() {
         auto &g = s.groups[i];
         int alive = 0;
         for (const auto &u : s.units) if (u.hp && u.group == i) ++alive;
+        if (alive >= 5 && g.food >= 10 && g.wood >= 10) {
+            for (int b = 0; b < City::blocks; ++b) {
+                if (s.block_owner[b] >= 0) continue;
+                bool frontier = false;
+                for (int neighbor = 0; neighbor < City::blocks; ++neighbor)
+                    if (s.block_owner[neighbor] == i + 1 &&
+                        std::abs(b % City::columns - neighbor % City::columns) +
+                        std::abs(b / City::columns - neighbor / City::columns) == 1)
+                        frontier = true;
+                if (!frontier) continue;
+                g.food -= 10; g.wood -= 10;
+                s.block_owner[b] = static_cast<std::int8_t>(i + 1);
+                break;
+            }
+        }
         if (alive && g.relation > 0 && g.food > alive) {
             ++s.food;
             --g.food;
@@ -492,6 +540,16 @@ bool Simulation::offer(int group) {
 
 void Simulation::neighbors(int id) {
     auto &u = state_.units[id];
+    if (u.active() && u.road) {
+        for (int corpse = Snapshot::humans; corpse < Snapshot::population; ++corpse) {
+            const auto &body = state_.units[corpse];
+            if (body.hp || !body.infected || state_.looted_corpses[corpse] ||
+                distance(u.tile, body.tile) > 1 || !visible(u.tile, body.tile)) continue;
+            constexpr Item salvage[] = {Item::weapon, Item::armor, Item::medicine, Item::timber, Item::meals};
+            if (u.take(salvage[corpse % 5])) state_.looted_corpses[corpse] = true;
+            return;
+        }
+    }
     if (!u.hp || u.recovery || u.steps || u.danger >= 0) return;
     if (u.infected) {
         // Small seeded walks are independent of the infection dice.
@@ -524,10 +582,10 @@ void Simulation::neighbors(int id) {
         }
         ++u.deliveries;
     }
-    for (int n = 0; n < 15; ++n) {
-        const int k = (n + (id % 2) * 3) % 15;
-        const int room = g.block * 5 + k % 5;
-        const int slot = k / 5;
+    for (int n = 0; n < int(market.buildings.size()) * 3; ++n) {
+        const int k = (n + (id % 2) * 3) % (int(market.buildings.size()) * 3);
+        const int room = g.block * market.buildings.size() + k % 5;
+        const int slot = k / int(market.buildings.size());
         if (state_.searched[room] & (1 << slot)) continue;
         const auto item = container(room, slot).item;
         if (!u.fits(item)) continue;

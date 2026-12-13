@@ -16,7 +16,7 @@ constexpr Cache container(int room, int slot) {
         {{Fixture::trunk, Item::timber}, {Fixture::pantry, Item::meals}, {Fixture::fridge, Item::meals}},
         {{Fixture::trunk, Item::weapon}, {Fixture::cabinet, Item::medicine}, {Fixture::locker, Item::armor}}
     };
-    return layouts[room % 5][slot];
+    return layouts[(room % int(market.buildings.size())) % 5][slot];
 }
 enum Job { garden, workshop, clinic, kitchen, lookout, job_count };
 constexpr int first_home_room = (City::blocks / 2) * market.buildings.size();
@@ -33,6 +33,7 @@ struct Unit {
     Tile tile{};
     int hp = 100, fatigue = 0;
     int morale = 60, group = -1;
+    int experience = 0, level = 1;
     bool road = false, leisure = false;
     int preference(int role) const;
     int danger = -1;
@@ -60,12 +61,14 @@ struct Group {
 
 struct Snapshot {
     std::array<bool, City::blocks> claimed{};
+    std::array<std::int8_t, City::blocks> block_owner{};
     int expansions = 0;
     std::array<Group, 4> groups{{{0,0},{4,-1},{20,1},{24,0}}};
     static constexpr int humans = City::blocks * 2 + 4, population = humans + City::blocks * 4;
     std::array<Unit, population> units{};
     std::array<bool, city.supplies.size()> taken{};
-    std::array<int, city.buildings.size()> searched{}; // Three independent depletion bits per room.
+    std::array<int, city.buildings.size()> searched{};
+    std::array<bool, population> looted_corpses{}; // Three independent depletion bits per room.
     int timber = 0, level = 1, growth = 0, missed = 0;
     int upgrade_cost() const { return level < 3 ? 2 * level + 1 : 0; }
     int worker(int job) const;

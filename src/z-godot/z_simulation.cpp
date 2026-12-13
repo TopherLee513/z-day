@@ -25,6 +25,9 @@ godot::Dictionary ZSimulation::status() const {
     godot::PackedByteArray claimed;
     for (bool value : s.claimed) claimed.push_back(value ? 1 : 0);
     result["claimed"] = claimed;
+    godot::PackedInt32Array owners;
+    for (auto owner : s.block_owner) owners.push_back(owner);
+    result["block_owner"] = owners;
     result["expansions"] = s.expansions;
     result["crew_required"] = 5 + s.expansions;
     result["claim_food"] = 10;
@@ -94,6 +97,8 @@ godot::Dictionary ZSimulation::status() const {
         p["cargo"] = int(u.cargo());
         p["job"] = u.job;
         p["weapon"] = u.weapon;
+        p["experience"] = u.experience;
+        p["level"] = u.level;
         p["armor"] = u.armor;
         p["road"] = u.road;
         p["morale"] = u.morale;
