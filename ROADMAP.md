@@ -67,6 +67,7 @@ The Android ARM64 debug package is built through scripts/build-godot-exports.sh.
 ### 7. Shared online city campaigns
 
 - Start from the deterministic save/replay and map-chunk contracts. Run the portable core as an authoritative headless server; clients send validated commands and receive snapshots/events.
+- Add guest-first account linking with Supabase Auth/Postgres as the first prototype choice; preserve Firebase Auth/Firestore as an alternative if Godot integration or operating needs favor it. Keep auth and database SDKs out of `z-core`; see the [online identity/backend plan](docs/online-auth-backend-plan.md).
 - Prove invite-only co-op in one small city shard before introducing accounts or public matchmaking. Keep city-region shards separate and connect them with global recovery events instead of simulating the whole planet in one real-time instance.
 - Add opt-in identity, reconnect, moderation/reporting, abuse controls, durable checkpoints/event logs, backups, restore drills, and published capacity/hosting budgets before a persistent public city world.
 - Keep local Barcelona and cached map worlds playable offline. Share only a user-selected city/map chunk needed by the chosen online shard; never stream device location.

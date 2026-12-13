@@ -6,7 +6,7 @@
 - The Android opt-in map path now converts bounded OSM roads and building footprints into local metric coordinates and caches each normalized chunk by SHA-256 content hash with source attribution and projection metadata. The current-city pointer stores the hash, and save slots reference it. Imported chunks are not yet connected to simulation navigation.
 - Three local slots currently save the deterministic simulation snapshot, RNG state, and route arrays, with a checksum and prior-file recovery copy. The first binary schema only loads on compatible builds; migrations and device lifecycle recovery remain planned.
 - Touch, PC mouse/keyboard, and gamepad schemes have separate controls help and input behavior. Platform verification remains outstanding.
-- Online remains a design plan. No account service, authoritative game server, or shared world has been deployed.
+- Online remains a design plan. No account service, authoritative game server, or shared world has been deployed. The current backend proposal is Supabase Auth/Postgres for identity and relational shard metadata, with a dedicated C++ server authoritative for simulation; Firebase Auth/Firestore remains a documented alternative.
 
 ## Scenario choice
 
@@ -58,3 +58,5 @@ Do not make every player simulate one planet-wide real-time world. City shards k
 - Privacy review for location/map selection, retention, account deletion, and public city labels.
 - OSM data licensing review for cached and server-shared generated map chunks.
 - Capacity, moderation staffing, abuse response, hosting cost, and rollback plan for each shard size.
+
+For optional accounts, Supabase/Firebase trade-offs, profile security, authoritative command handling, and rollout gates, see [online identity and backend plan](online-auth-backend-plan.md).
