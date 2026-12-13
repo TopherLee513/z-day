@@ -4,6 +4,7 @@ const Block = preload("res://block.gd")
 const Hud = preload("res://market_hud.gd")
 const Figure = preload("res://figure.gd")
 const AudioManager = preload("res://audio_manager.gd")
+const CombatFX = preload("res://combat_fx.gd")
 const GROUND := Plane(Vector3.UP, 0.0)
 
 var simulation := ZSimulation.new()
@@ -18,6 +19,7 @@ var drag_center := Vector2.ZERO
 var box_mode := false
 var moved := false
 var audio := AudioManager.new()
+var combat_fx := CombatFX.new()
 
 @onready var camera: Camera3D = $Camera3D
 @onready var board: Block = $Board
@@ -29,6 +31,7 @@ func _ready() -> void:
 	var state := simulation.status()
 	board.build(simulation.get_grid_size(), simulation.get_buildings(), state.block)
 	board.mark_home(state.home, state.first_room)
+	add_child(combat_fx)
 	add_child(audio)
 	_spawn_units(state.units.size())
 	hud.build(state, simulation.get_buildings())
@@ -164,9 +167,9 @@ func _spawn_units(count: int) -> void:
 func _position_units(state: Dictionary) -> void:
 	var groups := {}
 	for u in state.units:
-		models[u.id].visible = u.hp > 0
+		models[u.id].visible = true
 		hud.bars[u.id].hide()
-		if models[u.id].visible:
+		if u.hp > 0:
 			if not groups.has(u.tile):
 				groups[u.tile] = []
 			groups[u.tile].append(u.id)
@@ -190,17 +193,35 @@ func _position_units(state: Dictionary) -> void:
 				color = Hud.RED
 			elif u.turning:
 				color = Hud.GOLD
+			if u.hp <= 0:
+				color = Color(0.28, 0.075, 0.065)
+				pos.y = 0.16
+				models[id].rotation.z = PI * 0.5
+			else:
+				models[id].rotation.z = 0.0
 			models[id].material_override.albedo_color = color
-			if not previous.is_empty() and u.tile != previous.units[id].tile:
+			if u.hp > 0 and not previous.is_empty() and u.tile != previous.units[id].tile:
 				var delta_tile: Vector2i = u.tile - previous.units[id].tile
 				models[id].rotation.y = atan2(delta_tile.x, delta_tile.y)
 			models[id].position = pos
-			rings[id].visible = id in selected
+			rings[id].visible = u.hp > 0 and id in selected
 			var bar := hud.bars[id]
 			bar.color = color
 			bar.position = camera.unproject_position(pos) - Vector2(10, 19)
 			bar.size = Vector2(maxf(2, u.hp * 0.2), 4)
-			bar.visible = Rect2(160,60,620,475).has_point(bar.position) and camera.size < 30
+			bar.visible = u.hp > 0 and Rect2(160,60,620,475).has_point(bar.position) and camera.size < 30
+	for u: Dictionary in state.units:
+		if u.hp > 0:
+			continue
+		var model: MeshInstance3D = models[u.id]
+		model.position = Vector3(u.tile.x + 0.5, 0.16, u.tile.y + 0.5)
+		model.rotation.z = PI * 0.5
+		model.material_override.albedo_color = Color(0.28, 0.075, 0.065)
+		rings[u.id].visible = false
+		for part in model.get_children():
+			if part is MeshInstance3D:
+				part.visible = part != rings[u.id]
+				part.material_override = model.material_override
 
 
 func _choose(id: int) -> void:
@@ -347,12 +368,18 @@ func _refresh() -> void:
 			for id in state.units.size():
 				if state.units[id].shots > previous.units[id].shots:
 					audio.play_effect("gunshot")
+					var target_id: int = state.units[id].shot_target
+					if target_id >= 0 and target_id < models.size():
+						var shot_count: int = mini(3, state.units[id].shots - previous.units[id].shots)
+						for _shot in shot_count:
+							combat_fx.gunshot(models[id].position, models[target_id].position)
 					break
 			var sounds := 0
 			for id in state.units.size():
 				var u: Dictionary = state.units[id]
 				if u.hp < previous.units[id].hp:
 					audio.play_effect("hit")
+					combat_fx.impact(models[id].position, u.hp <= 0, u.infected)
 					sounds += 1
 				elif u.cargo != previous.units[id].cargo and u.cargo != 0:
 					audio.play_effect("pickup")
