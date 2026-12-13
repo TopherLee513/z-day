@@ -89,6 +89,8 @@ struct Snapshot {
 class Simulation {
 public:
     int crew_count() const;
+    int road_crew_count() const;
+    static constexpr int road_crew_limit = 5;
     static constexpr int width = City::width, height = City::height, ticks_per_second = 20;
     static constexpr auto &buildings = city.buildings;
     explicit Simulation(std::uint32_t seed = 1);
@@ -123,6 +125,7 @@ private:
     void scavenge(Unit &unit);
     void road_expedition(int id);
     void encounter(int id);
+    void retreat(int id);
     void strike(Unit &a, Unit &b);
     static void turn(Unit &unit);
 };

@@ -24,7 +24,7 @@ On Android, **Build current city** requests approximate location only after the 
 
 - Drag the street view to pan. Zoom with + and − or the mouse wheel. Arrow keys pan on desktop. Tap the minimap to jump to a block. The white rectangle shows the current view. All 25 blocks simulate continuously.
 - Touch uses tap select/order and drag pan. PC uses left click to select, right click to move, Shift to add to selection, drag to pan, wheel to zoom, and WASD or arrows to pan. Controller uses the left stick to pan, right stick to move the pointer, A to select/order, B to clear selection, X to toggle group select, and LB/RB to zoom.
-- Tap a survivor or name to select them. Toggle **Box** for drag selection. **Multi** and Shift toggle individual membership. **Find unit** centers on the inspected person's block.
+- Tap a survivor or name to select them. Toggle **Box** for drag selection. **Multi** and Shift toggle individual membership. **Select all** skips survivors assigned to home jobs; **Find unit** centers on the inspected person's block.
 - Tap a street or roof to move the selection. A building has one shared interior behind its south door. Figures on roofs represent occupants. Tap open ground to leave.
 - Approach unattached blue survivors within two cells and clear sight to recruit them. Select a different destination to redirect a group while traveling.
 
@@ -36,7 +36,7 @@ Select an adjacent block on the minimap and choose **Claim block**. The claim re
 
 ### Road Crew and free time
 
-Direct movement orders away from home put the selected people on Road Crew duty. Use **Pack & jobs** to switch one person explicitly. Road Crew survivors autonomously sweep the city block by block, loot buildings, roadside supplies, and nearby infected remains, then return when their packs fill or they are hurt or exhausted. Food and timber go to settlement resources; medicine and water go into the home stockpile. They get a combat bonus and keep their orders until you send them home or assign them elsewhere. **Go home** recalls them to C3.
+The Road Crew is capped at five. Direct movement orders away from home put the selected people on Road Crew duty. Use **Pack & jobs** to switch one person explicitly. They sweep block by block, loot buildings, roadside supplies, and nearby infected remains, then return when their packs fill, health falls, or fatigue rises. Crew members automatically engage nearby infected, use carried medicine on wounded Road Crew members beside them, and retreat to safety when isolated or hurt. Food and timber go to settlement resources; medicine and water go into the home stockpile. **Go home** recalls them to C3.
 
 After the opening ten seconds, available residents choose a safe vacancy according to their skills. Occupied jobs remain reserved during staggered breaks. Free time lets residents wander around C3 and restores morale. Taking damage and missing meals hurt morale. Below 30 morale, movement costs extra fatigue. A manual job assignment overrides the automatic choice.
 

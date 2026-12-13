@@ -74,8 +74,10 @@ func _field_action(kind: String, index: int) -> void:
 		var id := selected[0]
 		match kind:
 			"road":
-				simulation.road_crew(id, not previous.units[id].road)
-				hud.field.dismiss()
+				if simulation.road_crew(id, not previous.units[id].road):
+					hud.field.dismiss()
+				else:
+					hud.field.info.text = "Road Crew is limited to five. Bring one member home before assigning another."
 			"use":
 				simulation.use_item(id, index)
 			"search":
@@ -302,7 +304,10 @@ func _choose(id: int) -> void:
 			if previous.units[member].road:
 				selected.append(member)
 	elif id == -1:
-		selected.assign(previous.crew)
+		selected.clear()
+		for member in previous.crew:
+			if previous.units[member].job < 0:
+				selected.append(member)
 	elif hud.multi.button_pressed or Input.is_key_pressed(KEY_SHIFT):
 		if id in selected:
 			selected.erase(id)

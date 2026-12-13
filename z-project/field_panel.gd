@@ -90,7 +90,8 @@ func refresh(s: Dictionary) -> void:
 		var item: int = u.pack[i]
 		slots[i].text = ITEMS[item]
 		slots[i].disabled = not ((item in [1,4] and u.fatigue > 0) or (item == 3 and u.hp < 100) or (item == 7 and u.weapon > 0 and u.ammo < 48))
-	road.text = "Return to home duties" if u.road else "Join Road Crew"
+	road.text = "Return to home duties" if u.road else "Road Crew  /  %d of %d" % [s.road_crew_count, s.road_crew_limit]
+	road.disabled = not u.road and s.road_crew_count >= s.road_crew_limit
 	for i in 3:
 		var available: bool = u.room >= 0 and not u.moving
 		drawings[i].visible = available
@@ -105,7 +106,7 @@ func refresh(s: Dictionary) -> void:
 			boxes[i].text = FIXTURES[kind] + ("\nEmpty" if empty else ("\nSearch" if u.fits[i] else "\nNo space"))
 	info.text = "Tap ammo to reload. Rations or water recover fatigue; bandages restore HP. Gear equips automatically."
 	if u.road:
-		info.text = "Road Crew sweeps blocks, loots containers, and returns when the pack is nearly full or fatigue rises."
+		info.text = "Road Crew cap: five. They scavenge together, auto-fight close threats, use field medicine, and retreat when injured or outnumbered."
 	var stockpile: PackedInt32Array = s.stockpile
 	info.text += "\nHome stores  /  Bandages %d  •  Water %d" % [stockpile[3], stockpile[4]]
 	if u.room < 0 or u.moving:

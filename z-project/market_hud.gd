@@ -274,8 +274,9 @@ func build(state: Dictionary, buildings: Array) -> void:
 	multi = _button(self, Rect2(809, 335, 142, 40), "Multi   OFF", PAPER, _toggle_multi)
 	multi.toggle_mode = true
 	all_button = _button(self, Rect2(809, 380, 142, 40), "Select all", PAPER, _all)
+	all_button.tooltip_text = "Select active crew while excluding people assigned to home jobs."
 	home_button = _button(self, Rect2(809, 425, 142, 40), "Go home", GOLD, _travel.bind(state.home))
-	_button(self, Rect2(809, 470, 142, 40), "Find unit", BLUE, _find)
+	_button(self, Rect2(8, 486, 142, 40), "Find unit", BLUE, _find)
 	claim_button = _button(self, Rect2(809, 515, 142, 40), "Settle block", GOLD, func(): choose.emit(-3))
 	_button(self, Rect2(809, 470, 142, 40), "Road Crew", MINT, func(): choose.emit(-2))
 	pause_button = _button(self, Rect2(809, 560, 142, 38), "Pause", PAPER, pause_game)
@@ -616,7 +617,7 @@ func refresh(s: Dictionary, selected: Array[int], camera: Camera3D) -> void:
 	elif target >= 0 and target < s.claimed.size():
 		hint.text = "Claims must connect to your territory and be cleared."
 	home_button.disabled = selected.is_empty()
-	pack.text = "Green • Crew\nBlue • Survivors\nRed • Infected\n\nTap the map\nto explore."
+	pack.text = "Green • Your crew\nBlue • Unaligned\nRed • Infected\n\nRoad Crew  %d / %d\nSelect all skips\nhome job staff." % [s.road_crew_count, s.road_crew_limit]
 	if inspected >= 0 and s.units[inspected].hp:
 		pack.text = _profile(s.units[inspected])
 	elif selected.size():

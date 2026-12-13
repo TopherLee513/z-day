@@ -189,7 +189,11 @@ bool Simulation::visible(Tile a, Tile b) {
 bool Simulation::move_to(Tile destination, int id) {
     if (id < 0 || id >= Snapshot::population || state_.outcome != Outcome::playing ||
         !state_.units[id].active() || !City::contains(destination)) return false;
-    if (!route(id, city.destination(destination))) return false;
+    auto &unit = state_.units[id];
+    const Tile goal = city.destination(destination);
+    const bool leaving_home = !(goal == City::home) && unit.job < 0 && !unit.road;
+    if (leaving_home && road_crew_count() >= road_crew_limit) return false;
+    if (!route(id, goal)) return false;
     state_.units[id].job = -1;
     state_.units[id].road = !(destination == City::home);
     if (state_.units[id].road && state_.units[id].group < 0) {
@@ -386,6 +390,20 @@ void Simulation::strike(Unit &a, Unit &b) {
 
 void Simulation::encounter(int id) {
     auto &a = state_.units[id];
+    if (a.active() && a.road && !a.recovery) {
+        for (int j = 0; j < Snapshot::humans; ++j) {
+            auto &patient = state_.units[j];
+            if (j == id || !patient.active() || !patient.road || patient.hp >= 75 ||
+                distance(a.tile, patient.tile) > 1 || !visible(a.tile, patient.tile)) continue;
+            const auto medicine = std::find(a.pack.begin(), a.pack.end(), Item::medicine);
+            if (medicine == a.pack.end()) break;
+            patient.hp = std::min(100, patient.hp + 25 + a.skills.medicine);
+            *medicine = Item::empty;
+            a.recovery = 60;
+            earn(a, a.skills.medicine, 10);
+            break;
+        }
+    }
     if (a.active() && a.shoot_target >= 0) {
         const int aimed_at = a.shoot_target;
         if (aimed_at >= Snapshot::humans && aimed_at < Snapshot::population) {
@@ -425,9 +443,13 @@ void Simulation::encounter(int id) {
         if (a.active() && !b.infected && !b.allied && b.group < 0 && d <= 2 && visible(a.tile, b.tile))
             b.allied = true;
         if (d > range) continue;
-        if (a.infected == b.infected) {
-            const int g = a.active() ? b.group : b.active() ? a.group : -1;
-            if (g < 0 || state_.groups[g].relation >= 0) continue;
+        if (!a.infected && !b.infected) {
+            bool hostile = false;
+            if (a.active() && b.group >= 0)
+                hostile = state_.groups[b.group].relation < 0;
+            if (b.active() && a.group >= 0)
+                hostile = hostile || state_.groups[a.group].relation < 0;
+            if (!hostile) continue;
         }
         if (!visible(a.tile, b.tile)) continue;
         target = j;
@@ -436,6 +458,37 @@ void Simulation::encounter(int id) {
     a.danger = target;
     if (target < 0) return; // Finish pursuit to the last seen tile only.
     auto &b = state_.units[target];
+    if (a.active() && b.infected) {
+        const int separation = distance(a.tile, b.tile);
+        const int fire_range = std::min(12, 4 + a.weapon * 2 + a.skills.shooting / 2);
+        if (a.weapon && a.ammo && separation <= fire_range && visible(a.tile, b.tile)) {
+            if (!a.fire_cooldown) {
+                b.hp = std::max(0, b.hp - 5 - a.weapon * 5 - a.skills.shooting * 2);
+                --a.ammo;
+                ++a.shots;
+                a.last_shot_target = target;
+                a.fire_cooldown = std::max(5, 14 - a.skills.shooting);
+                a.fatigue = std::min(100, a.fatigue + 2);
+                earn(a, a.skills.shooting, 8);
+                if (!b.hp) b.steps = b.incubation = 0;
+            }
+            return;
+        }
+        if (separation <= 1 && !a.recovery) {
+            strike(a, b);
+            return;
+        }
+        const int nearby_crew = std::count_if(state_.units.begin(), state_.units.begin() + Snapshot::humans,
+            [&](const Unit &member) { return member.active() && member.road && distance(member.tile, b.tile) <= 3; });
+        if (a.road && separation <= 3 && a.hp > 55 && a.fatigue < 80 && nearby_crew >= 2) {
+            a.search = 0;
+            a.target_slot = -1;
+            route(id, b.tile);
+            return;
+        }
+        retreat(id);
+        return;
+    }
     if (tower && b.infected && distance(a.tile, b.tile) > 1) {
         if (a.ammo && (state_.tick + id * 3) % 20 == 0) {
             b.hp = std::max(0, b.hp - a.weapon * (4 + a.skills.shooting));
@@ -464,6 +517,34 @@ void Simulation::encounter(int id) {
     } else if (a.infected && !a.cooldown) {
         route(id, b.tile);
     }
+}
+
+void Simulation::retreat(int id) {
+    auto &u = state_.units[id];
+    u.search = 0;
+    u.target_slot = -1;
+    u.shoot_target = -1;
+    if (u.road) {
+        u.road_returning = true;
+        u.road_finished = false;
+        route(id, City::home);
+        return;
+    }
+    u.leisure = true;
+    Tile safest = City::home;
+    int best_score = -100000;
+    for (int block = 0; block < City::blocks; ++block) {
+        const Tile candidate = City::local(block, market.shelter);
+        int nearest_infected = City::width + City::height;
+        for (const auto &other : state_.units)
+            if (other.hp && other.infected)
+                nearest_infected = std::min(nearest_infected, distance(candidate, other.tile));
+        const int security = std::min(nearest_infected, 12);
+        const int owned = state_.block_owner[block] == 0 ? 6 : 0;
+        const int score = security * 30 - distance(u.tile, candidate) * 2 + owned;
+        if (score > best_score) { best_score = score; safest = candidate; }
+    }
+    route(id, safest);
 }
 
 int Snapshot::worker(int job) const {
@@ -504,7 +585,10 @@ bool Simulation::assign(int id, int job) {
     const Tile room = city.room(first_home_room + job);
     for (const auto &other : state_.units)
         if (other.infected && other.hp && other.tile == room) return false;
-    if (!move_to(room, id)) return false;
+    if (!route(id, room)) return false;
+    u.target_slot = -1;
+    u.search = 0;
+    u.leisure = false;
     u.road = false;
     u.job = job;
     return true;
@@ -513,6 +597,13 @@ bool Simulation::assign(int id, int job) {
 int Simulation::crew_count() const {
     int count = 0;
     for (const auto &u : state_.units) if (u.active()) ++count;
+    return count;
+}
+
+int Simulation::road_crew_count() const {
+    int count = 0;
+    for (const auto &u : state_.units)
+        if (u.active() && u.road && u.group < 0) ++count;
     return count;
 }
 
@@ -572,6 +663,7 @@ bool Simulation::road_crew(int id, bool enabled) {
         state_.outcome != Outcome::playing) return false;
     auto &u = state_.units[id];
     if (enabled == u.road) return true;
+    if (enabled && road_crew_count() >= road_crew_limit) return false;
     u.job = -1;
     u.road = enabled;
     u.leisure = false;
@@ -600,7 +692,8 @@ bool Simulation::shoot(int id, int target) {
     auto &shooter = state_.units[id];
     const auto &victim = state_.units[target];
     const int range = std::min(12, 4 + shooter.weapon * 2 + shooter.skills.shooting / 2);
-    if (!shooter.active() || !shooter.weapon || !shooter.ammo || !victim.hp || !victim.infected ||
+    if (!shooter.active() || (!shooter.road && road_crew_count() >= road_crew_limit) ||
+        !shooter.weapon || !shooter.ammo || !victim.hp || !victim.infected ||
         distance(shooter.tile, victim.tile) > range || !visible(shooter.tile, victim.tile)) return false;
     shooter.job = -1;
     shooter.leisure = false;
@@ -632,7 +725,7 @@ void Simulation::road_expedition(int id) {
             u.road_returning = false;
             return;
         }
-        if (u.fatigue > 50) return;
+        if (u.fatigue > 50 || u.hp <= 70) return;
         u.road_returning = false;
     }
     const int ammo_pack = static_cast<int>(Item::ammo);
@@ -640,7 +733,7 @@ void Simulation::road_expedition(int id) {
         --state_.stockpile[ammo_pack];
         u.ammo = std::min(48, u.ammo + 6);
     }
-    if (u.count() >= 5 || u.hp <= 35 || u.fatigue >= 85) {
+    if (u.count() >= 5 || u.hp <= 65 || u.fatigue >= 75) {
         u.road_returning = true;
         route(id, City::home);
         if (u.tile == City::home) deliver(u);
@@ -915,6 +1008,7 @@ void Simulation::step() {
         auto &u = state_.units[i];
         if (!u.hp) continue;
         encounter(i);
+        if (u.active() && u.incubation && u.danger < 0) retreat(i);
         neighbors(i);
         if (u.steps && !u.cooldown) {
             u.tile = City::tile(paths_[i][--u.steps]);

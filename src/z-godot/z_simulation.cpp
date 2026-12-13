@@ -37,6 +37,8 @@ godot::Dictionary ZSimulation::status() const {
     for (int i = 0; i < City::blocks; ++i) specialties.push_back((i % City::columns + 2 * (i / City::columns)) % 3);
     result["specialty"] = specialties;
     result["crew_count"] = simulation_.crew_count();
+    result["road_crew_count"] = simulation_.road_crew_count();
+    result["road_crew_limit"] = Simulation::road_crew_limit;
     result["wood"] = s.timber;
     godot::PackedInt32Array stockpile;
     for (int count : s.stockpile) stockpile.push_back(count);
