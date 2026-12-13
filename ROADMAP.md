@@ -12,7 +12,8 @@ The Android ARM64 debug package is built through scripts/build-godot-exports.sh.
 
 ### 1. Living factions and territory simulation
 
-- Make each faction's expansion pressure depend on its survivors, resources, relationships, and nearby infected.
+- Start each rival faction with five survivors. Let it recruit unaligned residents from its claimed blocks, with population capacity rising as territory grows.
+- Make each faction's expansion pressure depend on its survivors, resources, relationships, and nearby infected. Keep block claims gated by a viable five-person faction and supplies.
 - Give factions clear goals such as securing resources, rescuing isolated people, defending a frontier, or joining an ally.
 - Allow hostile factions to contest claimed territory. Resolve capture through presence and combat, and merge survivors when factions agree to cooperate.
 - Show owners, frontiers, alerts, and relationship changes on the minimap and neighborhood panel.

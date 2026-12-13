@@ -8,6 +8,8 @@ See the [Barcelona-inspired district notes](docs/barcelona-eixample.md), the [lo
 
 Lead six named survivors through 25 connected fictional blocks. Fifty-four survivors and 100 infected start in small groups across 175 buildings and surrounding streets. Clear every infected and pending infection to win. Losing the entire controlled crew ends the run. There is no deadline.
 
+Four rival factions begin with five people each. They scavenge, claim neighboring blocks when supplied, and recruit unaligned residents from territory they control.
+
 ![A large connected world](docs/district.png)
 
 **First run** — Select Mara and tap the workshop roof in C3. Once she arrives, open **Pack & jobs** and search the wardrobe. While she scavenges, Eli can tend the rooftop garden. Send Mara home to deliver the materials she collects and resume automatic work.

@@ -76,7 +76,7 @@ func refresh(s: Dictionary) -> void:
 				char(65 + g.block % 5), 1 + int(g.block / 5), GROUPS[i], TERMS[g.relation + 1], g.level, g.count, g.food, g.wood]
 			offers[i].disabled = s.food < 2 or g.relation == 1 or not g.count
 			offers[i].text = "Disbanded" if not g.count else ("Allied" if g.relation == 1 else "Send 2 meals")
-		info.text = "Each crew searches local buildings and brings supplies to its own base."
+		info.text = "Each faction starts with five survivors, scavenges its territory, recruits unaligned residents, and expands when it has 10 food and 10 wood."
 		return
 	var u: Dictionary = s.units[hud.highlighted[0]]
 	var role: String = "Road Crew" if u.road else ("Free time" if u.leisure else "Home")

@@ -69,7 +69,7 @@ For Web, validate whether the pinned extension and template work together in the
 ## 1. Playable graybox
 
 - [x] Build the synthetic city block and verify obstacle-aware movement in C++ and Godot.
-- [x] Connect 25 Ash Market blocks, add four starting survivors, and validate all 4,800 street cells and 175 roofs.
+- [x] Connect 25 Ash Market blocks, add a six-person starting crew, and validate all 4,800 street cells and 175 roofs.
 - [x] Deliver supplies and recruit nearby survivors. Resolve district clearance or crew loss.
 - [x] Support shared rooms, doorway sight, pursuit to last sighting, contact damage, fatigue, recovery and conversion with skill loss.
 - [x] Select and move individuals or groups by tap, roster and drag box. Track named survivors, gender, skills, cargo, distance and deliveries.
@@ -80,7 +80,10 @@ For Web, validate whether the pinned extension and template work together in the
 - [x] Pan and zoom across the full district. Keep orders and group selection across block boundaries.
 - [x] Give each person a six-slot inventory and separate armor and weapon tiers. Test consumption, search contention and full packs.
 - [x] Assign jobs by skill with scheduled breaks, morale and explicit Road Crew orders.
+- [x] Allow two survivors per home job and scale garden, workshop, clinic, and kitchen output with staffing.
+- [x] Automate block-by-block Road Crew sweeps across buildings and roadside supplies, with return trips to unload and recover.
 - [x] Simulate wandering infected and four neighboring factions with shared loot, construction, hostility, truces and food aid.
+- [x] Start each rival faction with five survivors and recruit unaligned residents as controlled territory grows.
 - [x] Add seven buildings per block, survivor experience and levels, tower fire, infected corpse salvage, and first-pass faction territory expansion.
 - [x] Gate settlement with five survivors and ten each of food and wood. Award block-specific food, lumber, or defense bonuses.
 - [ ] Test launch, touch hit areas, audio, focus changes and a full patrol on a physical Android device.

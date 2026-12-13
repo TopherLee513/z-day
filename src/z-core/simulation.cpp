@@ -39,6 +39,19 @@ Simulation::Simulation(std::uint32_t seed) : random_(seed), roam_(seed) {
         u.skills = {2 + i % 4, 2 + (i * 3) % 5, 3 + (i + 1) % 3, 2 + i % 3,
                     5 - i % 5, 1 + i * 2 % 5, 1 + i * 3 % 5};
     }
+    constexpr Tile staging[] = {{1,3},{14,9},{4,10},{12,1},{8,6}};
+    for (int group = 0; group < int(state_.groups.size()); ++group) {
+        int members = 0;
+        for (const auto &u : state_.units) if (u.hp && u.group == group) ++members;
+        for (int id = 0; id < Snapshot::humans && members < 5; ++id) {
+            auto &u = state_.units[id];
+            if (!u.hp || u.allied || u.infected || u.group >= 0) continue;
+            u.group = group;
+            u.road = false;
+            u.tile = City::local(state_.groups[group].block, staging[members]);
+            ++members;
+        }
+    }
     for (int block = 0; block < City::blocks; ++block) {
         for (int j = 0; j < 4; ++j) {
             auto &u = state_.units[Snapshot::humans + block * 4 + j];
@@ -604,7 +617,26 @@ void Simulation::settlement() {
         auto &g = s.groups[i];
         int alive = 0;
         for (const auto &u : s.units) if (u.hp && u.group == i) ++alive;
-        if (alive >= 2 && g.food >= 10 && g.wood >= 10) {
+        int territory = 0;
+        for (auto owner : s.block_owner) if (owner == i + 1) ++territory;
+        const int population_cap = 5 + 2 * std::max(0, territory - 1);
+        if (alive < population_cap && g.food >= alive + 2) {
+            for (int id = 0; id < Snapshot::humans; ++id) {
+                auto &u = s.units[id];
+                if (!u.hp || u.infected || u.allied || u.group >= 0 || !city.contains(u.tile)) continue;
+                const int block = u.tile.y / market.height * City::columns + u.tile.x / market.width;
+                if (s.block_owner[block] != i + 1) continue;
+                u.group = i;
+                u.job = -1;
+                u.road = false;
+                u.leisure = false;
+                route(id, City::local(g.block, market.shelter));
+                g.food -= 2;
+                ++alive;
+                break;
+            }
+        }
+        if (alive >= 5 && g.food >= 10 && g.wood >= 10) {
             for (int b = 0; b < City::blocks; ++b) {
                 if (s.block_owner[b] >= 0) continue;
                 bool frontier = false;
