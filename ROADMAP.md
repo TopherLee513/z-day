@@ -39,12 +39,16 @@ The Android ARM64 debug package is built through scripts/build-godot-exports.sh.
 - Verify touch targets, lifecycle pause/resume, audio, frame pacing, memory, install, and a complete run on a physical Android device.
 - Add hosted Web validation when the Emscripten and Godot Web export environments are available.
 
-### 5. Downtown Cincinnati map pilot
+### 5. Location-aware real-world districts
 
-- Keep the synthetic district as the fast test fixture.
-- Build an offline converter that records source, date, projection, units, attribution, stable IDs, and fallback rules.
-- Import a small downtown Cincinnati sample and compare navigation, footprints, building heights, and performance against the synthetic district.
-- Expand geographic coverage only after the prototype remains readable and responsive on target hardware.
+- Add a clearly labeled **Use my area** action. Request foreground location only after the player taps it; do not track location in the background. Support manual city/coordinate entry and the synthetic city when location is unavailable or declined.
+- Fetch a bounded nearby extract of roads, building footprints, and selected land-use/amenity features. Show the selected area and data source before building the world. Cache the resulting map locally so play continues offline.
+- Convert geographic coordinates to a local metric frame, build connected walkable blocks and buildings, then adapt that geometry to the simulation's integer cells. Keep location and network code out of `z-core`.
+- Start with a downtown Cincinnati test area and compare real features with the synthetic fixture. Store source, retrieval date, projection, units, attribution, stable IDs, and fallback rules with each map chunk.
+- Keep OpenStreetMap queries bounded and cached. Use a provider with an appropriate service commitment or a project-operated data service before broad release; public Overpass servers are shared infrastructure, not an unrestricted production backend.
+- Gate expansion on safe navigation, readable map scale, missing-data behavior, privacy review, and Android device performance.
+
+See [location-aware world design](docs/location-aware-world.md) for the proposed phone-to-map flow and provider constraints.
 
 ## Feature workflow
 

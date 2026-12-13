@@ -2,7 +2,7 @@
 
 A 3D zombie survival strategy game with a portable C++ simulation and a Godot client. See the [game brief](Z-Day.md) and [development milestones](MILESTONE.md).
 
-See the [Barcelona-inspired district notes](docs/barcelona-eixample.md), the [implementation roadmap](ROADMAP.md) for feature order and [AGENTS.md](AGENTS.md) for contributor instructions.
+See the [Barcelona-inspired district notes](docs/barcelona-eixample.md), the [location-aware world design](docs/location-aware-world.md), the [implementation roadmap](ROADMAP.md) and [AGENTS.md](AGENTS.md) for contributor instructions.
 
 ## Play Ash Market
 
