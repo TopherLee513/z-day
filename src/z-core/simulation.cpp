@@ -326,10 +326,25 @@ int Snapshot::worker(int job) const {
 }
 
 bool Snapshot::staffed(int job) const {
-    const int id = worker(job);
-    if (id < 0) return false;
-    const auto &u = units[id];
-    return !u.leisure && !u.steps && !u.recovery && u.tile == city.room(first_home_room + job);
+    return staffing(job) > 0;
+}
+
+int Snapshot::worker_count(int job) const {
+    if (job < 0 || job >= job_count) return 0;
+    int count = 0;
+    for (const auto &u : units)
+        if (u.active() && u.job == job) ++count;
+    return count;
+}
+
+int Snapshot::staffing(int job) const {
+    if (job < 0 || job >= job_count) return 0;
+    const Tile room = city.room(first_home_room + job);
+    int count = 0;
+    for (const auto &u : units)
+        if (u.active() && u.job == job && !u.leisure && !u.steps && !u.recovery && u.tile == room)
+            ++count;
+    return count;
 }
 
 bool Simulation::assign(int id, int job) {
@@ -337,7 +352,7 @@ bool Simulation::assign(int id, int job) {
         job < 0 || job >= job_count || state_.outcome != Outcome::playing) return false;
     auto &u = state_.units[id];
     if (u.job == job) return move_to(City::home, id);
-    if (state_.worker(job) >= 0) return false;
+    if (state_.worker_count(job) >= 2) return false;
     const Tile room = city.room(first_home_room + job);
     for (const auto &other : state_.units)
         if (other.infected && other.hp && other.tile == room) return false;
@@ -437,7 +452,7 @@ void Simulation::routine(int id) {
     if (u.job < 0 && (phase < 1250 || phase >= 1500) && state_.tick >= 200) {
         int best = -1;
         for (int j = 0; j < job_count; ++j) {
-            if (state_.worker(j) >= 0 || u.preference(j) <= u.preference(best)) continue;
+        if (state_.worker_count(j) >= 2 || u.preference(j) <= u.preference(best)) continue;
             bool safe = true;
             for (const auto &other : state_.units)
                 if (other.hp && other.infected && other.tile == city.room(first_home_room + j))
@@ -458,16 +473,24 @@ void Simulation::settlement() {
     auto &s = state_;
     for (auto &u : s.units)
         if (u.active() && u.job >= 0 && !u.leisure && !u.steps && !u.recovery) deliver(u);
-    if (s.staffed(garden) && ++s.growth >= grow_ticks) {
-        s.food += 2 * s.level;
+    const int gardeners = s.staffing(garden);
+    if (gardeners && ++s.growth >= grow_ticks) {
+        s.food += 2 * s.level * gardeners;
         s.growth = 0;
     }
-    if (s.tick % (20 * ticks_per_second) == 0 && s.staffed(workshop))
-        s.walls = std::max(s.walls, std::min(4 + 4 * s.level, s.walls + 2));
+    const int builders = s.staffing(workshop);
+    if (s.tick % (20 * ticks_per_second) == 0 && builders)
+        s.walls = std::max(s.walls, std::min(4 + 4 * s.level, s.walls + 2 * builders));
     if (s.tick % (5 * ticks_per_second) == 0 && s.staffed(clinic)) {
+        int medicine_skill = 0;
+        const Tile room = city.room(first_home_room + clinic);
+        for (auto &u : s.units)
+            if (u.active() && u.job == clinic && !u.leisure && !u.steps && !u.recovery && u.tile == room)
+                medicine_skill = std::max(medicine_skill, u.skills.medicine);
         for (auto &u : s.units)
             if (u.active() && !u.recovery && u.tile.x / market.width == City::columns / 2 &&
-                u.tile.y / market.height == City::rows / 2) u.hp = std::min(100, u.hp + 3 + s.units[s.worker(clinic)].skills.medicine);
+                u.tile.y / market.height == City::rows / 2)
+                u.hp = std::min(100, u.hp + 3 + medicine_skill + 2 * (s.staffing(clinic) - 1));
     }
     // A crew has to bring timber home before starting each timed build.
     for (int i = 0; i < int(s.groups.size()); ++i) {
@@ -509,8 +532,11 @@ void Simulation::settlement() {
     }
     s.missed = 0;
     int portions = 0;
-    if (s.staffed(kitchen) && s.food > 0)
-        portions = 1 + (s.units[s.worker(kitchen)].skills.cooking >= 4 && s.food >= 2 ? 1 : 0);
+    if (s.staffed(kitchen) && s.food > 0) {
+        portions = s.staffing(kitchen);
+        const int cook = s.worker(kitchen);
+        if (cook >= 0 && s.units[cook].skills.cooking >= 4 && s.food >= portions + 1) ++portions;
+    }
     for (auto &u : s.units) {
         if (!u.active()) continue;
         if (portions > 0) --portions;

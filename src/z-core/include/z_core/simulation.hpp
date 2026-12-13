@@ -72,6 +72,8 @@ struct Snapshot {
     int timber = 0, level = 1, growth = 0, missed = 0;
     int upgrade_cost() const { return level < 3 ? 2 * level + 1 : 0; }
     int worker(int job) const;
+    int worker_count(int job) const;
+    int staffing(int job) const;
     bool staffed(int job) const;
     std::uint32_t tick = 0;
     int food = 9, walls = 3;

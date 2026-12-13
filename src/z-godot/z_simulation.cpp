@@ -50,6 +50,11 @@ godot::Dictionary ZSimulation::status() const {
         godot::Dictionary job;
         job["id"] = s.worker(i);
         job["working"] = s.staffed(i);
+        godot::Array workers;
+        for (int unit = 0; unit < Snapshot::population; ++unit)
+            if (s.units[unit].active() && s.units[unit].job == i) workers.push_back(unit);
+        job["workers"] = workers;
+        job["count"] = s.worker_count(i);
         bool unsafe = false;
         for (const auto &u : s.units)
             if (u.hp && u.infected && u.tile == city.room(first_home_room + i)) unsafe = true;

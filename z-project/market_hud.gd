@@ -133,22 +133,27 @@ func _base_status(s: Dictionary) -> void:
 		instructions.text = "Assign %s to one building. A new movement order ends the assignment." % s.units[id].name
 	for i in WORK.size():
 		var job: Dictionary = s.jobs[i]
+		var assigned_names := PackedStringArray()
+		for worker_id in job.workers:
+			assigned_names.append(s.units[int(worker_id)].name)
 		var status := "Vacant"
-		if job.id >= 0:
-			status = s.units[job.id].name + (" working" if job.working else " assigned")
+		if not assigned_names.is_empty():
+			status = ", ".join(assigned_names) + "  /  %d of 2" % int(job.count)
+			if job.working:
+				status += " working"
 		var benefit: String = BENEFITS[i]
 		if i == 0:
 			benefit = "%d plots  /  %d%% grown" % [s.level, s.growth]
 		job_labels[i].text = benefit + "    •    " + status
-		var mine: bool = id >= 0 and job.id == id
-		jobs[i].disabled = id < 0 or (not mine and (job.blocked or job.id >= 0))
-		jobs[i].text = "Assign"
+		var mine: bool = id >= 0 and job.workers.has(id)
+		jobs[i].disabled = id < 0 or (not mine and (job.blocked or int(job.count) >= 2))
+		jobs[i].text = "Add survivor"
 		if mine:
 			jobs[i].text = "Recall"
 		elif job.blocked:
 			jobs[i].text = "Clear infected"
-		elif job.id >= 0:
-			jobs[i].text = "Staffed"
+		elif int(job.count) >= 2:
+			jobs[i].text = "Fully staffed"
 	upgrade_button.disabled = s.cost == 0 or s.wood < s.cost
 	upgrade_button.text = "Upgrade to level %d   /   %d wood" % [s.level + 1, s.cost] if s.cost else "Fully upgraded"
 
