@@ -6,7 +6,7 @@ Z-Day is a playable 25-block survival strategy prototype. Barcelona-inspired Ash
 
 The game has 25 connected blocks, seven buildings per block, a six-person starting crew, 100 infected, individual inventory and equipment, survivor jobs and experience, a five-person Road Crew with first-pass threat response, tower firing, corpse salvage, and four neighboring groups. The minimap distinguishes ownership, rival territory, and frontiers. Captured blocks build visible outposts and perimeter gates; fortifications reduce defender damage, and linked blocks contribute daily specialty resources. Faction crews scavenge according to resource needs, recruit when viable, retreat from threats when weak, use medicine, reinforce territory, and defer expansion near infected. The default Barcelona-inspired Ash Market is offline; the mobile location option currently fetches and caches map geometry but does not yet use it as the playable simulation grid.
 
-The Android ARM64 debug package is built through scripts/build-godot-exports.sh. Save schema migration and generated-map navigation are still future work. Web staging requires an installed Emscripten SDK. Physical Android gameplay and the expanded building presentation still need device verification.
+The Android ARM64 debug package is built through scripts/build-godot-exports.sh. Local map lookup now supports device location on Android or manual coordinates on any platform, with status feedback; imported geometry is still cached for future playable-map integration. Save schema migration and generated-map navigation are still future work. Web staging requires an installed Emscripten SDK. Physical Android gameplay and the expanded building presentation still need device verification.
 
 ## Next releases
 

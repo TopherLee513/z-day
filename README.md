@@ -18,7 +18,7 @@ Four rival factions begin with five people each. They scavenge supplies across t
 
 The startup menu uses original Ash Market key art, with quick controls help and independent music and sound-effect toggles. A low ambient score and procedural interface, pickup, injury, recruitment, and outcome cues play during a run.
 
-On Android, **Build current city** requests approximate location only after the player taps it, then converts a bounded OpenStreetMap roads/buildings extract into local metric coordinates and caches a content-addressed map chunk with attribution and provenance. Location is not tracked in the background. Ash Market remains the active playable simulation until generated geometry is connected to simulation navigation.
+**Build current city** opens a location setup panel. On Android, device location is requested only after the player taps **Use device location**; on any platform, latitude and longitude can be entered directly. The game converts a bounded OpenStreetMap roads/buildings extract into local metric coordinates and caches a content-addressed map chunk with attribution and provenance. Location is not tracked in the background. The panel reports permission, GPS, network, and conversion errors. Ash Market remains the active playable simulation until generated geometry is connected to simulation navigation.
 
 ### Explore and command
 

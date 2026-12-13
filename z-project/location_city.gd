@@ -24,7 +24,7 @@ func _ready() -> void:
 
 func request_city() -> void:
 	if not OS.has_feature("android"):
-		status_changed.emit("Location-based city building is available in the Android app.", false)
+		status_changed.emit("Device location needs Android. Enter a latitude and longitude to fetch this area here.", false)
 		return
 	if fetching or awaiting_permission:
 		return
@@ -43,7 +43,17 @@ func _on_permission_result(permission: String, granted: bool) -> void:
 	if granted:
 		_fetch_nearby_map()
 	else:
-		status_changed.emit("Location was declined. Ash Market remains available with Start patrol.", false)
+		status_changed.emit("Location was declined. Enter coordinates instead, or start the Ash Market patrol.", false)
+
+
+func request_coordinates(latitude: float, longitude: float) -> void:
+	if fetching or awaiting_permission:
+		status_changed.emit("A city map request is already in progress.", false)
+		return
+	if not is_finite(latitude) or not is_finite(longitude) or absf(latitude) > 85.0 or absf(longitude) > 180.0:
+		status_changed.emit("Coordinates are outside the supported range: latitude −85 to 85, longitude −180 to 180.", false)
+		return
+	_request_map(latitude, longitude, 700.0)
 
 
 func _fetch_nearby_map() -> void:
@@ -59,11 +69,11 @@ func _fetch_nearby_map() -> void:
 	if location == null:
 		location = location_manager.getLastKnownLocation("passive")
 	if location == null:
-		status_changed.emit("No recent location fix. Turn on Location and try again.", false)
+		status_changed.emit("No recent GPS fix. Turn on Location or enter coordinates manually.", false)
 		return
 	var age_ms := absf(Time.get_unix_time_from_system() * 1000.0 - float(location.getTime()))
 	if age_ms > 30 * 60 * 1000:
-		status_changed.emit("The saved location is old. Turn on Location and try again for a fresh fix.", false)
+		status_changed.emit("The saved GPS fix is old. Get a fresh fix or enter coordinates manually.", false)
 		return
 	var latitude: float = location.getLatitude()
 	var longitude: float = location.getLongitude()

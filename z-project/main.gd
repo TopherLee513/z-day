@@ -54,6 +54,7 @@ func _ready() -> void:
 	hud.toggle_music.connect(_toggle_music)
 	hud.toggle_effects.connect(_toggle_effects)
 	hud.build_city_from_location.connect(location_city.request_city)
+	hud.build_city_from_coordinates.connect(location_city.request_coordinates)
 	hud.save_slot_action.connect(_save_slot_action)
 	delete_confirmation.title = "Delete saved world?"
 	delete_confirmation.dialog_text = "This removes the selected slot and its recovery copy."

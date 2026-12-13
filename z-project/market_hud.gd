@@ -16,6 +16,7 @@ signal toggle_music
 signal toggle_effects
 signal sound_effect(kind: String)
 signal build_city_from_location
+signal build_city_from_coordinates(latitude: float, longitude: float)
 signal save_slot_action(slot: int, action: String)
 
 const INK := Color("#101e24")
@@ -65,6 +66,10 @@ var music_button: Button
 var effects_button: Button
 var city_button: Button
 var city_status: Label
+var city_setup_panel: Panel
+var city_setup_status: Label
+var latitude_input: LineEdit
+var longitude_input: LineEdit
 var save_menu: Panel
 var save_menu_labels: Array[Label] = []
 var controller_cursor := ColorRect.new()
@@ -341,7 +346,7 @@ func build(state: Dictionary, buildings: Array) -> void:
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	note.text = "Build a refuge. Bring people home.\nEvery street is already occupied."
 	action = _button(overlay, Rect2(660, 105, 230, 54), "Start patrol", MINT, resume_game)
-	city_button = _button(overlay, Rect2(660, 169, 230, 52), "Build current city", GOLD, func(): build_city_from_location.emit())
+	city_button = _button(overlay, Rect2(660, 169, 230, 52), "Build current city", GOLD, _open_city_setup)
 	_button(overlay, Rect2(660, 224, 230, 46), "Save slots", GOLD, open_save_menu)
 	menu_option = _button(overlay, Rect2(660, 278, 230, 42), "Touch controls", PAPER, _menu_option_pressed)
 	music_button = _button(overlay, Rect2(660, 326, 230, 40), "Music: On", PAPER, func(): toggle_music.emit())
@@ -349,6 +354,7 @@ func build(state: Dictionary, buildings: Array) -> void:
 	city_status = _label(overlay, Rect2(652, 418, 246, 62), 12, MINT)
 	city_status.text = "Sends one bounded approximate-area query to OpenStreetMap. No background tracking. Ash Market stays playable if you skip or decline."
 	city_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_build_city_setup()
 	exit_button = _button(overlay, Rect2(660, 490, 230, 42), "Exit game", GOLD, func(): get_tree().quit())
 	_build_save_menu()
 	controller_cursor.color = GOLD
@@ -356,6 +362,53 @@ func build(state: Dictionary, buildings: Array) -> void:
 	controller_cursor.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	controller_cursor.visible = false
 	add_child(controller_cursor)
+
+
+func _build_city_setup() -> void:
+	city_setup_panel = Panel.new()
+	city_setup_panel.position = Vector2(230, 120)
+	city_setup_panel.size = Vector2(500, 360)
+	city_setup_panel.add_theme_stylebox_override("panel", _style(Color("#102129")))
+	overlay.add_child(city_setup_panel)
+	city_setup_panel.hide()
+	_label(city_setup_panel, Rect2(24, 16, 450, 40), 24, GOLD).text = "BUILD A LOCAL CITY"
+	_label(city_setup_panel, Rect2(24, 60, 450, 50), 15, PAPER).text = "Fetch a bounded OpenStreetMap area. Ash Market remains the playable world in this prototype."
+	_button(city_setup_panel, Rect2(28, 123, 444, 50), "Use device location", MINT, func(): build_city_from_location.emit())
+	_label(city_setup_panel, Rect2(28, 184, 444, 25), 14, PAPER).text = "Or enter coordinates (latitude, longitude)"
+	latitude_input = LineEdit.new()
+	latitude_input.position = Vector2(28, 214)
+	latitude_input.size = Vector2(205, 42)
+	latitude_input.placeholder_text = "Latitude  •  39.1031"
+	latitude_input.text = "39.1031"
+	city_setup_panel.add_child(latitude_input)
+	longitude_input = LineEdit.new()
+	longitude_input.position = Vector2(267, 214)
+	longitude_input.size = Vector2(205, 42)
+	longitude_input.placeholder_text = "Longitude  •  -84.5120"
+	longitude_input.text = "-84.5120"
+	city_setup_panel.add_child(longitude_input)
+	_button(city_setup_panel, Rect2(28, 274, 270, 48), "Fetch this area", GOLD, _submit_city_coordinates)
+	_button(city_setup_panel, Rect2(315, 274, 157, 48), "Back", PAPER, _close_city_setup)
+	city_setup_status = _label(city_setup_panel, Rect2(28, 326, 444, 30), 12, MINT)
+	city_setup_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+
+
+func _open_city_setup() -> void:
+	city_setup_panel.show()
+	set_city_status("Choose device location or enter coordinates. Ash Market stays available as the playable scenario.")
+
+
+func _close_city_setup() -> void:
+	city_setup_panel.hide()
+
+
+func _submit_city_coordinates() -> void:
+	if not latitude_input.text.strip_edges().is_valid_float() or not longitude_input.text.strip_edges().is_valid_float():
+		set_city_status("Enter numeric latitude and longitude values.")
+		return
+	var latitude := latitude_input.text.strip_edges().to_float()
+	var longitude := longitude_input.text.strip_edges().to_float()
+	build_city_from_coordinates.emit(latitude, longitude)
 
 
 func show_controller_cursor(point: Vector2) -> void:
@@ -512,6 +565,9 @@ func _menu_option_pressed() -> void:
 func set_city_status(message: String, good := false) -> void:
 	city_status.text = message
 	city_status.add_theme_color_override("font_color", MINT if good else GOLD)
+	if city_setup_status:
+		city_setup_status.text = message
+		city_setup_status.add_theme_color_override("font_color", MINT if good else GOLD)
 
 
 var highlighted: Array[int] = []
