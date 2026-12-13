@@ -67,7 +67,7 @@ For Web, validate whether the pinned extension and template work together in the
 ## 1. Playable graybox
 
 - [x] Build the synthetic city block and verify obstacle-aware movement in C++ and Godot.
-- [x] Connect 25 Ash Market blocks, add four starting survivors, and validate all 4,800 street cells and 125 roofs.
+- [x] Connect 25 Ash Market blocks, add four starting survivors, and validate all 4,800 street cells and 175 roofs.
 - [x] Deliver supplies and recruit nearby survivors. Resolve district clearance or crew loss.
 - [x] Support shared rooms, doorway sight, pursuit to last sighting, contact damage, fatigue, recovery and conversion with skill loss.
 - [x] Select and move individuals or groups by tap, roster and drag box. Track named survivors, gender, skills, cargo, distance and deliveries.
@@ -79,8 +79,12 @@ For Web, validate whether the pinned extension and template work together in the
 - [x] Give each person a six-slot inventory and separate armor and weapon tiers. Test consumption, search contention and full packs.
 - [x] Assign jobs by skill with scheduled breaks, morale and explicit Road Crew orders.
 - [x] Simulate wandering infected and four neighboring factions with shared loot, construction, hostility, truces and food aid.
+- [x] Add seven buildings per block, survivor experience and levels, tower fire, infected corpse salvage, and first-pass faction territory expansion.
+- [x] Gate settlement with five survivors and ten each of food and wood. Award block-specific food, lumber, or defense bonuses.
 - [ ] Test launch, touch hit areas, audio, focus changes and a full patrol on a physical Android device.
 - [ ] Validate the shared district format against the synthetic fixture before importing Cincinnati.
+- [ ] Verify tower combat, salvage, progression, and faction expansion in deterministic scenarios and on Android.
+- [ ] Implement faction territory contest, ownership transfer, alliance merges, and visible faction intent.
 
 - [ ] Implement fixed ticks, seeded RNG, commands and event output, stable entity IDs, tile occupancy and navigation, and a headless scenario runner.
 - [ ] Model survivors, settlement stockpiles, build slots, district boundaries, and objectives. Add food and materials, job assignment, supply collection, barricade construction, combat, and basic zombie behavior.

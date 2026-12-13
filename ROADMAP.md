@@ -1,24 +1,51 @@
-# From one block to downtown Cincinnati
+# Roadmap
 
-The first playable test is whether a player can see a clear route to supplies and decide who should leave shelter. Keep the synthetic block as a permanent, fast regression fixture. Follow the [release gates](MILESTONE.md) for platform proofs and ship criteria.
+Z-Day is a playable 25-block survival strategy prototype. The immediate goal is a coherent settlement loop where recruiting, scavenging, equipment, territory, and faction behavior reinforce one another. Keep the portable C++ simulation authoritative, seeded, and covered by headless tests.
 
-| Order | Branch from dev | Scope and acceptance |
-| --- | --- | --- |
-| 1 | feature/city-block | One block, perimeter streets, sidewalks, alley and distinct buildings. A click across a building takes a shortest walkable route. Reject occupied cells. |
-| 2 | feature/district-format | Extract the fixture into a versioned district model in z-core. Validate dimensions, stable IDs, footprints, spawns and connectivity. Round-trip the fixture and compare routes. |
-| 3a | feature/scavenging | Extend core commands and events. Select a survivor, walk to a cache, carry food home and deplete the cache exactly once. Test replay and interruption. |
-| 3b | feature/cincinnati-import | After 2, work independently in tools/maps and tests/fixtures. Convert one downtown block into the same format. Verify attribution, deterministic output and reachable entrances. |
-| 4 | feature/settlement-loop | After 3a, add recruitment, jobs, sight-based pursuit and victory or defeat. Save before an encounter and reproduce the outcome after reload. |
-| 5 | feature/downtown-slice | After 3b and 4, compare the same scenario on both maps. Measure load time, memory and frame time on desktop, Android and Web before expanding the district. |
+## Current build
 
-Only 3a and 3b are designed to run concurrently. Freeze the format at step 2. Integrate schema changes separately before either consumer relies on them. Keep platform proofs running alongside the loop and defer city streaming until the district fits the smallest tested device.
+The game has 25 connected blocks, seven buildings per block, a six-person starting crew, 100 infected, individual inventory and equipment, survivor jobs and experience, Road Crew scavenging, tower firing, corpse salvage, four neighboring groups, and a minimap-based settlement action. Settling a block costs ten food and ten wood and requires five survivors. Food, lumber, and defense specialties reward different blocks.
 
-## Playable checkpoint
+The Android ARM64 debug package is built through scripts/build-godot-exports.sh. Web staging requires an installed Emscripten SDK. Physical Android gameplay and the expanded building presentation still need device verification.
 
-The [Ash Market district](README.md#play-ash-market) connects 25 blocks into an 80 × 60 grid. Survivor groups and infected encounter one another through sight and building entrances. Keep encounters driven by people moving through the world. Avoid timed waves. The fixture is compiled into the core. The general district reader, round-trip checks and Cincinnati conversion remain open.
+## Next releases
 
-The continuous camera, personal packs, Road Crew, off-duty routines and autonomous neighbors are playable. Each of 375 containers tracks depletion independently. C3 supports staffing, rooftop farming, stockpiles, scavenging, equipment and upgrades. Play-test the first three dinners with a two-person crew and a larger group. Check whether travel and food costs leave enough time for recruiting.
+### 1. Living factions and territory simulation
 
-Next, play-test on a phone. Check crowded room selection, cross-block movement, warnings and visibility of incubation timers. Compare idle and pursuit frame times before increasing the population. Preserve entity IDs, infection timers, routes and random state in the save format.
+- Make each faction's expansion pressure depend on its survivors, resources, relationships, and nearby infected.
+- Give factions clear goals such as securing resources, rescuing isolated people, defending a frontier, or joining an ally.
+- Allow hostile factions to contest claimed territory. Resolve capture through presence and combat, and merge survivors when factions agree to cooperate.
+- Show owners, frontiers, alerts, and relationship changes on the minimap and neighborhood panel.
+- Test deterministic expansion, retreat, capture, alliance, defeat, and merge scenarios with seeded core tests.
 
-See the [Cincinnati data pilot](docs/cincinnati.md) for extraction and validation details.
+### 2. Survivor progression and better field decisions
+
+- Give experience for scavenging, fighting, healing, building, and successful expeditions. Tie skill gains to the action performed and show progress to the next level.
+- Improve Road Crew behavior with explicit roles, threat responses, return-to-shelter decisions, fatigue limits, and safer routes.
+- Make equipment choices understandable. Report weapon and armor tiers, compare found gear, and let the player override automatic equipment.
+- Test progression caps, skill effects, combat retreat, and group orders under injury and infection risk.
+
+### 3. Settlement growth and block identity
+
+- Make each block's building mix, height, and resource specialty distinct. Keep entrances reachable and preserve clear touch selection.
+- Turn settled blocks into useful outposts with storage, guards, recovery, and local production. Make their perimeter a real defense commitment.
+- Expand infected encounters with sight, sound, density, and building access. Towers can protect an area while exposing their occupants to threats.
+- Make corpse salvage visible and searchable, with item quality based on infected type and location.
+
+### 4. Saves, performance, and release quality
+
+- Add versioned save and resume, including deterministic simulation state, faction ownership, inventories, and campaign objectives.
+- Profile the 175-building district and larger populations. Add spatial queries and lower-cost distant simulation where measurements show a need.
+- Verify touch targets, lifecycle pause/resume, audio, frame pacing, memory, install, and a complete run on a physical Android device.
+- Add hosted Web validation when the Emscripten and Godot Web export environments are available.
+
+### 5. Downtown Cincinnati map pilot
+
+- Keep the synthetic district as the fast test fixture.
+- Build an offline converter that records source, date, projection, units, attribution, stable IDs, and fallback rules.
+- Import a small downtown Cincinnati sample and compare navigation, footprints, building heights, and performance against the synthetic district.
+- Expand geographic coverage only after the prototype remains readable and responsive on target hardware.
+
+## Feature workflow
+
+Work serially when features share the simulation model, bridge, or main HUD. Start each feature branch from the latest dev, test its owning layer, integrate it, then begin dependent work. Keep real-world map imports reproducible and offline.
