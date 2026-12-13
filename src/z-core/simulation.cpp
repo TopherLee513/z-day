@@ -980,7 +980,7 @@ void Simulation::settlement() {
         auto &g = s.groups[i];
         int alive = 0;
         int wounded = 0;
-        for (const auto &u : s.units) if (u.hp && u.group == i) {
+        for (auto &u : s.units) if (u.hp && u.group == i) {
             ++alive;
             if (u.hp < 85) ++wounded;
             const int block = u.tile.y / market.height * City::columns + u.tile.x / market.width;

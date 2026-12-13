@@ -8,7 +8,7 @@ See the [Barcelona-inspired district notes](docs/barcelona-eixample.md), the [lo
 
 Lead six named survivors through 25 connected fictional blocks. Fifty-four survivors and 100 infected start in small groups across 175 buildings and surrounding streets. Clear every infected and pending infection to win. Losing the entire controlled crew ends the run. There is no deadline.
 
-Four rival factions begin with five people each. They scavenge, claim neighboring blocks when supplied, and recruit unaligned residents from territory they control.
+Four rival factions begin with five people each. They scavenge supplies across territory they control, recruit when their food and health can support it, retreat hurt members, use medicine, slowly reinforce outposts, and avoid expanding into blocks with nearby infected.
 
 ![A large connected world](docs/district.png)
 
@@ -54,7 +54,7 @@ Each of 175 buildings holds three individually depleted containers. A question m
 
 ### Neighboring communities
 
-Four groups occupy the city corners. They search the same rooms as the player, carry resources back, and build up to level three. Stacked crates indicate construction levels. Higher levels improve local defense. Orange crews are hostile, purple crews neutral and cyan crews allied. Tap **Neighbors** to check their population and supplies. A two-meal gift moves relations one step toward alliance. Living allies with surplus food send a meal at dinner.
+Four groups occupy the city corners. They search controlled buildings for needed food, wood, and medicine, carry resources back, recruit when their supplies and health allow, reinforce outposts, and avoid expanding into nearby infected. Hurt or exhausted members retreat to their home block. Stacked crates indicate faction construction levels; walls and outposts show block fortification. Higher levels improve local defense. Orange crews are hostile, purple crews neutral and cyan crews allied. Tap **Neighbors** to check their population and supplies. A two-meal gift moves relations one step toward alliance. Living allies with surplus food send a meal at dinner.
 
 [View the neighbors panel](docs/neighbors.png)
 

@@ -95,7 +95,7 @@ For Web, validate whether the pinned extension and template work together in the
 - [ ] Test launch, touch hit areas, audio, focus changes and a full patrol on a physical Android device.
 - [ ] Validate the shared district format against the synthetic fixture before importing Cincinnati.
 - [ ] Verify tower combat, salvage, progression, and faction expansion in deterministic scenarios and on Android.
-- [ ] Implement faction territory contest, ownership transfer, alliance merges, and visible faction intent.
+- [ ] Implement faction territory contest, ownership transfer, alliance merges, and visible faction intent. Factions now scale recruitment/expansion to health and supplies, retreat weak members, use medicine, avoid infected frontiers, and fortify controlled blocks.
 
 - [ ] Implement fixed ticks, seeded RNG, commands and event output, stable entity IDs, tile occupancy and navigation, and a headless scenario runner.
 - [ ] Model survivors, settlement stockpiles, build slots, district boundaries, and objectives. Add food and materials, job assignment, supply collection, barricade construction, combat, and basic zombie behavior.
