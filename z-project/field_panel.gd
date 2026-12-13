@@ -72,11 +72,11 @@ func refresh(s: Dictionary) -> void:
 		detail.text = "A gift improves relations by one step. Allies share surplus food at dinner.\nHostile crews defend their own block."
 		for i in 4:
 			var g: Dictionary = s.groups[i]
-			factions[i].text = "%s%d    /    %s    /    %s    /    Level %d\n%d people     •     %d meals     •     %d wood" % [
-				char(65 + g.block % 5), 1 + int(g.block / 5), GROUPS[i], TERMS[g.relation + 1], g.level, g.count, g.food, g.wood]
+			factions[i].text = "%s%d    /    %s    /    %s    /    Base %d\n%d people • %d blocks • avg survivor Lv %d\n%d meals • %d wood" % [
+				char(65 + g.block % 5), 1 + int(g.block / 5), GROUPS[i], TERMS[g.relation + 1], g.level, g.count, g.territory, g.survivor_level, g.food, g.wood]
 			offers[i].disabled = s.food < 2 or g.relation == 1 or not g.count
 			offers[i].text = "Disbanded" if not g.count else ("Allied" if g.relation == 1 else "Send 2 meals")
-		info.text = "Each faction starts with five survivors, scavenges its territory, recruits unaligned residents, and expands when it has 10 food and 10 wood."
+		info.text = "Rivals recruit, scavenge, fortify, and expand. Groups at war raid and capture rival blocks after defenders fall; dense infected areas are avoided until safe to approach."
 		return
 	var u: Dictionary = s.units[hud.highlighted[0]]
 	var role: String = "Road Crew" if u.road else ("Free time" if u.leisure else "Home")

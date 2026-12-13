@@ -44,6 +44,11 @@ template<class T> bool read(const std::vector<std::uint8_t> &in, std::size_t &of
 int distance(Tile a, Tile b) {
     return std::abs(a.x - b.x) + std::abs(a.y - b.y);
 }
+bool factions_at_war(const Snapshot &state, int first, int second) {
+    if (first < 0 || second < 0 || first >= int(state.groups.size()) ||
+        second >= int(state.groups.size()) || first == second) return false;
+    return state.groups[first].relation < 0 || state.groups[second].relation < 0;
+}
 }
 
 std::vector<std::uint8_t> Simulation::save_bytes() const {
@@ -508,8 +513,7 @@ void Simulation::encounter(int id) {
             if (b.active() && a.group >= 0)
                 hostile = hostile || state_.groups[a.group].relation < 0;
             if (a.group >= 0 && b.group >= 0 && a.group != b.group)
-                hostile = hostile || (state_.groups[a.group].relation < 0 &&
-                                      state_.groups[b.group].relation < 0);
+                hostile = hostile || factions_at_war(state_, a.group, b.group);
             if (!hostile) continue;
         }
         if (!visible(a.tile, b.tile)) continue;
@@ -527,7 +531,7 @@ void Simulation::encounter(int id) {
         ((a.active() && b.group >= 0 && state_.groups[b.group].relation < 0) ||
          (b.active() && a.group >= 0 && state_.groups[a.group].relation < 0) ||
          (a.group >= 0 && b.group >= 0 && a.group != b.group &&
-          state_.groups[a.group].relation < 0 && state_.groups[b.group].relation < 0));
+          factions_at_war(state_, a.group, b.group)));
     if (hostile_survivor) {
         const int separation = distance(a.tile, b.tile);
         const int fire_range = std::min(12, 4 + a.weapon * 2 + a.skills.shooting / 2);
@@ -1194,7 +1198,10 @@ void Simulation::settlement() {
         }
         if (alive >= 5 && wounded < 2 && g.food >= 10 && g.wood >= 10) {
             for (int b = 0; b < City::blocks; ++b) {
-                if (s.block_owner[b] >= 0) continue;
+                const int owner = s.block_owner[b];
+                const bool rival_block = owner > 0 && owner != i + 1 &&
+                    factions_at_war(s, i, owner - 1);
+                if (owner >= 0 && !rival_block) continue;
                 bool frontier = false;
                 for (int neighbor = 0; neighbor < City::blocks; ++neighbor)
                     if (s.block_owner[neighbor] == i + 1 &&
@@ -1207,6 +1214,24 @@ void Simulation::settlement() {
                 for (const auto &u : s.units)
                     if (u.hp && u.infected && distance(center, u.tile) <= 5) unsafe = true;
                 if (unsafe) continue;
+                bool defenders_remain = false;
+                if (rival_block) {
+                    for (const auto &u : s.units) {
+                        if (!u.hp || u.infected || u.group != owner - 1 || !city.contains(u.tile)) continue;
+                        if (u.tile.y / market.height * City::columns + u.tile.x / market.width == b)
+                            defenders_remain = true;
+                    }
+                }
+                if (defenders_remain) {
+                    for (int id = 0; id < Snapshot::humans; ++id) {
+                        auto &raider = s.units[id];
+                        if (!raider.hp || raider.group != i || raider.steps) continue;
+                        raider.target_slot = -1;
+                        raider.search = 0;
+                        route(id, center);
+                    }
+                    break;
+                }
                 g.food -= 10; g.wood -= 10;
                 s.block_owner[b] = static_cast<std::int8_t>(i + 1);
                 s.block_fortification[b] = 1;
@@ -1295,6 +1320,17 @@ void Simulation::neighbors(int id) {
     }
     if (u.group < 0 || u.search || (state_.tick + id * 7) % 40) return;
     auto &g = state_.groups[u.group];
+    const int current_block = u.tile.y / market.height * City::columns + u.tile.x / market.width;
+    const int owner = state_.block_owner[current_block];
+    if (owner > 0 && owner != u.group + 1 && factions_at_war(state_, u.group, owner - 1)) {
+        const Tile rally = City::local(current_block, market.shelter);
+        if (!(u.tile == rally)) {
+            u.target_slot = -1;
+            u.search = 0;
+            route(id, rally);
+        }
+        return;
+    }
     const Tile hub = City::local(g.block, market.shelter);
     const auto medicine = std::find(u.pack.begin(), u.pack.end(), Item::medicine);
     if (medicine != u.pack.end() && u.hp <= 75) {

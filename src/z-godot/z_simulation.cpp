@@ -98,8 +98,16 @@ godot::Dictionary ZSimulation::status() const {
         group["block"] = g.block;
         group["relation"] = g.relation;
         int count = 0;
+        int territory = 0;
+        int total_level = 0;
         for (const auto &u : s.units) if (u.hp && u.group == i) ++count;
+        for (int block = 0; block < City::blocks; ++block)
+            if (s.block_owner[block] == i + 1) ++territory;
+        for (const auto &u : s.units)
+            if (u.hp && u.group == i) total_level += u.level;
         group["count"] = count;
+        group["territory"] = territory;
+        group["survivor_level"] = count ? total_level / count : 0;
         groups.push_back(group);
     }
     result["groups"] = groups;
