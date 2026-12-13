@@ -6,6 +6,7 @@ const Figure = preload("res://figure.gd")
 const AudioManager = preload("res://audio_manager.gd")
 const CombatFX = preload("res://combat_fx.gd")
 const LocationCity = preload("res://location_city.gd")
+const SaveSlots = preload("res://save_slots.gd")
 const GROUND := Plane(Vector3.UP, 0.0)
 
 var simulation := ZSimulation.new()
@@ -22,6 +23,10 @@ var moved := false
 var audio := AudioManager.new()
 var combat_fx := CombatFX.new()
 var location_city := LocationCity.new()
+var save_slots := SaveSlots.new()
+var controller_cursor := Vector2(480, 300)
+var pending_delete_slot := -1
+var delete_confirmation := ConfirmationDialog.new()
 
 @onready var camera: Camera3D = $Camera3D
 @onready var board: Block = $Board
@@ -49,10 +54,17 @@ func _ready() -> void:
 	hud.toggle_music.connect(_toggle_music)
 	hud.toggle_effects.connect(_toggle_effects)
 	hud.build_city_from_location.connect(location_city.request_city)
+	hud.save_slot_action.connect(_save_slot_action)
+	delete_confirmation.title = "Delete saved world?"
+	delete_confirmation.dialog_text = "This removes the selected slot and its recovery copy."
+	delete_confirmation.confirmed.connect(_confirm_delete_slot)
+	add_child(delete_confirmation)
 	location_city.status_changed.connect(hud.set_city_status)
 	hud.sound_effect.connect(audio.play_effect)
 	hud.set_audio_settings(audio.music_enabled, audio.effects_enabled)
 	_restart()
+	if OS.has_feature("mobile"):
+		hud.menu_option.text = "Touch controls"
 
 
 func _field_action(kind: String, index: int) -> void:
@@ -101,6 +113,42 @@ func _restart() -> void:
 	_focus(Vector2i(2, 2))
 
 
+func _save_slot_action(slot: int, action: String) -> void:
+	if action == "delete":
+		pending_delete_slot = slot
+		delete_confirmation.popup_centered()
+		return
+	if action == "save":
+		if save_slots.write_slot(slot, simulation):
+			hud.close_save_menu()
+			hud.set_city_status("Saved to slot %d." % (slot + 1), true)
+		else:
+			hud.close_save_menu()
+			hud.set_city_status("Could not write save slot %d." % (slot + 1))
+		return
+	var saved: Dictionary = save_slots.read_slot(slot)
+	if saved.is_empty() or not simulation.load_data(saved.bytes):
+		hud.close_save_menu()
+		hud.set_city_status("Slot %d is empty or failed validation." % (slot + 1))
+		return
+	selected.clear()
+	previous.clear()
+	hud.inspected = -1
+	hud.close_save_menu()
+	hud.resume_loaded_game()
+	_focus(Vector2i(2, 2))
+
+
+func _confirm_delete_slot() -> void:
+	if save_slots.delete_slot(pending_delete_slot):
+		hud._refresh_save_menu()
+		hud.set_city_status("Deleted slot %d." % (pending_delete_slot + 1), true)
+	else:
+		hud.close_save_menu()
+		hud.set_city_status("Could not delete that slot.")
+	pending_delete_slot = -1
+
+
 func _jump(block: Vector2i) -> void:
 	camera.size = 15
 	_focus(block)
@@ -141,8 +189,19 @@ func _process(delta: float) -> void:
 	if hud.stopped or dragging:
 		return
 	var motion := Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
+	motion += Vector2((1.0 if Input.is_key_pressed(KEY_D) else 0.0) - (1.0 if Input.is_key_pressed(KEY_A) else 0.0),
+		(1.0 if Input.is_key_pressed(KEY_S) else 0.0) - (1.0 if Input.is_key_pressed(KEY_W) else 0.0))
+	if Input.get_connected_joypads().size() > 0:
+		var joy := Input.get_connected_joypads()[0]
+		var pan := Vector2(Input.get_joy_axis(joy, JOY_AXIS_LEFT_X), Input.get_joy_axis(joy, JOY_AXIS_LEFT_Y))
+		if pan.length() > 0.18:
+			motion += pan
+		var pointer := Vector2(Input.get_joy_axis(joy, JOY_AXIS_RIGHT_X), Input.get_joy_axis(joy, JOY_AXIS_RIGHT_Y))
+		if pointer.length() > 0.2:
+			controller_cursor = (controller_cursor + pointer * delta * 900.0).clamp(Vector2(160, 60), Vector2(800, 540))
+			hud.show_controller_cursor(controller_cursor)
 	if motion.length_squared() > 0:
-		_set_center(center + motion * delta * camera.size)
+		_set_center(center + motion.normalized() * delta * camera.size)
 		_present(previous)
 
 
@@ -264,18 +323,57 @@ func _travel(tile: Vector2i) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if hud.stopped or not event is InputEventMouseButton or not event.pressed:
+	if hud.stopped:
+		return
+	if event is InputEventJoypadButton and event.pressed:
+		match event.button_index:
+			JOY_BUTTON_A: _tap(controller_cursor)
+			JOY_BUTTON_B:
+				selected.clear()
+				hud.inspected = -1
+				_refresh()
+			JOY_BUTTON_X:
+				hud.multi.button_pressed = not hud.multi.button_pressed
+				hud._toggle_multi()
+			JOY_BUTTON_LEFT_SHOULDER: _zoom(1.2)
+			JOY_BUTTON_RIGHT_SHOULDER: _zoom(0.8)
+		return
+	if not event is InputEventMouseButton or not event.pressed:
 		return
 	if event.button_index == MOUSE_BUTTON_WHEEL_UP:
 		_zoom(0.8)
 	elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 		_zoom(1.25)
+	elif event.button_index == MOUSE_BUTTON_RIGHT:
+		_order_at(event.position)
 	elif event.button_index == MOUSE_BUTTON_LEFT:
 		drag_start = event.position
 		drag_center = center
 		box_mode = hud.box_button.button_pressed or event.shift_pressed
 		dragging = true
 		moved = false
+
+
+func _order_at(point: Vector2) -> void:
+	var origin := camera.project_ray_origin(point)
+	var direction := camera.project_ray_normal(point)
+	for id in models.size():
+		if models[id].visible and previous.units[id].infected and point.distance_to(camera.unproject_position(models[id].position)) < clampf(285.0 / camera.size, 8, 22):
+			for member in selected:
+				simulation.shoot(member, id)
+			_refresh()
+			return
+	var room := board.roof_at(origin, direction)
+	var tile := Vector2i.ZERO
+	if room >= 0:
+		var base: Vector3 = board.volumes[room].position
+		tile = Vector2i(int(base.x), int(base.z))
+	else:
+		var hit: Variant = GROUND.intersects_ray(origin, direction)
+		if hit == null:
+			return
+		tile = Vector2i(floori(hit.x), floori(hit.z))
+	_travel(tile)
 
 
 func _input(event: InputEvent) -> void:

@@ -98,8 +98,8 @@ For Web, validate whether the pinned extension and template work together in the
 - [ ] Implement fixed ticks, seeded RNG, commands and event output, stable entity IDs, tile occupancy and navigation, and a headless scenario runner.
 - [ ] Model survivors, settlement stockpiles, build slots, district boundaries, and objectives. Add food and materials, job assignment, supply collection, barricade construction, combat, and basic zombie behavior.
 - [ ] Complete a loop in which the player scouts, recruits, scavenges, builds, survives an encounter, and reclaims one block. Handle unreachable targets, blocked construction, deaths, depleted resources, and failed objectives.
-- [ ] Implement Godot mouse/keyboard controls and the baseline gamepad and touch command schemes. Verify a Proteus client can drive the same command loop using a pad or supported pointer.
-- [ ] Add exactly three versioned local save slots, slot metadata, integrity checks, a previous valid save, storage error handling, and reproducible command logs. Save scenario/seed/world state and a hash reference to separately cached map chunks; test interrupted writes and recovery through each host's storage adapter.
+- [x] Add distinct Godot touch, PC mouse/keyboard, and gamepad control schemes with separate icon-led help pages. Proteus input integration and device verification remain separate work.
+- [x] Add three local save slots with metadata, integrity checks, a previous valid copy, and a reference to separately cached map chunks. The initial binary schema requires a compatible game build; migrations, command logs, interrupted-write verification, and device lifecycle checks remain open.
 - [ ] **Exit.** Play from a fresh start to victory and defeat in Godot. Replay fixture commands in headless native and WASM builds plus the initial Proteus target and compare canonical state hashes.
 
 ## 2. Vertical slice
@@ -143,7 +143,7 @@ For Web, validate whether the pinned extension and template work together in the
 ## 6. Local city generation and cached worlds
 
 - [ ] Keep Barcelona / Ash Market as the default bundled map and first save-slot scenario. Build local maps only when a player explicitly starts a new local-city world.
-- [ ] Turn the current OSM fetch/cache prototype into a versioned normalized map chunk. Derive roads, intersections, blocks, building footprints, entrances, and navigation from the same geometry used by rendering and simulation.
+- [x] Convert the current bounded OSM extract into a content-addressed local-metric chunk with road paths, building footprints, projection, bounds, and attribution. Road intersections, blocks, entrances, rendering, and navigation still need to share this geometry before local cities become playable.
 - [ ] Tie exactly three save slots to stable map-chunk hashes. Keep chunks in a separate app-private cache, support offline reload, report missing chunks, and provide safe save migration and recovery.
 - [ ] After the playable local-city loop works in one bounded area, prototype larger cities such as Cincinnati, London, and New York from versioned extracts. Split them into streamable chunks and preserve source revision, converter version, attribution, and license metadata.
 - [ ] Verify data provenance, attribution, and distribution obligations for the chosen sources before public builds. Test source gaps, disconnected roads, dense downtown tiles, and reproducible regeneration. Let players select a city manually and seed a starting survivor group for that scenario. [OpenStreetMap licensing and attribution](https://www.openstreetmap.org/copyright)

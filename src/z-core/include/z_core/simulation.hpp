@@ -1,4 +1,5 @@
 #pragma once
+#include <cstdint>
 #include <vector>
 
 #include "city.hpp"
@@ -105,6 +106,8 @@ public:
     static bool visible(Tile a, Tile b);
     void step();
     const Snapshot &snapshot() const { return state_; }
+    [[nodiscard]] std::vector<std::uint8_t> save_bytes() const;
+    [[nodiscard]] bool load_bytes(const std::vector<std::uint8_t> &bytes);
 
 private:
     using Path = std::array<std::uint16_t, City::cells>;

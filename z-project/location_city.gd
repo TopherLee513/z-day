@@ -6,6 +6,7 @@ const COARSE_PERMISSION := "android.permission.ACCESS_COARSE_LOCATION"
 const OVERPASS := "https://overpass-api.de/api/interpreter"
 const MAX_RESPONSE_BYTES := 4 * 1024 * 1024
 const MAX_FEATURES := 3000
+const MAX_VERTICES := 120000
 
 var http := HTTPRequest.new()
 var awaiting_permission := false
@@ -87,7 +88,7 @@ func _request_map(latitude: float, longitude: float, accuracy: float) -> void:
 	fetching = true
 	status_changed.emit("Finding nearby OpenStreetMap buildings and streets…", false)
 	var headers := PackedStringArray([
-		"User-Agent: ZDayFrontier/0.7.4 (Android city map prototype)",
+		"User-Agent: ZDayFrontier/0.7.5 (Android city map prototype)",
 		"Content-Type: application/x-www-form-urlencoded",
 		"Accept: application/json"])
 	var error := http.request(OVERPASS, headers, HTTPClient.METHOD_POST, "data=" + query.uri_encode())
@@ -112,9 +113,12 @@ func _on_map_response(result: int, response_code: int, _headers: PackedStringArr
 	if elements.size() > MAX_FEATURES:
 		status_changed.emit("That area is too dense for this prototype. Choose a smaller nearby area.", false)
 		return
-	var buildings := 0
-	var roads := 0
-	var valid_elements: Array = []
+	var buildings: Array[Dictionary] = []
+	var roads: Array[Dictionary] = []
+	var vertex_count := 0
+	var origin_lat := (current_bounds[0] + current_bounds[2]) * 0.5
+	var origin_lon := (current_bounds[1] + current_bounds[3]) * 0.5
+	var lon_scale := 111320.0 * cos(deg_to_rad(origin_lat))
 	for element in elements:
 		if not element is Dictionary:
 			continue
@@ -145,27 +149,66 @@ func _on_map_response(result: int, response_code: int, _headers: PackedStringArr
 				break
 		if not valid_geometry:
 			continue
-		if tags.has("building"):
-			buildings += 1
-		if tags.has("highway"):
-			roads += 1
-		valid_elements.append(element)
-	if buildings < 3 or roads < 2:
+		var feature_id := "%s/%s" % [str(element.get("type", "way")), str(element.get("id", "unknown"))]
+		for geometry: Array in geometry_parts:
+			var points: Array[Vector2] = []
+			for point in geometry:
+				points.append(Vector2((float(point.lon) - origin_lon) * lon_scale,
+					(origin_lat - float(point.lat)) * 110540.0))
+			vertex_count += points.size()
+			if vertex_count > MAX_VERTICES:
+				status_changed.emit("That map has too many shape points for this device. Try a smaller area.", false)
+				return
+			if tags.has("building") and points.size() >= 3:
+				buildings.append({"id": feature_id, "tags": tags.duplicate(), "footprint": _pairs(points)})
+			if tags.has("highway") and points.size() >= 2:
+				roads.append({"id": feature_id, "tags": tags.duplicate(), "path": _pairs(points)})
+	if buildings.size() < 3 or roads.size() < 2:
 		status_changed.emit("Not enough mapped streets and buildings nearby. Ash Market is ready instead.", false)
 		return
-	var cache := {
-		"schema": 1,
+	var chunk := {
+		"schema": 2,
+		"generator_version": 1,
 		"source": "OpenStreetMap",
-		"retrieved_unix": int(Time.get_unix_time_from_system()),
+		"projection": "local_equirectangular_meters",
+		"origin_latitude": origin_lat,
+		"origin_longitude": origin_lon,
+		"units": "meters",
 		"bounds_south_west_north_east": current_bounds,
 		"attribution": "© OpenStreetMap contributors",
-		"elements": valid_elements
+		"buildings": buildings,
+		"roads": roads
 	}
-	var directory_error := DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("user://maps"))
-	var file := FileAccess.open("user://maps/current-city-v1.json", FileAccess.WRITE) if directory_error == OK else null
-	if file == null:
-		status_changed.emit("Map data loaded, but local caching failed. Start patrol still uses Ash Market.", false)
+	var canonical := JSON.stringify(chunk)
+	var hash := HashingContext.new()
+	hash.start(HashingContext.HASH_SHA256)
+	hash.update(canonical.to_utf8_buffer())
+	var chunk_id := hash.finish().hex_encode()
+	chunk["content_hash"] = chunk_id
+	chunk["retrieved_unix"] = int(Time.get_unix_time_from_system())
+	var cache := {"content_hash": chunk_id, "schema": 1, "source": "OpenStreetMap"}
+	var cache_root := "user://maps/chunks"
+	var directory_error := DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(cache_root))
+	var chunk_path := "%s/%s.json" % [cache_root, chunk_id]
+	if not FileAccess.file_exists(chunk_path):
+		var chunk_file := FileAccess.open(chunk_path, FileAccess.WRITE) if directory_error == OK else null
+		if chunk_file == null:
+			status_changed.emit("Map conversion succeeded, but local caching failed. Ash Market is still available.", false)
+			return
+		chunk_file.store_string(JSON.stringify(chunk))
+		chunk_file.flush()
+		chunk_file = null
+	var pointer := FileAccess.open("user://maps/current-city-v1.json", FileAccess.WRITE)
+	if pointer == null:
+		status_changed.emit("City chunk cached, but could not set the active map reference.", false)
 		return
-	file.store_string(JSON.stringify(cache))
-	file.close()
-	status_changed.emit("Saved %d buildings and %d road features. This build still plays Ash Market. © OpenStreetMap contributors." % [buildings, roads], true)
+	pointer.store_string(JSON.stringify(cache))
+	pointer.flush()
+	status_changed.emit("Generated and cached %d buildings and %d roads. Ash Market remains the playable scenario until local navigation is connected. © OpenStreetMap contributors." % [buildings.size(), roads.size()], true)
+
+
+func _pairs(points: Array[Vector2]) -> Array:
+	var result: Array = []
+	for point in points:
+		result.append([point.x, point.y])
+	return result

@@ -1,12 +1,12 @@
 # Roadmap
 
-Z-Day is a playable 25-block survival strategy prototype. Barcelona-inspired Ash Market is the default scenario; location-generated cities are optional. The immediate goal is a coherent offline settlement loop, three reliable local save slots, and reproducible city chunks. Keep the portable C++ simulation authoritative, seeded, and covered by headless tests.
+Z-Day is a playable 25-block survival strategy prototype. Barcelona-inspired Ash Market is the default scenario; location-generated cities are optional. The current build adds three local save slots, device-specific touch/PC/controller input, and content-addressed map chunks. Keep the portable C++ simulation authoritative and seeded.
 
 ## Current build
 
 The game has 25 connected blocks, seven buildings per block, a six-person starting crew, 100 infected, individual inventory and equipment, survivor jobs and experience, Road Crew scavenging, tower firing, corpse salvage, four neighboring groups, and a minimap-based settlement action. Settling a block costs ten food and ten wood and requires five survivors. Food, lumber, and defense specialties reward different blocks. The default Barcelona-inspired Ash Market is offline; the mobile location option currently fetches and caches map geometry but does not yet use it as the playable simulation grid.
 
-The Android ARM64 debug package is built through scripts/build-godot-exports.sh. Web staging requires an installed Emscripten SDK. Physical Android gameplay and the expanded building presentation still need device verification.
+The Android ARM64 debug package is built through scripts/build-godot-exports.sh. Save schema migration and generated-map navigation are still future work. Web staging requires an installed Emscripten SDK. Physical Android gameplay and the expanded building presentation still need device verification.
 
 ## Next releases
 
@@ -47,7 +47,7 @@ The Android ARM64 debug package is built through scripts/build-godot-exports.sh.
 
 ### 5. Saves, performance, and release quality
 
-- Add exactly three visible local save slots with versioned deterministic world state, slot metadata, checksums, atomic writes, recovery copies, and save migrations. Store each map chunk once by content hash and reference it from slots so multiple worlds can reuse cached data.
+- Extend the three-slot save prototype with explicit migrations, device lifecycle recovery, and map-chunk existence checks. The current build stores checksummed state and a recovery copy and references map chunks by content hash; its binary layout is only loadable by compatible game builds.
 - Preserve Barcelona / Ash Market as the first/default slot scenario and keep it playable without location permission or network access. Local map worlds are optional and remain usable offline after cache.
 - Profile the 175-building district and larger populations. Add spatial queries and lower-cost distant simulation where measurements show a need.
 - Verify touch targets, lifecycle pause/resume, audio, frame pacing, memory, install, and a complete run on a physical Android device.

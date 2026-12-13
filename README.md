@@ -18,11 +18,12 @@ Four rival factions begin with five people each. They scavenge, claim neighborin
 
 The startup menu uses original Ash Market key art, with quick controls help and independent music and sound-effect toggles. A low ambient score and procedural interface, pickup, injury, recruitment, and outcome cues play during a run.
 
-On Android, **Build current city** requests approximate location only after the player taps it, then fetches and caches a bounded OpenStreetMap roads/buildings extract with attribution. This is an early map-data prototype: patrol gameplay still uses Ash Market until imported geometry is connected to the simulation grid. Location is not tracked in the background.
+On Android, **Build current city** requests approximate location only after the player taps it, then converts a bounded OpenStreetMap roads/buildings extract into local metric coordinates and caches a content-addressed map chunk with attribution and provenance. Location is not tracked in the background. Ash Market remains the active playable simulation until generated geometry is connected to simulation navigation.
 
 ### Explore and command
 
 - Drag the street view to pan. Zoom with + and − or the mouse wheel. Arrow keys pan on desktop. Tap the minimap to jump to a block. The white rectangle shows the current view. All 25 blocks simulate continuously.
+- Touch uses tap select/order and drag pan. PC uses left click to select, right click to move, Shift to add to selection, drag to pan, wheel to zoom, and WASD or arrows to pan. Controller uses the left stick to pan, right stick to move the pointer, A to select/order, B to clear selection, X to toggle group select, and LB/RB to zoom.
 - Tap a survivor or name to select them. Toggle **Box** for drag selection. **Multi** and Shift toggle individual membership. **Find unit** centers on the inspected person's block.
 - Tap a street or roof to move the selection. A building has one shared interior behind its south door. Figures on roofs represent occupants. Tap open ground to leave.
 - Approach unattached blue survivors within two cells and clear sight to recruit them. Select a different destination to redirect a group while traveling.
@@ -82,7 +83,9 @@ Survivors start at 100 HP. Moving and fighting raise fatigue. At 75% they move a
 
 Each damaging infected hit has a 3% chance to start a 15-second conversion. The unit turns gold and shows a countdown. If still alive at expiry, they switch sides where they stand and lose skills, orders and cargo. Separate them from the group before they turn.
 
-On Android use the ARM64 debug APK in landscape. To play from source, stage the project below and run it in Godot 4.5. The prototype has no persistent save.
+Open **Save slots** from the menu for three offline slots with save, resume, and confirmed delete actions. Saves include simulation state, random state, and current routes; checksums reject damaged files and a previous valid copy is retained. The initial save format is versioned and tied to the matching game build; cross-version migration is not implemented yet. Generated city chunks are cached separately by content hash, but cannot be loaded as playable worlds in this build.
+
+On Android use the ARM64 debug APK in landscape. To play from source, stage the project below and run it in Godot 4.5.
 
 ## Build the core
 

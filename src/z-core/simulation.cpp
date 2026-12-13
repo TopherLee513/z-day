@@ -3,13 +3,94 @@
 #include <algorithm>
 #include <cstdlib>
 #include <iterator>
+#include <cstring>
+#include <limits>
 
 namespace zday {
 
 namespace {
+constexpr std::uint32_t save_magic = 0x5A445331; // ZDS1
+constexpr std::uint32_t save_version = 1;
+std::uint64_t checksum(const std::uint8_t *data, std::size_t size) {
+    std::uint64_t value = 1469598103934665603ULL;
+    for (std::size_t i = 0; i < size; ++i) value = (value ^ data[i]) * 1099511628211ULL;
+    return value;
+}
+template<class T> void append(std::vector<std::uint8_t> &out, const T &value) {
+    const auto *p = reinterpret_cast<const std::uint8_t *>(&value);
+    out.insert(out.end(), p, p + sizeof(T));
+}
+template<class T> bool read(const std::vector<std::uint8_t> &in, std::size_t &offset, T &value) {
+    if (offset + sizeof(T) > in.size()) return false;
+    std::memcpy(&value, in.data() + offset, sizeof(T));
+    offset += sizeof(T);
+    return true;
+}
 int distance(Tile a, Tile b) {
     return std::abs(a.x - b.x) + std::abs(a.y - b.y);
 }
+}
+
+std::vector<std::uint8_t> Simulation::save_bytes() const {
+    std::vector<std::uint8_t> bytes;
+    bytes.reserve(32 + sizeof(Snapshot) + paths_.size() * sizeof(Path));
+    append(bytes, save_magic);
+    append(bytes, save_version);
+    const auto snapshot_size = static_cast<std::uint32_t>(sizeof(Snapshot));
+    const auto path_count = static_cast<std::uint32_t>(paths_.size());
+    append(bytes, snapshot_size);
+    append(bytes, path_count);
+    append(bytes, random_);
+    append(bytes, roam_);
+    const auto *state = reinterpret_cast<const std::uint8_t *>(&state_);
+    bytes.insert(bytes.end(), state, state + sizeof(Snapshot));
+    for (const auto &path : paths_) {
+        const auto *p = reinterpret_cast<const std::uint8_t *>(path.data());
+        bytes.insert(bytes.end(), p, p + sizeof(Path));
+    }
+    append(bytes, checksum(bytes.data(), bytes.size()));
+    return bytes;
+}
+
+bool Simulation::load_bytes(const std::vector<std::uint8_t> &bytes) {
+    constexpr std::size_t header = sizeof(std::uint32_t) * 4 + sizeof(std::uint32_t) * 2;
+    constexpr std::size_t trailer = sizeof(std::uint64_t);
+    if (bytes.size() < header + sizeof(Snapshot) + trailer) return false;
+    std::size_t offset = 0;
+    std::uint32_t magic = 0, version = 0, snapshot_size = 0, path_count = 0;
+    std::uint32_t random = 0, roam = 0;
+    if (!read(bytes, offset, magic) || !read(bytes, offset, version) ||
+        !read(bytes, offset, snapshot_size) || !read(bytes, offset, path_count) ||
+        !read(bytes, offset, random) || !read(bytes, offset, roam)) return false;
+    const std::size_t expected = header + sizeof(Snapshot) + paths_.size() * sizeof(Path) + trailer;
+    if (magic != save_magic || version != save_version || snapshot_size != sizeof(Snapshot) ||
+        path_count != paths_.size() || bytes.size() != expected) return false;
+    std::uint64_t stored = 0;
+    std::memcpy(&stored, bytes.data() + bytes.size() - trailer, trailer);
+    if (stored != checksum(bytes.data(), bytes.size() - trailer)) return false;
+    Snapshot next{};
+    std::memcpy(&next, bytes.data() + offset, sizeof(Snapshot));
+    offset += sizeof(Snapshot);
+    if (static_cast<unsigned>(next.outcome) > static_cast<unsigned>(Outcome::lost)) return false;
+    for (const auto &u : next.units) {
+        if (u.hp < 0 || u.hp > 100 || u.fatigue < 0 || u.fatigue > 100 ||
+            u.tile.x < 0 || u.tile.x >= City::width || u.tile.y < 0 || u.tile.y >= City::height ||
+            u.steps < 0 || u.steps > City::cells) return false;
+    }
+    std::vector<Path> next_paths(paths_.size());
+    for (auto &path : next_paths) {
+        std::memcpy(path.data(), bytes.data() + offset, sizeof(Path));
+        offset += sizeof(Path);
+        for (auto cell : path) if (cell >= City::cells) return false;
+    }
+    state_ = next;
+    paths_ = std::move(next_paths);
+    random_ = random;
+    roam_ = roam;
+    return true;
+}
+
+namespace {
 void earn(Unit &u, int &skill, int points) {
     u.experience += points;
     while (u.level < 10 && u.experience >= u.level * 100) {

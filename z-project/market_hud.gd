@@ -15,6 +15,7 @@ signal toggle_music
 signal toggle_effects
 signal sound_effect(kind: String)
 signal build_city_from_location
+signal save_slot_action(slot: int, action: String)
 
 const INK := Color("#101e24")
 const PAPER := Color("#f5f0de")
@@ -23,8 +24,9 @@ const RED := Color("#ff796b")
 const MINT := Color("#7fe4bc")
 const BLUE := Color("#85caff")
 const LOADS := ["Empty", "Food", "Wood"]
-const GUIDE := "Select a survivor, then tap a street or roof.\nEquip a firearm and tap a visible infected to shoot.\nSearch Pack & jobs. Drag to pan • + / − zoom • Box to select."
 const PAGE_SIZE := 6
+const SaveSlotsScript = preload("res://save_slots.gd")
+var save_slots := SaveSlotsScript.new()
 var symbols := preload("res://symbols.gd").new()
 var health: Array[ColorRect] = []
 var amounts: Array[Label] = []
@@ -62,6 +64,9 @@ var music_button: Button
 var effects_button: Button
 var city_button: Button
 var city_status: Label
+var save_menu: Panel
+var save_menu_labels: Array[Label] = []
+var controller_cursor := ColorRect.new()
 var markers := {}
 var stopped := true
 var ended := false
@@ -194,7 +199,7 @@ func _button(parent: Node, rect: Rect2, caption: String, color: Color, callback:
 	button.text = caption
 	button.position = rect.position
 	button.size = rect.size
-	button.focus_mode = Control.FOCUS_NONE
+	button.focus_mode = Control.FOCUS_ALL
 	if symbols.PATHS.has(caption):
 		button.icon = symbols.get_icon(caption)
 	button.add_theme_font_size_override("font_size", 15)
@@ -330,16 +335,75 @@ func build(state: Dictionary, buildings: Array) -> void:
 	edition.text = "BARCELONA    /    ASH MARKET    /    DEFAULT SCENARIO"
 	note = _label(overlay, Rect2(65, 354, 490, 90), 19, PAPER)
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	note.text = "Build a refuge. Bring people home.\nEvery street is already occupied."
 	action = _button(overlay, Rect2(660, 105, 230, 54), "Start patrol", MINT, resume_game)
 	city_button = _button(overlay, Rect2(660, 169, 230, 52), "Build current city", GOLD, func(): build_city_from_location.emit())
-	menu_option = _button(overlay, Rect2(660, 231, 230, 48), "How to play", PAPER, _menu_option_pressed)
-	music_button = _button(overlay, Rect2(660, 292, 230, 44), "Music: On", PAPER, func(): toggle_music.emit())
-	effects_button = _button(overlay, Rect2(660, 346, 230, 44), "Sound FX: On", PAPER, func(): toggle_effects.emit())
-	city_status = _label(overlay, Rect2(652, 393, 246, 78), 13, MINT)
+	_button(overlay, Rect2(660, 224, 230, 46), "Save slots", GOLD, open_save_menu)
+	menu_option = _button(overlay, Rect2(660, 278, 230, 42), "Touch controls", PAPER, _menu_option_pressed)
+	music_button = _button(overlay, Rect2(660, 326, 230, 40), "Music: On", PAPER, func(): toggle_music.emit())
+	effects_button = _button(overlay, Rect2(660, 372, 230, 40), "Sound FX: On", PAPER, func(): toggle_effects.emit())
+	city_status = _label(overlay, Rect2(652, 418, 246, 62), 12, MINT)
 	city_status.text = "Sends one bounded approximate-area query to OpenStreetMap. No background tracking. Ash Market stays playable if you skip or decline."
 	city_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	exit_button = _button(overlay, Rect2(660, 480, 230, 46), "Exit game", GOLD, func(): get_tree().quit())
+	exit_button = _button(overlay, Rect2(660, 490, 230, 42), "Exit game", GOLD, func(): get_tree().quit())
+	_build_save_menu()
+	controller_cursor.color = GOLD
+	controller_cursor.size = Vector2(22, 22)
+	controller_cursor.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	controller_cursor.visible = false
+	add_child(controller_cursor)
+
+
+func show_controller_cursor(point: Vector2) -> void:
+	controller_cursor.position = point - controller_cursor.size * 0.5
+	controller_cursor.visible = true
+
+
+func _build_save_menu() -> void:
+	save_menu = Panel.new()
+	save_menu.position = Vector2(230, 76)
+	save_menu.size = Vector2(500, 448)
+	save_menu.add_theme_stylebox_override("panel", _style(Color("#102129")))
+	overlay.add_child(save_menu)
+	save_menu.hide()
+	_label(save_menu, Rect2(22, 12, 456, 42), 24, GOLD).text = "LOCAL WORLDS    /    THREE SLOTS"
+	_label(save_menu, Rect2(22, 54, 456, 35), 14, PAPER).text = "Save or resume an offline city. Barcelona stays available."
+	for slot in 3:
+		var y := 92 + slot * 92
+		var label := _label(save_menu, Rect2(18, y, 462, 28), 14, MINT)
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		label.text = "SLOT %d  /  EMPTY" % (slot + 1)
+		save_menu_labels.append(label)
+		_button(save_menu, Rect2(18, y + 31, 145, 48), "Save", GOLD, func(): save_slot_action.emit(slot, "save"))
+		_button(save_menu, Rect2(169, y + 31, 145, 48), "Load", MINT, func(): save_slot_action.emit(slot, "load"))
+		_button(save_menu, Rect2(320, y + 31, 160, 48), "Delete", RED, func(): save_slot_action.emit(slot, "delete"))
+	_button(save_menu, Rect2(164, 396, 172, 42), "Back", PAPER, close_save_menu)
+
+
+func open_save_menu() -> void:
+	_refresh_save_menu()
+	save_menu.show()
+	for control in overlay.get_children():
+		if control != save_menu:
+			control.hide()
+
+
+func close_save_menu() -> void:
+	save_menu.hide()
+	for control in overlay.get_children():
+		control.show()
+
+
+func _refresh_save_menu() -> void:
+	for i in save_menu_labels.size():
+		var entry: Dictionary = save_slots.slots()[i]
+		var meta: Dictionary = entry.metadata
+		if entry.occupied:
+			var date := Time.get_datetime_string_from_unix_time(int(meta.get("saved_unix", 0)), true)
+			save_menu_labels[i].text = "SLOT %d  /  %s\n%s  •  DAY %d" % [i + 1, str(meta.get("world", "Saved world")).to_upper(), date, int(meta.get("tick", 0)) / (90 * 20) + 1]
+		else:
+			save_menu_labels[i].text = "SLOT %d  /  EMPTY\nReady for a new world" % (i + 1)
 
 
 func _next() -> void:
@@ -383,12 +447,20 @@ func resume_game() -> void:
 	overlay.hide()
 
 
+func resume_loaded_game() -> void:
+	ended = false
+	started = true
+	in_main_menu = false
+	stopped = false
+	overlay.hide()
+
+
 func pause_game() -> void:
 	if stopped:
 		return
 	stopped = true
 	title.text = "Patrol paused"
-	note.text = GUIDE
+	note.text = "Game paused. Open Controls for the input layout on your device, or Save slots to preserve this run."
 	action.text = "Resume patrol"
 	menu_option.text = "Main menu"
 	exit_button.text = "Exit game"
@@ -403,14 +475,24 @@ func set_audio_settings(music: bool, effects: bool) -> void:
 
 
 func _menu_option_pressed() -> void:
-	if menu_option.text == "How to play":
-		note.text = GUIDE
-		menu_option.text = "Back"
+	if menu_option.text == "Touch controls":
+		note.text = "TOUCH\nTap a survivor to select. Tap a street or roof to move. Use Multi or Box for group commands. Drag to pan; + and − zoom."
+		menu_option.text = "PC controls"
+		menu_option.icon = symbols.get_icon("PC controls")
+	elif menu_option.text == "PC controls":
+		note.text = "PC  /  MOUSE + KEYBOARD\nLeft click selects. Right click moves. Hold Shift to add units. Drag to pan; mouse wheel zooms. WASD or arrow keys pan the camera."
+		menu_option.text = "Controller controls"
+		menu_option.icon = symbols.get_icon("Controller")
+	elif menu_option.text == "Controller controls":
+		note.text = "CONTROLLER\nLeft stick pans; right stick moves the pointer. A selects or orders, B clears selection, X toggles group selection, and LB/RB zoom."
+		menu_option.text = "Touch controls"
+		menu_option.icon = symbols.get_icon("Touch controls")
 	elif menu_option.text == "Main menu":
 		title.text = "Z–DAY\nFRONTIER"
 		note.text = "Build a refuge. Bring people home.\nEvery street is already occupied."
 		action.text = "Resume patrol" if started else "Start patrol"
-		menu_option.text = "How to play"
+		menu_option.text = "Touch controls"
+		menu_option.icon = symbols.get_icon("Touch controls")
 		exit_button.text = "Exit game"
 		in_main_menu = true
 		city_button.show()
@@ -418,7 +500,8 @@ func _menu_option_pressed() -> void:
 		title.text = "Z–DAY\nFRONTIER"
 		note.text = "Build a refuge. Bring people home.\nEvery street is already occupied."
 		action.text = "Resume patrol" if started else "Start patrol"
-		menu_option.text = "How to play"
+		menu_option.text = "Touch controls"
+		menu_option.icon = symbols.get_icon("Touch controls")
 		in_main_menu = true
 		city_button.show()
 

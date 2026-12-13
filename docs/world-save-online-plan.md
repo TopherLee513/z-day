@@ -1,5 +1,13 @@
 # World generation, saves, and shared-city online plan
 
+## Prototype status
+
+- Barcelona / Ash Market remains the only playable map and works offline.
+- The Android opt-in map path now converts bounded OSM roads and building footprints into local metric coordinates and caches each normalized chunk by SHA-256 content hash with source attribution and projection metadata. The current-city pointer stores the hash, and save slots reference it. Imported chunks are not yet connected to simulation navigation.
+- Three local slots currently save the deterministic simulation snapshot, RNG state, and route arrays, with a checksum and prior-file recovery copy. The first binary schema only loads on compatible builds; migrations and device lifecycle recovery remain planned.
+- Touch, PC mouse/keyboard, and gamepad schemes have separate controls help and input behavior. Platform verification remains outstanding.
+- Online remains a design plan. No account service, authoritative game server, or shared world has been deployed.
+
 ## Scenario choice
 
 - Keep **Barcelona / Ash Market** as the default, authored, offline scenario. It should launch without location permission or a network connection and remain a reliable fallback.

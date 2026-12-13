@@ -45,6 +45,7 @@ godot::Dictionary ZSimulation::status() const {
     result["cost"] = s.upgrade_cost();
     result["growth"] = s.growth * 100 / grow_ticks;
     result["day"] = int(s.tick / day_ticks + 1);
+    result["tick"] = static_cast<int64_t>(s.tick);
     result["time"] = int((day_ticks - s.tick % day_ticks + 19) / 20);
     result["missed"] = s.missed;
     result["first_room"] = first_home_room;
@@ -154,6 +155,8 @@ godot::Dictionary ZSimulation::status() const {
 }
 
 void ZSimulation::_bind_methods() {
+    godot::ClassDB::bind_method(godot::D_METHOD("save_data"), &ZSimulation::save_data);
+    godot::ClassDB::bind_method(godot::D_METHOD("load_data", "bytes"), &ZSimulation::load_data);
     godot::ClassDB::bind_method(godot::D_METHOD("road_crew", "id", "on"), &ZSimulation::road_crew);
     godot::ClassDB::bind_method(godot::D_METHOD("offer", "group"), &ZSimulation::offer);
     godot::ClassDB::bind_method(godot::D_METHOD("use_item", "id", "slot"), &ZSimulation::use_item);
@@ -172,6 +175,20 @@ void ZSimulation::_bind_methods() {
                                &ZSimulation::get_survivor_tile);
     godot::ClassDB::bind_method(godot::D_METHOD("get_grid_size"),
                                &ZSimulation::get_grid_size);
+}
+
+godot::PackedByteArray ZSimulation::save_data() const {
+    const auto data = simulation_.save_bytes();
+    godot::PackedByteArray result;
+    result.resize(static_cast<int64_t>(data.size()));
+    for (int64_t i = 0; i < static_cast<int64_t>(data.size()); ++i) result.set(i, data[static_cast<std::size_t>(i)]);
+    return result;
+}
+
+bool ZSimulation::load_data(godot::PackedByteArray bytes) {
+    std::vector<std::uint8_t> data(static_cast<std::size_t>(bytes.size()));
+    for (int64_t i = 0; i < bytes.size(); ++i) data[static_cast<std::size_t>(i)] = bytes[i];
+    return simulation_.load_bytes(data);
 }
 
 godot::Array ZSimulation::get_buildings() const {

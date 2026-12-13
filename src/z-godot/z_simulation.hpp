@@ -4,6 +4,7 @@
 #include <godot_cpp/variant/vector2i.hpp>
 #include <godot_cpp/variant/array.hpp>
 #include <godot_cpp/variant/dictionary.hpp>
+#include <godot_cpp/variant/packed_byte_array.hpp>
 
 #include "z_core/simulation.hpp"
 
@@ -29,6 +30,8 @@ public:
     godot::Vector2i get_grid_size() const;
     godot::Array get_buildings() const;
     godot::Dictionary status() const;
+    godot::PackedByteArray save_data() const;
+    bool load_data(godot::PackedByteArray bytes);
 
 protected:
     static void _bind_methods();
