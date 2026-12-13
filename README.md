@@ -12,6 +12,8 @@ Four rival factions begin with five people each. They scavenge, claim neighborin
 
 ![A large connected world](docs/district.png)
 
+**Default scenario:** Barcelona-inspired Ash Market. It stays bundled and playable offline. The optional local-city flow uses selected nearby map data; the current prototype downloads and caches that data, while connecting imported streets and buildings to playable navigation remains in progress.
+
 **First run** — Select Mara and tap the workshop roof in C3. Once she arrives, open **Pack & jobs** and search the wardrobe. While she scavenges, Eli can tend the rooftop garden. Send Mara home to deliver the materials she collects and resume automatic work.
 
 The startup menu uses original Ash Market key art, with quick controls help and independent music and sound-effect toggles. A low ambient score and procedural interface, pickup, injury, recruitment, and outcome cues play during a run.

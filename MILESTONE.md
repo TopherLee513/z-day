@@ -4,17 +4,17 @@
 
 ## Product and release scope
 
-Z-Day is a single-player zombie survival strategy game. Start with a small, seeded group of survivors, establish a settlement, rescue and recruit people, and reclaim districts from growing zombie pressure. Assigning survivors to defense leaves fewer people available for construction, scavenging, and recovery. Reclaiming territory opens new resources and increases the perimeter to defend.
+Z-Day starts as an offline zombie survival strategy game. Barcelona-inspired Ash Market is the default, bundled scenario; players can optionally generate and cache a local city. Start with a small, seeded group of survivors, establish a settlement, rescue and recruit people, and reclaim districts from growing zombie pressure. Assigning survivors to defense leaves fewer people available for construction, scavenging, and recovery. Reclaiming territory opens new resources and increases the perimeter to defend.
 
 The player commands individuals and groups from a 3D overhead view. Seeded zombie hordes and survivor groups begin in different territories and fight for control of connected districts. A run begins with an exposed settlement, builds through scavenging and encounters triggered by sight, and ends in district reclamation or settlement collapse. Use original artwork, interface, maps, rules, and fiction.
 
 | Release | Proposed scope | Completion |
 | --- | --- | --- |
-| Vertical slice | One 3D district built at runtime from a bundled open-data extract, with an authored settlement, recruitment encounter, and attack and counterattack | Finish a 15–25 minute scenario with a win, a loss, and a save/resume point |
-| Godot 1.0 | Offline campaign with a tutorial and three districts generated from bundled map data, seeded territory and starting groups, adjustable difficulty, local saves | Stable PC, Android, and browser packages on the declared support matrix |
+| Vertical slice | Barcelona-inspired default district built from a bundled map chunk, with authored settlement, recruitment, attack/counterattack, and three local save slots | Finish a 15–25 minute scenario with a win, a loss, and reliable save/resume |
+| Godot 1.0 | Offline campaign with a tutorial and three bundled districts, seeded territory and groups, adjustable difficulty, exactly three local save slots, optional generated/cached city maps | Stable PC, Android, and browser packages on the declared support matrix |
 | Proteus stable ports | Same campaign objectives and simulation rules, with target-specific presentation and measured capacity limits | Independent stable package for each of Wii, Wii U, PS3, PS4, original Xbox, Xbox 360, and Xbox One |
-| Location-aware prototype | On Android, let the player request a one-time nearby map using foreground phone location; cache it and build a playable district. Manual location and synthetic-map fallbacks remain available | User-initiated permission, bounded area selection, OSM attribution, offline replay from cache, safe navigation, and device performance validated |
-| Post-1.0 | Import and cache larger real-world cities, then prototype online play leading toward a persistent MMORPG | Separate release plans and operating budgets after the feasibility gates below |
+| Location-aware prototype | On Android, let the player opt into one-time nearby map data and build a playable city chunk; keep Barcelona as the default and all generated chunks available offline after caching | User-initiated foreground permission, bounded area selection, OSM attribution, deterministic offline replay, safe navigation, and device performance validated |
+| Post-1.0 online prototype | Invite-only authoritative co-op in one city shard, then a small persistent shared-city pilot with global recovery events | Reconnect, recovery, moderation, licensing, privacy, and operating-cost gates passed before expanding shard count or player population |
 
 Campaign size, camera style, timing, release order, and performance goals are planning defaults. Confirm them during preproduction and revise them using playtests and hardware measurements. Ports start during foundation work and can release independently after passing their gates. Desktop starts with Windows x64 and Linux x64. Decide macOS support based on hardware access and packaging capacity before alpha.
 
@@ -35,6 +35,7 @@ Campaign size, camera style, timing, release order, and performance goals are pl
 - Specify deterministic rules for RNG, iteration order, pathfinding ties, and arithmetic. Use explicit-width integer or fixed-point quantities where arithmetic affects outcomes. Canonicalize byte order and schema versions for saves, scenario assets, and replay records. Compare state hashes across supported builds using the same content, simulation profile, seed, and commands.
 - Normalize open geodata offline to local metric coordinates and stable road, building, and block IDs. Package compact district chunks. At runtime, use shared C++ to generate district topology, footprints, seeded territory, and navigation from the chunks. Godot and Proteus build render geometry from those outputs. Bake reusable art and audio into target packs. Keep campaign data and rules shared. If a low-memory profile changes simulation-affecting limits, record its ID in saves and replays and verify every campaign objective under that profile.
 - For the Android location-aware prototype, isolate foreground location and network access in the Godot client. Convert a bounded, cached geodata extract into the same versioned local-metric chunk format used by bundled maps. The deterministic simulation receives the chunk and a seed, never raw GPS or network responses.
+- Keep scenario data separate from world-state saves. Three user-visible save slots reference content-addressed city chunks in a separate local cache. Missing or corrupt map data must be reported rather than silently substituting another city.
 - Keep the Godot and Proteus clients thin. Reuse Proteus engine facilities after inspecting the actual API and supported backends. Keep game-specific policies in Z-Day and general platform fixes in Proteus.
 
 ## Target matrix
@@ -98,7 +99,7 @@ For Web, validate whether the pinned extension and template work together in the
 - [ ] Model survivors, settlement stockpiles, build slots, district boundaries, and objectives. Add food and materials, job assignment, supply collection, barricade construction, combat, and basic zombie behavior.
 - [ ] Complete a loop in which the player scouts, recruits, scavenges, builds, survives an encounter, and reclaims one block. Handle unreachable targets, blocked construction, deaths, depleted resources, and failed objectives.
 - [ ] Implement Godot mouse/keyboard controls and the baseline gamepad and touch command schemes. Verify a Proteus client can drive the same command loop using a pad or supported pointer.
-- [ ] Add versioned local saves, slot metadata, integrity checks, a previous valid save, storage error handling, and reproducible command logs. Test interrupted saves through each host's storage adapter.
+- [ ] Add exactly three versioned local save slots, slot metadata, integrity checks, a previous valid save, storage error handling, and reproducible command logs. Save scenario/seed/world state and a hash reference to separately cached map chunks; test interrupted writes and recovery through each host's storage adapter.
 - [ ] **Exit.** Play from a fresh start to victory and defeat in Godot. Replay fixture commands in headless native and WASM builds plus the initial Proteus target and compare canonical state hashes.
 
 ## 2. Vertical slice
@@ -139,14 +140,23 @@ For Web, validate whether the pinned extension and template work together in the
 - [ ] Track incoming bugs using game version, platform, save, and replay. Keep a last-known-good package, smoke-test hotfixes across affected adapters, and keep supported saves readable across updates.
 - [ ] **Exit.** Godot 1.0 is public and verified on its supported targets. The console program is complete when all seven requested ports have passed their stable release gates and are available through their documented distribution paths.
 
-## 6. Larger real-world cities and persistent online play
+## 6. Local city generation and cached worlds
 
-- [ ] Prototype a city-scale import for London and New York using versioned open-data extracts. Split the city into streamable chunks, cache normalized data by source revision and converter version, and load neighboring districts within target memory limits. Preserve the same runtime geometry and territory pipeline as the bundled maps.
+- [ ] Keep Barcelona / Ash Market as the default bundled map and first save-slot scenario. Build local maps only when a player explicitly starts a new local-city world.
+- [ ] Turn the current OSM fetch/cache prototype into a versioned normalized map chunk. Derive roads, intersections, blocks, building footprints, entrances, and navigation from the same geometry used by rendering and simulation.
+- [ ] Tie exactly three save slots to stable map-chunk hashes. Keep chunks in a separate app-private cache, support offline reload, report missing chunks, and provide safe save migration and recovery.
+- [ ] After the playable local-city loop works in one bounded area, prototype larger cities such as Cincinnati, London, and New York from versioned extracts. Split them into streamable chunks and preserve source revision, converter version, attribution, and license metadata.
 - [ ] Verify data provenance, attribution, and distribution obligations for the chosen sources before public builds. Test source gaps, disconnected roads, dense downtown tiles, and reproducible regeneration. Let players select a city manually and seed a starting survivor group for that scenario. [OpenStreetMap licensing and attribution](https://www.openstreetmap.org/copyright)
 - [ ] Validate a city scenario from first rescue to reclamation. Expand to additional city shapes only once generation, memory, balance, and traversal checks pass.
+
+## 7. Shared online city campaigns
+
 - [ ] Run the portable C++ core as a headless authoritative server for a small private co-op district. Validate player commands server-side, send filtered snapshots and events, handle reconnects, and prove persistence through a restart.
 - [ ] Prototype one persistent shard with opt-in accounts, durable settlement and territory ownership, contention rules, backups and restore drills, abuse reporting, moderation, and load tests. Define costs and capacity goals before enlarging the playtest.
-- [ ] Gate MMORPG production on repeatable shard recovery, acceptable latency and operating cost, fair progression, moderation staffing, and a sustainable content plan. Decide online platform support using each client's networking, account, and deployment capabilities.
+- [ ] Link regional city shards with shared rescue events and recovery goals so players around the world can contribute without running one planet-sized real-time simulation.
+- [ ] Gate a persistent public-world/MMO scale on repeatable shard recovery, acceptable latency and operating cost, fair progression, moderation staffing, and a sustainable content plan. Decide online platform support using each client's networking, account, and deployment capabilities.
+
+For the default-versus-local world split, slot schema, chunk cache, and online shard phases, see [world, save, and online plan](docs/world-save-online-plan.md). Do not begin persistent public-server work before the offline save and deterministic map contracts are stable.
 
 ## Decisions that can block the schedule
 

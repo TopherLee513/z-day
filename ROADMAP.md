@@ -1,10 +1,10 @@
 # Roadmap
 
-Z-Day is a playable 25-block survival strategy prototype. The immediate goal is a coherent settlement loop where recruiting, scavenging, equipment, territory, and faction behavior reinforce one another. Keep the portable C++ simulation authoritative, seeded, and covered by headless tests.
+Z-Day is a playable 25-block survival strategy prototype. Barcelona-inspired Ash Market is the default scenario; location-generated cities are optional. The immediate goal is a coherent offline settlement loop, three reliable local save slots, and reproducible city chunks. Keep the portable C++ simulation authoritative, seeded, and covered by headless tests.
 
 ## Current build
 
-The game has 25 connected blocks, seven buildings per block, a six-person starting crew, 100 infected, individual inventory and equipment, survivor jobs and experience, Road Crew scavenging, tower firing, corpse salvage, four neighboring groups, and a minimap-based settlement action. Settling a block costs ten food and ten wood and requires five survivors. Food, lumber, and defense specialties reward different blocks.
+The game has 25 connected blocks, seven buildings per block, a six-person starting crew, 100 infected, individual inventory and equipment, survivor jobs and experience, Road Crew scavenging, tower firing, corpse salvage, four neighboring groups, and a minimap-based settlement action. Settling a block costs ten food and ten wood and requires five survivors. Food, lumber, and defense specialties reward different blocks. The default Barcelona-inspired Ash Market is offline; the mobile location option currently fetches and caches map geometry but does not yet use it as the playable simulation grid.
 
 The Android ARM64 debug package is built through scripts/build-godot-exports.sh. Web staging requires an installed Emscripten SDK. Physical Android gameplay and the expanded building presentation still need device verification.
 
@@ -47,13 +47,15 @@ The Android ARM64 debug package is built through scripts/build-godot-exports.sh.
 
 ### 5. Saves, performance, and release quality
 
-- Add versioned save and resume, including deterministic simulation state, faction ownership, inventories, and campaign objectives.
+- Add exactly three visible local save slots with versioned deterministic world state, slot metadata, checksums, atomic writes, recovery copies, and save migrations. Store each map chunk once by content hash and reference it from slots so multiple worlds can reuse cached data.
+- Preserve Barcelona / Ash Market as the first/default slot scenario and keep it playable without location permission or network access. Local map worlds are optional and remain usable offline after cache.
 - Profile the 175-building district and larger populations. Add spatial queries and lower-cost distant simulation where measurements show a need.
 - Verify touch targets, lifecycle pause/resume, audio, frame pacing, memory, install, and a complete run on a physical Android device.
 - Add hosted Web validation when the Emscripten and Godot Web export environments are available.
 
 ### 6. Location-aware real-world districts
 
+- Keep the bundled Barcelona-inspired scenario as the default. Treat current-city generation as an opt-in new-world flow, never a replacement for the default.
 - Add a clearly labeled **Use my area** action. Request foreground location only after the player taps it; do not track location in the background. Support manual city/coordinate entry and the synthetic city when location is unavailable or declined.
 - Fetch a bounded nearby extract of roads, building footprints, and selected land-use/amenity features. Show the selected area and data source before building the world. Cache the resulting map locally so play continues offline.
 - Convert geographic coordinates to a local metric frame, build connected walkable blocks and buildings, then adapt that geometry to the simulation's integer cells. Keep location and network code out of `z-core`.
@@ -61,7 +63,16 @@ The Android ARM64 debug package is built through scripts/build-godot-exports.sh.
 - Keep OpenStreetMap queries bounded and cached. Use a provider with an appropriate service commitment or a project-operated data service before broad release; public Overpass servers are shared infrastructure, not an unrestricted production backend.
 - Gate expansion on safe navigation, readable map scale, missing-data behavior, privacy review, and Android device performance.
 
+### 7. Shared online city campaigns
+
+- Start from the deterministic save/replay and map-chunk contracts. Run the portable core as an authoritative headless server; clients send validated commands and receive snapshots/events.
+- Prove invite-only co-op in one small city shard before introducing accounts or public matchmaking. Keep city-region shards separate and connect them with global recovery events instead of simulating the whole planet in one real-time instance.
+- Add opt-in identity, reconnect, moderation/reporting, abuse controls, durable checkpoints/event logs, backups, restore drills, and published capacity/hosting budgets before a persistent public city world.
+- Keep local Barcelona and cached map worlds playable offline. Share only a user-selected city/map chunk needed by the chosen online shard; never stream device location.
+- Review ODbL attribution and redistribution duties before sharing OSM-derived chunks between players or hosting them on game servers.
+
 See [location-aware world design](docs/location-aware-world.md) for the proposed phone-to-map flow and provider constraints.
+See [world, save, and online plan](docs/world-save-online-plan.md) for map schemas, three-slot behavior, and online service phases.
 
 ## Feature workflow
 

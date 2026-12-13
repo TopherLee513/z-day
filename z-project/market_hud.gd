@@ -327,7 +327,7 @@ func build(state: Dictionary, buildings: Array) -> void:
 	title.text = "Z–DAY\nFRONTIER"
 	var edition := _label(overlay, Rect2(65, 264, 490, 38), 18, MINT)
 	edition.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	edition.text = "ASH MARKET    /    A CITY ON THE EDGE"
+	edition.text = "BARCELONA    /    ASH MARKET    /    DEFAULT SCENARIO"
 	note = _label(overlay, Rect2(65, 354, 490, 90), 19, PAPER)
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	note.text = "Build a refuge. Bring people home.\nEvery street is already occupied."

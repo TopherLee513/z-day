@@ -2,11 +2,11 @@
 
 ## Player flow
 
-1. The player taps **Use my area**. Explain that the game will use a one-time foreground location to find nearby map features.
-2. Request Android location permission in context. Ask for coarse and fine together so Android can offer approximate or precise access. Do not request background location. A manual city/coordinate picker and the synthetic Ash Market remain available if permission is declined or location services fail.
+1. Barcelona / Ash Market remains the bundled default and works offline. The player chooses **Build current city** only when creating an optional local world; explain that the game will use a one-time foreground location to find nearby map features.
+2. Request approximate foreground location only after that action. Coarse location is sufficient for selecting a nearby map area; do not request fine or background location unless a later feature proves it necessary. A manual city/coordinate picker and the synthetic Ash Market remain available if permission is declined or location services fail.
 3. Show the estimated area and the map-data source before fetching. Fetch only a fixed, bounded neighborhood around the chosen center. Let the player recenter or choose a nearby/manual area before committing it to a campaign.
 4. Download roads, building footprints, and selected public land-use/amenity features, validate and convert them, then save a compact local map chunk. The simulation generates its seed-specific survivors, infected, loot, and factions from that chunk.
-5. Reuse the cached chunk offline. Never poll location during play, upload a location history, or put raw GPS coordinates into simulation saves or telemetry.
+5. Reuse the cached chunk offline. A save slot references the normalized chunk by stable ID and content hash; it does not duplicate the chunk. Never poll location during play, upload a location history, or put raw GPS coordinates into simulation saves or telemetry.
 
 Precise location makes a small neighborhood align better with the player's surroundings. Approximate access should still work by shifting/expanding the playable selection to fit its accuracy. Display the uncertainty and let the player adjust the area rather than pretending the device knows an exact point.
 
