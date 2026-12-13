@@ -24,23 +24,35 @@ The Android ARM64 debug package is built through scripts/build-godot-exports.sh.
 - Give experience for scavenging, fighting, healing, building, and successful expeditions. Tie skill gains to the action performed and show progress to the next level.
 - Extend Road Crew from single orders to block-by-block district sweeps. Loot buildings, roadside supplies, and infected remains; return to unload and recover when hurt, tired, or carrying a full pack.
 - Make equipment choices understandable. Report weapon and armor tiers, compare found gear, and let the player override automatic equipment.
+- Add distinct specialist backgrounds on top of trainable skills. Doctors improve treatment and surgery; nurses stabilize injured people and lower infection risk; mechanics restore vehicles, generators, and pumps; handymen repair defenses and facilities; cooks stretch meals and protect morale; scouts spot threats and worthwhile loot; gunsmiths maintain firearms and ammunition. Generalists can learn these jobs, but a specialist starts with a clear advantage.
+- Give specialists useful work that fits the existing two-person building limit. Pair doctors or nurses at a clinic, mechanics at a garage or generator, handymen at a workshop, and cooks at a kitchen. Keep field orders available so a player can pull a specialist into the Road Crew at a real opportunity cost.
 - Test progression caps, skill effects, combat retreat, and group orders under injury and infection risk.
 
-### 3. Settlement growth and block identity
+### 3. Scavenged supplies, tools, and knowledge
+
+- Separate supplies by use: food and clean water keep people alive; medicine treats wounds and infection; ammunition supports ranged defense; fuel powers future vehicles and generators; timber, scrap metal, parts, cloth, and chemicals feed repairs, construction, and crafting. Keep current wood and meal stockpiles as the early-game foundation.
+- Make containers tell a believable story. Refrigerators and pantries favor food, bathroom cabinets and clinics favor medicine, garages and workshops favor tools and parts, offices and schools favor manuals, and vehicles favor fuel, spare parts, and emergency supplies. Deplete each container once as today.
+- Add reusable tool equipment with clear jobs: a hand-tool set for repairs, a carpenter kit for construction, a mechanic kit for machinery, a medical bag for field treatment, and a gardening kit for plots. Tools improve action speed or yield; higher tiers last longer. Show condition and avoid breaking a tool in the middle of an action without warning.
+- Treat rare instruction manuals as shared settlement knowledge. Manuals unlock recipes, facilities, and safe procedures; survivors study them at home to gain a lasting, bounded bonus in the matching skill. Examples include field medicine, engine repair, carpentry, food preservation, gardening, and firearm maintenance. A manual should be a discovery, not a consumable buff.
+- Let expertise and equipment combine without multiplying into runaway output: skill sets the base result, a specialist adds a small role bonus, the right tool improves efficiency, and a manual unlocks an option or gives a modest capped bonus. Surface the source of each bonus in the job and inventory UI.
+- Add these as phased work: first model supplies and stockpile delivery; then tools and action feedback; then manual discovery, study, and recipes; finally specialists, facilities, and faction use of the same rules. Keep item IDs and effects deterministic in `z-core` and present names, condition, and hints in Godot.
+- Test scarce-resource choices, tool loss/repair, duplicate manuals, interrupted study, specialist reassignment, inventory capacity, and identical results across seeded runs.
+
+### 4. Settlement growth and block identity
 
 - Make each block's building mix, height, and resource specialty distinct. Keep entrances reachable and preserve clear touch selection.
 - Turn settled blocks into useful outposts with storage, guards, recovery, and local production. Make their perimeter a real defense commitment.
 - Expand infected encounters with sight, sound, density, and building access. Towers can protect an area while exposing their occupants to threats.
 - Make corpse salvage visible and searchable, with item quality based on infected type and location.
 
-### 4. Saves, performance, and release quality
+### 5. Saves, performance, and release quality
 
 - Add versioned save and resume, including deterministic simulation state, faction ownership, inventories, and campaign objectives.
 - Profile the 175-building district and larger populations. Add spatial queries and lower-cost distant simulation where measurements show a need.
 - Verify touch targets, lifecycle pause/resume, audio, frame pacing, memory, install, and a complete run on a physical Android device.
 - Add hosted Web validation when the Emscripten and Godot Web export environments are available.
 
-### 5. Location-aware real-world districts
+### 6. Location-aware real-world districts
 
 - Add a clearly labeled **Use my area** action. Request foreground location only after the player taps it; do not track location in the background. Support manual city/coordinate entry and the synthetic city when location is unavailable or declined.
 - Fetch a bounded nearby extract of roads, building footprints, and selected land-use/amenity features. Show the selected area and data source before building the world. Cache the resulting map locally so play continues offline.
