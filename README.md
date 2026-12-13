@@ -21,11 +21,15 @@ Lead six named survivors through 25 connected fictional blocks. Fifty-four survi
 
 [View the full district](docs/district.png)
 
+### Expand your territory
+
+Select an adjacent block on the minimap and choose **Claim block**. The claim requires at least six living survivors and two wood. Clear infected and friendly survivors from the block first. Each additional claim raises the survivor threshold by two and the wood cost by one. A secured block grants three meals, two wood, and two wall points. Green blocks are secured, gold blocks border your territory, and gray blocks are farther away.
+
 ### Road Crew and free time
 
 Direct movement orders away from home put the selected people on Road Crew duty. Use **Pack & jobs** to switch one person explicitly. **Road Crew** selects everyone deployed. They get a combat bonus and keep their orders until you send them home or assign them elsewhere. **Go home** returns the selection to C3, deposits food and timber, and releases them for automatic duties.
 
-After the opening ten seconds, available residents choose a safe vacancy according to their skills. Occupied jobs remain reserved during staggered breaks. Free time lets residents wander around B2 and restores morale. Taking damage and missing meals hurt morale. Below 30 morale, movement costs extra fatigue. A manual job assignment overrides the automatic choice.
+After the opening ten seconds, available residents choose a safe vacancy according to their skills. Occupied jobs remain reserved during staggered breaks. Free time lets residents wander around C3 and restores morale. Taking damage and missing meals hurt morale. Below 30 morale, movement costs extra fatigue. A manual job assignment overrides the automatic choice.
 
 ### Scavenging and personal equipment
 

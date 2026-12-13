@@ -433,6 +433,16 @@ func refresh(s: Dictionary, selected: Array[int], camera: Camera3D) -> void:
 				claim_button.disabled = false
 				break
 	claim_button.text = "Claim  %d wood" % s.claim_cost
+	if s.claimed[target]:
+		hint.text = "Your territory. Select a neighboring block to expand."
+	elif not claim_button.disabled:
+		hint.text = "Secure this cleared block. Adds 3 meals, 2 wood and 2 wall points."
+	elif s.crew_count < s.crew_required:
+		hint.text = "Need %d survivors to claim this block." % s.crew_required
+	elif s.wood < s.claim_cost:
+		hint.text = "Claiming needs %d wood. Send the Road Crew to scavenge." % s.claim_cost
+	elif target >= 0 and target < s.claimed.size():
+		hint.text = "Claims must connect to your territory and be cleared."
 	home_button.disabled = selected.is_empty()
 	pack.text = "Green • Crew\nBlue • Survivors\nRed • Infected\n\nTap the map\nto explore."
 	if inspected >= 0 and s.units[inspected].hp:

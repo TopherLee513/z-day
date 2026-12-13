@@ -18,7 +18,19 @@ func _draw() -> void:
 	for y in 5:
 		for x in 5:
 			var rect := Rect2(Vector2(x, y) * cell, cell).grow(-1)
-			draw_rect(rect, Color("#58a886") if not state.is_empty() and state.claimed[x + y * 5] else Color("#80592e") if x == 2 and y == 2 else Color("#31454b"))
+			var block := x + y * 5
+			var tint := Color("#31454b")
+			if not state.is_empty() and state.claimed[block]:
+				tint = Color("#28634f")
+			elif x == 2 and y == 2:
+				tint = Color("#80592e")
+			elif not state.is_empty():
+				for n in 25:
+					if state.claimed[n] and absi(n % 5 - x) + absi(int(n / 5) - y) == 1:
+						tint = Color("#65562e")
+						break
+			draw_rect(rect, tint)
+			draw_rect(rect.grow(-2), Color("#8fe7be" if not state.is_empty() and state.claimed[block] else "#d7ac56" if tint == Color("#65562e") else "#53646a"), false, 1)
 
 	if state.is_empty():
 		return
