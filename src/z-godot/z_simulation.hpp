@@ -31,6 +31,7 @@ public:
     godot::Vector2i get_survivor_tile() const;
     godot::Vector2i get_grid_size() const;
     godot::Array get_buildings() const;
+    godot::Array get_building_types() const;
     godot::Dictionary status() const;
     godot::PackedByteArray save_data() const;
     bool load_data(godot::PackedByteArray bytes);

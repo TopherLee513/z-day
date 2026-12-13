@@ -1,4 +1,4 @@
-#include "z_core/city.hpp"
+#include "z_core/simulation.hpp"
 #include <cstdlib>
 
 using namespace zday;
@@ -29,4 +29,23 @@ int main() {
     }
     for (auto site : city.supplies)
         if (!seen[City::index(site)] || city.lot(site) >= 0) return EXIT_FAILURE;
+    constexpr int grocery = 7 * 7;
+    constexpr int gas = 7 * 7 + 1;
+    constexpr int police = 11 * 7;
+    constexpr int hospital = 11 * 7 + 1;
+    constexpr int hardware = 12 * 7;
+    if (building_kind(-1) != BuildingKind::residence ||
+        building_kind(static_cast<int>(city.buildings.size())) != BuildingKind::residence ||
+        building_kind(grocery) != BuildingKind::grocery ||
+        building_kind(gas) != BuildingKind::gas_station ||
+        building_kind(police) != BuildingKind::police_station ||
+        building_kind(hospital) != BuildingKind::hospital ||
+        building_kind(hardware) != BuildingKind::hardware_store)
+        return EXIT_FAILURE;
+    if (container(grocery, 0).item != Item::meals ||
+        container(gas, 2).item != Item::ammo ||
+        container(police, 2).item != Item::armor ||
+        container(hospital, 0).item != Item::medicine ||
+        container(hardware, 1).item != Item::repair_manual)
+        return EXIT_FAILURE;
 }

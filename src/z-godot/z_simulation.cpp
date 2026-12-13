@@ -155,6 +155,7 @@ godot::Dictionary ZSimulation::status() const {
         godot::Array pack, fixtures, fits;
         for (auto item : u.pack) pack.push_back(int(item));
         const int room = city.lot(u.tile);
+        p["building_type"] = room >= 0 ? int(building_kind(room)) : -1;
         if (room >= 0)
             for (int slot = 0; slot < 3; ++slot) {
                 fixtures.push_back(int(container(room, slot).kind));
@@ -201,6 +202,7 @@ void ZSimulation::_bind_methods() {
     godot::ClassDB::bind_method(godot::D_METHOD("shoot", "id", "target"), &ZSimulation::shoot);
     godot::ClassDB::bind_method(godot::D_METHOD("status"), &ZSimulation::status);
     godot::ClassDB::bind_method(godot::D_METHOD("get_buildings"), &ZSimulation::get_buildings);
+    godot::ClassDB::bind_method(godot::D_METHOD("get_building_types"), &ZSimulation::get_building_types);
     godot::ClassDB::bind_method(godot::D_METHOD("move_to", "tile"),
                                &ZSimulation::move_to);
     godot::ClassDB::bind_method(godot::D_METHOD("step"), &ZSimulation::step);
@@ -228,6 +230,13 @@ godot::Array ZSimulation::get_buildings() const {
     godot::Array result;
     for (const auto &b : Simulation::buildings)
         result.push_back(godot::Rect2i(b.x, b.y, b.w, b.h));
+    return result;
+}
+
+godot::Array ZSimulation::get_building_types() const {
+    godot::Array result;
+    for (int room = 0; room < static_cast<int>(Simulation::buildings.size()); ++room)
+        result.push_back(int(building_kind(room)));
     return result;
 }
 

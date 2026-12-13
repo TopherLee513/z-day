@@ -5,6 +5,7 @@ const WALLS := ["#b66e48", "#5a827e", "#d9b687", "#a76551", "#75838b"]
 const HEIGHTS := [1.6, 2.3, 1.25, 1.95, 1.45, 1.9, 2.3]
 const ROOFS := ["#826d58", "#417078", "#e3dac4", "#995642", "#4b5c63"]
 var volumes: Array[AABB] = []
+var building_types: Array = []
 var tiles: Array[Transform3D] = []
 var colors: Array[Color] = []
 var beds := []
@@ -52,7 +53,8 @@ func _batch(geometry: BoxMesh = cube) -> MultiMeshInstance3D:
 	return batch
 
 
-func build(size: Vector2i, lots: Array, block: Vector2i) -> void:
+func build(size: Vector2i, lots: Array, block: Vector2i, types: Array) -> void:
+	building_types = types
 	var paint := StandardMaterial3D.new()
 	paint.vertex_color_use_as_albedo = true
 	paint.roughness = 0.91
@@ -362,6 +364,7 @@ func _outposts(state: Dictionary) -> void:
 
 func _building(lot: Rect2i, i: int) -> void:
 	var kind := i % 7
+	var building_type: int = building_types[i]
 	var h: float = HEIGHTS[kind]
 	var base := Vector3(lot.position.x, 0, lot.position.y)
 	var extent := Vector3(lot.size.x, h, lot.size.y)
@@ -382,6 +385,9 @@ func _building(lot: Rect2i, i: int) -> void:
 	_box(Vector3(mid.x, 0.8, front), Vector3(0.95, 0.08, 0.32), "#ffd174")
 	for x in lot.size.x:
 		_box(Vector3(base.x + x + 0.5, h - 0.23, front), Vector3(0.65, 0.24, 0.03), "#253942")
+	if building_type >= 3:
+		_special_building(roof, mid, extent, front, building_type)
+		return
 	if _landmark(roof, district, kind):
 		return
 	if kind == 2:
@@ -406,6 +412,39 @@ func _building(lot: Rect2i, i: int) -> void:
 		for step in 4:
 			_box(roof + Vector3(-1.2 + 0.7 * step, 0.09, 0.35), Vector3(0.6, 0.1, 0.75), "#415867")
 			_box(roof + Vector3(-1.2 + 0.7 * step, 0.16, 0.35), Vector3(0.54, 0.04, 0.035), "#92afbd")
+
+
+func _special_building(roof: Vector3, facade: Vector3, extent: Vector3, front: float, type: int) -> void:
+	var colors := [Color("#4e8a69"), Color("#c4583d"), Color("#547ca0"), Color("#e8e0ce"), Color("#d79b45")]
+	var accent: Color = colors[type - 3]
+	var sign_width: float = maxf(0.75, minf(extent.x - 0.3, 2.8))
+	_box(Vector3(facade.x, 0.96, front + 0.09), Vector3(sign_width, 0.36, 0.12), "#20343a")
+	_box(Vector3(facade.x, 0.99, front + 0.17), Vector3(sign_width - 0.08, 0.27, 0.05), accent.to_html(false))
+	_box(Vector3(facade.x, 1.18, front + 0.18), Vector3(sign_width, 0.055, 0.06), "#f1d7a0")
+	var roof_sign := roof + Vector3.UP * 0.16
+	_box(roof_sign, Vector3(minf(extent.x - 0.4, 2.1), 0.12, minf(extent.z - 0.4, 1.3)), accent.to_html(false))
+	match type:
+		3: # Grocery: stacked crates and produce bins.
+			for x in [-0.53, 0.0, 0.53]:
+				_box(roof_sign + Vector3(x, 0.13, 0), Vector3(0.38, 0.2, 0.55), "#ca9863")
+				_box(roof_sign + Vector3(x, 0.26, 0), Vector3(0.25, 0.12, 0.37), "#79a75f")
+		4: # Gas station: two pumps at the forecourt and a tall canopy marker.
+			_box(roof_sign + Vector3(0, 0.16, 0), Vector3(1.35, 0.12, 0.8), "#f0e1c1")
+			for x in [-0.48, 0.48]:
+				var pump := Vector3(facade.x + x, 0.34, front + 0.62)
+				_box(pump, Vector3(0.28, 0.64, 0.3), "#e9e1cc")
+				_box(pump + Vector3(0, 0.08, 0.16), Vector3(0.16, 0.15, 0.025), "#c74e3b")
+				_box(pump + Vector3(0.17, 0.2, 0.02), Vector3(0.025, 0.35, 0.025), "#27383c")
+		5: # Police: blue shield above the roof sign.
+			_box(roof_sign + Vector3(0, 0.25, 0), Vector3(0.6, 0.16, 0.6), "#d6bb72", PI * 0.25)
+			_box(roof_sign + Vector3(0, 0.36, 0), Vector3(0.19, 0.04, 0.19), "#f7f1dd")
+		6: # Hospital: rooftop helipad and medical cross.
+			_box(roof_sign + Vector3(0, 0.12, 0), Vector3(1.15, 0.04, 1.15), "#f1ebdc")
+			_box(roof_sign + Vector3(0, 0.16, 0), Vector3(0.7, 0.035, 0.17), "#c94d45")
+			_box(roof_sign + Vector3(0, 0.16, 0), Vector3(0.17, 0.035, 0.7), "#c94d45")
+		7: # Hardware: a hammer and crossed timber on the roof.
+			_box(roof_sign + Vector3(-0.1, 0.2, 0), Vector3(0.14, 0.45, 0.12), "#e4d6b1", 0.55)
+			_box(roof_sign + Vector3(0.05, 0.36, 0), Vector3(0.42, 0.13, 0.14), "#624a38", -0.25)
 
 
 func _vent(pos: Vector3) -> void:

@@ -8,8 +8,73 @@ namespace zday {
 
 enum class Item { empty, meals, timber, medicine, water, armor, weapon, ammo, medical_manual, repair_manual };
 enum class Fixture { fridge, pantry, cabinet, locker, toolbox, cooler, wardrobe, trunk };
+enum class BuildingKind : std::uint8_t {
+    residence, shop, warehouse, grocery, gas_station, police_station, hospital, hardware_store
+};
 struct Cache { Fixture kind; Item item; };
+
+// Stable points of interest use existing building slots. The mapping is a
+// property of the bundled district, so it is deterministic and save-neutral.
+constexpr BuildingKind building_kind(int room) {
+    if (room < 0 || room >= static_cast<int>(city.buildings.size()))
+        return BuildingKind::residence;
+    const int block = room / int(market.buildings.size());
+    const int building = room % int(market.buildings.size());
+    if (block == 7) {
+        if (building == 0) return BuildingKind::grocery;
+        if (building == 1) return BuildingKind::gas_station;
+    }
+    if (block == 11) {
+        if (building == 0) return BuildingKind::police_station;
+        if (building == 1) return BuildingKind::hospital;
+    }
+    if (block == 12) {
+        if (building == 0) return BuildingKind::hardware_store;
+        if (building == 1) return BuildingKind::grocery;
+    }
+    if (block == 13) {
+        if (building == 0) return BuildingKind::gas_station;
+        if (building == 1) return BuildingKind::hospital;
+    }
+    if (block == 17) {
+        if (building == 0) return BuildingKind::police_station;
+        if (building == 1) return BuildingKind::hardware_store;
+    }
+    if ((block == 0 || block == 4) && building == 0) return BuildingKind::hardware_store;
+    if (zone_for_block(block) == Zone::industrial) return BuildingKind::warehouse;
+    if (zone_for_block(block) == Zone::commercial) return BuildingKind::shop;
+    return BuildingKind::residence;
+}
+
 constexpr Cache container(int room, int slot) {
+    switch (building_kind(room)) {
+        case BuildingKind::grocery: {
+            constexpr Cache stock[] = {{Fixture::fridge, Item::meals},
+                {Fixture::pantry, Item::meals}, {Fixture::cooler, Item::water}};
+            return stock[slot];
+        }
+        case BuildingKind::gas_station: {
+            constexpr Cache stock[] = {{Fixture::trunk, Item::weapon},
+                {Fixture::cooler, Item::water}, {Fixture::locker, Item::ammo}};
+            return stock[slot];
+        }
+        case BuildingKind::police_station: {
+            constexpr Cache stock[] = {{Fixture::locker, Item::weapon},
+                {Fixture::locker, Item::ammo}, {Fixture::wardrobe, Item::armor}};
+            return stock[slot];
+        }
+        case BuildingKind::hospital: {
+            constexpr Cache stock[] = {{Fixture::cabinet, Item::medicine},
+                {Fixture::cabinet, Item::medical_manual}, {Fixture::cooler, Item::water}};
+            return stock[slot];
+        }
+        case BuildingKind::hardware_store: {
+            constexpr Cache stock[] = {{Fixture::toolbox, Item::timber},
+                {Fixture::toolbox, Item::repair_manual}, {Fixture::trunk, Item::timber}};
+            return stock[slot];
+        }
+        default: break;
+    }
     constexpr Cache layouts[][3] = {
         {{Fixture::toolbox, Item::timber}, {Fixture::fridge, Item::water}, {Fixture::pantry, Item::meals}},
         {{Fixture::locker, Item::weapon}, {Fixture::wardrobe, Item::armor}, {Fixture::locker, Item::ammo}},

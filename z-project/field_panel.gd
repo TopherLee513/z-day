@@ -6,6 +6,9 @@ const ITEMS := ["Empty", "Rations", "Timber", "Bandages", "Water", "Armor", "Wea
 const FIXTURES := ["Refrigerator", "Pantry", "Medicine cabinet", "Locker", "Toolbox", "Cooler", "Wardrobe", "Trunk"]
 const GROUPS := ["Canal Union", "The Foundry", "Hilltop", "South Yard"]
 const TERMS := ["Hostile", "Neutral", "Ally"]
+const BUILDINGS := ["Residence", "Shop", "Warehouse", "Grocery store", "Gas station", "Police station", "Hospital", "Hardware store"]
+const BUILDING_ICONS := ["Crew", "Grocery", "Wood", "Grocery", "Gas station", "Police station", "Hospital", "Hardware store"]
+const BUILDING_LOOT := ["Household supplies and food.", "Mixed commercial salvage.", "Timber and repair supplies.", "Food and clean water are common.", "Water and emergency supplies; ammo may remain.", "Weapons, ammunition, and protective gear.", "Medicine and water; medical manuals are rare.", "Timber, tools, and rare repair manuals."]
 var heading: Label
 var detail: Label
 var info: Label
@@ -18,13 +21,20 @@ var factions: Array[Label] = []
 var close_button: Button
 var diplomacy := false
 var hud: CanvasLayer
+var location_icon: TextureRect
 
 
 func build(owner_hud: CanvasLayer) -> void:
 	hud = owner_hud
 	size = Vector2(960, 600)
 	add_theme_stylebox_override("panel", hud._style(Color("#10222a")))
-	heading = hud._label(self, Rect2(15, 11, 930, 42), 24, hud.GOLD)
+	location_icon = TextureRect.new()
+	location_icon.position = Vector2(18, 17)
+	location_icon.size = Vector2(30, 30)
+	location_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	location_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(location_icon)
+	heading = hud._label(self, Rect2(56, 11, 888, 42), 24, hud.GOLD)
 	detail = hud._label(self, Rect2(10, 56, 940, 62), 17, hud.PAPER)
 	info = hud._label(self, Rect2(10, 445, 940, 58), 16, hud.MINT)
 	for i in 6:
@@ -70,6 +80,7 @@ func refresh(s: Dictionary) -> void:
 	for node in offers + factions:
 		node.visible = diplomacy
 	if diplomacy:
+		location_icon.texture = hud.symbols.get_icon("Neighbors")
 		heading.text = "NEIGHBORS    /    %d MEALS" % s.food
 		detail.text = "A gift improves relations by one step. Allies share surplus food at dinner.\nHostile crews defend their own block."
 		for i in 4:
@@ -84,7 +95,10 @@ func refresh(s: Dictionary) -> void:
 	var role: String = "Road Crew" if u.road else ("Free time" if u.leisure else "Home")
 	if u.job >= 0 and not u.leisure:
 		role = hud.WORK[u.job]
-	heading.text = "%s   /   %s   /   %s   /   %d HP   /   Morale %d" % [u.name, role, hud._specialist(u), u.hp, u.morale]
+	var building_type: int = u.building_type
+	var location := BUILDINGS[building_type] if building_type >= 0 else "Street"
+	heading.text = "%s   /   %s   /   %s   /   %d HP  •  %s" % [u.name, role, hud._specialist(u), u.hp, location]
+	location_icon.texture = hud.symbols.get_icon(BUILDING_ICONS[building_type]) if building_type >= 0 else hud.symbols.get_icon("Scout")
 	detail.text = "Level %d   •   %d XP   •   fatigue %d%%\nCooking %d    Carpentry %d    Shooting %d    Medicine %d    Foraging %d    Fighting %d    Perception %d\nWeapon   %s / %d rounds     •     Armor   %d/3     •     Pack   %d/6" % [
 		u.level, u.experience, u.fatigue, u.cooking, u.carpentry, u.shooting, u.medicine, u.foraging, u.fighting, u.perception,
 		hud.GEAR[u.weapon], u.ammo, u.armor, 6 - u.pack.count(0)]
@@ -114,5 +128,7 @@ func refresh(s: Dictionary) -> void:
 		info.text = "Road Crew cap: five. They scavenge together, auto-fight close threats, use field medicine, and retreat when injured or outnumbered."
 	var stockpile: PackedInt32Array = s.stockpile
 	info.text += "\nHome stores  /  Bandages %d  •  Water %d" % [stockpile[3], stockpile[4]]
+	if building_type >= 0:
+		info.text += "\n%s  /  %s" % [location.to_upper(), BUILDING_LOOT[building_type]]
 	if u.room < 0 or u.moving:
 		info.text += "\nEnter a building to search its containers."

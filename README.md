@@ -18,6 +18,8 @@ Unaffiliated survivors are active too: they search nearby buildings for supplies
 
 **First run** — Select Mara and tap the workshop roof in C3. Once she arrives, open **Pack & jobs** and search the wardrobe. While she scavenges, Eli can tend the rooftop garden. Send Mara home to deliver the materials she collects and resume automatic work.
 
+**Salvage hotspots** — Grocery stores hold meals and water; gas stations may still have water, ammunition, and emergency gear; police stations are the best place to search for weapons, ammo, and armor; hospitals hold medicine and rare medical manuals; hardware stores hold timber, tools, and rare repair manuals. Open **Pack & jobs** while a survivor is inside to see the location type, icon, and expected supplies before searching its containers.
+
 The startup menu uses original Ash Market key art, with quick controls help and independent music and sound-effect toggles. A low ambient score and procedural interface, pickup, injury, recruitment, and outcome cues play during a run.
 
 **Build current city** opens a location setup panel. On Android, device location is requested only after the player taps **Use device location**; on any platform, latitude and longitude can be entered directly. The game converts a bounded OpenStreetMap roads/buildings extract into local metric coordinates and caches a content-addressed map chunk with attribution and provenance. Location is not tracked in the background. The panel reports permission, GPS, network, and conversion errors. Ash Market remains the active playable simulation until generated geometry is connected to simulation navigation.

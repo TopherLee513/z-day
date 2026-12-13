@@ -36,7 +36,7 @@ var delete_confirmation := ConfirmationDialog.new()
 
 func _ready() -> void:
 	var state := simulation.status()
-	board.build(simulation.get_grid_size(), simulation.get_buildings(), state.block)
+	board.build(simulation.get_grid_size(), simulation.get_buildings(), state.block, simulation.get_building_types())
 	board.mark_home(state.home, state.first_room)
 	add_child(combat_fx)
 	add_child(audio)
