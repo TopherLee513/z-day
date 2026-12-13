@@ -32,7 +32,7 @@ The startup menu uses original Ash Market key art, with quick controls help and 
 
 ### Expand your territory
 
-Use the minimap to inspect control: green is yours, faction colors show rival territory, gold marks an available frontier, and gray is unclaimed. Select a neighboring block and use **Settle block** or **Take block**. Expansion needs five living survivors, ten food, and ten wood; each further claim raises the crew requirement. Clear infected and the occupying faction first. Settled blocks gain a visible outpost, perimeter fencing, and gates. Fortify an outpost up to level three to reduce damage to defenders. Link adjacent fortified blocks for five food and five wood; linked blocks form a larger base and each connected block contributes two units of its specialty each day.
+Use the minimap to inspect control: green is yours, faction colors show rival territory, gold marks an available frontier, and gray is unclaimed. Select a neighboring block and use **Settle block** or **Take block**. Expansion needs five living survivors, ten food, and ten wood; each further claim raises the crew requirement. Clear infected and the occupying faction first. Select an armed Road Crew member and tap a hostile faction survivor to fire; nearby crew engage together and retreat when outnumbered, hurt, or exhausted. Settled blocks gain a visible outpost, perimeter fencing, and gates. Fortify an outpost up to level three to reduce damage to defenders. Link adjacent fortified blocks for five food and five wood; linked blocks form a larger base and each connected block contributes two units of its specialty each day.
 
 ### Road Crew and free time
 

@@ -452,7 +452,7 @@ func _tap(point: Vector2) -> void:
 			closest = distance
 			target = id
 	if target >= 0:
-		if previous.units[target].infected:
+		if previous.units[target].infected or previous.units[target].group >= 0:
 			var ordered := false
 			for id in selected:
 				if simulation.shoot(id, target):

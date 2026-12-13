@@ -460,8 +460,9 @@ void Simulation::encounter(int id) {
         const int aimed_at = a.shoot_target;
         if (aimed_at >= Snapshot::humans && aimed_at < Snapshot::population) {
             auto &target = state_.units[aimed_at];
+            const bool hostile = target.group >= 0 && state_.groups[target.group].relation < 0;
             const int fire_range = std::min(12, 4 + a.weapon * 2 + a.skills.shooting / 2);
-            if (target.hp && target.infected && a.weapon && a.ammo &&
+            if (target.hp && (target.infected || hostile) && a.weapon && a.ammo &&
                 distance(a.tile, target.tile) <= fire_range && visible(a.tile, target.tile)) {
                 if (!a.fire_cooldown) {
                     const int damage = 5 + a.weapon * 5 + a.skills.shooting * 2;
@@ -501,6 +502,9 @@ void Simulation::encounter(int id) {
                 hostile = state_.groups[b.group].relation < 0;
             if (b.active() && a.group >= 0)
                 hostile = hostile || state_.groups[a.group].relation < 0;
+            if (a.group >= 0 && b.group >= 0 && a.group != b.group)
+                hostile = hostile || (state_.groups[a.group].relation < 0 &&
+                                      state_.groups[b.group].relation < 0);
             if (!hostile) continue;
         }
         if (!visible(a.tile, b.tile)) continue;
@@ -510,6 +514,48 @@ void Simulation::encounter(int id) {
     a.danger = target;
     if (target < 0) return; // Finish pursuit to the last seen tile only.
     auto &b = state_.units[target];
+    const bool hostile_survivor = !a.infected && !b.infected &&
+        ((a.active() && b.group >= 0 && state_.groups[b.group].relation < 0) ||
+         (b.active() && a.group >= 0 && state_.groups[a.group].relation < 0) ||
+         (a.group >= 0 && b.group >= 0 && a.group != b.group &&
+          state_.groups[a.group].relation < 0 && state_.groups[b.group].relation < 0));
+    if (hostile_survivor) {
+        const int separation = distance(a.tile, b.tile);
+        const int fire_range = std::min(12, 4 + a.weapon * 2 + a.skills.shooting / 2);
+        if (a.weapon && a.ammo && separation <= fire_range && visible(a.tile, b.tile)) {
+            if (!a.fire_cooldown) {
+                b.hp = std::max(0, b.hp - 5 - a.weapon * 5 - a.skills.shooting * 2);
+                --a.ammo;
+                ++a.shots;
+                a.last_shot_target = target;
+                a.fire_cooldown = std::max(5, 14 - a.skills.shooting);
+                a.fatigue = std::min(100, a.fatigue + 2);
+                earn(a, a.skills.shooting, 8);
+                if (!b.hp) b.steps = b.incubation = 0;
+            }
+            return;
+        }
+        if (separation <= 1 && !a.recovery) {
+            strike(a, b);
+            return;
+        }
+        int nearby = 0;
+        if (a.group >= 0) {
+            for (const auto &member : state_.units)
+                if (member.hp && member.group == a.group && distance(member.tile, b.tile) <= 3) ++nearby;
+        } else {
+            for (int i = 0; i < Snapshot::humans; ++i) {
+                const auto &member = state_.units[i];
+                if (member.active() && member.road && distance(member.tile, b.tile) <= 3) ++nearby;
+            }
+        }
+        if (nearby >= 2 && a.hp > 55 && a.fatigue < 80) {
+            if (!a.cooldown) route(id, b.tile);
+        } else {
+            retreat(id);
+        }
+        return;
+    }
     if (a.active() && b.infected) {
         const int separation = distance(a.tile, b.tile);
         const int fire_range = std::min(12, 4 + a.weapon * 2 + a.skills.shooting / 2);
@@ -815,8 +861,9 @@ bool Simulation::shoot(int id, int target) {
     auto &shooter = state_.units[id];
     const auto &victim = state_.units[target];
     const int range = std::min(12, 4 + shooter.weapon * 2 + shooter.skills.shooting / 2);
+    const bool hostile = victim.group >= 0 && state_.groups[victim.group].relation < 0;
     if (!shooter.active() || (!shooter.road && road_crew_count() >= road_crew_limit) ||
-        !shooter.weapon || !shooter.ammo || !victim.hp || !victim.infected ||
+        !shooter.weapon || !shooter.ammo || !victim.hp || (!victim.infected && !hostile) ||
         distance(shooter.tile, victim.tile) > range || !visible(shooter.tile, victim.tile)) return false;
     shooter.job = -1;
     shooter.leisure = false;
