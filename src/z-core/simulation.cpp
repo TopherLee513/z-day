@@ -74,7 +74,10 @@ void Simulation::turn(Unit &u) {
     u.morale = 0;
     u.allied = false;
     u.skills = {};
-    u.weapon = u.search = 0;
+    u.weapon = u.ammo = u.search = 0;
+
+    u.shoot_target = u.last_shot_target = -1;
+    u.shots = u.fire_cooldown = 0;
     u.job = -1;
     u.incubation = u.steps = u.cooldown = u.recovery = 0;
     u.pack = {};
@@ -172,13 +175,15 @@ bool Unit::fits(Item item) const {
     if (item == Item::empty) return false;
     if (item == Item::armor) return armor < 3;
     if (item == Item::weapon) return weapon < 3;
+    if (item == Item::ammo && weapon > 0) return ammo < 48;
     return count() < int(pack.size());
 }
 
 bool Unit::take(Item item) {
     if (!fits(item)) return false;
-    if (item == Item::weapon) { ++weapon; return true; }
+    if (item == Item::weapon) { ++weapon; ammo = std::min(48, ammo + 6); return true; }
     if (item == Item::armor) { ++armor; return true; }
+    if (item == Item::ammo && weapon > 0) { ammo = std::min(48, ammo + 6); return true; }
     auto free = std::find(pack.begin(), pack.end(), Item::empty);
     if (free == pack.end()) return false;
     *free = item;
@@ -198,6 +203,10 @@ bool Simulation::use_item(int id, int slot) {
     case Item::water:
         if (!u.fatigue) return false;
         u.fatigue = std::max(0, u.fatigue - 40);
+        break;
+    case Item::ammo:
+        if (!u.weapon || u.ammo >= 48) return false;
+        u.ammo = std::min(48, u.ammo + 6);
         break;
     default: return false;
     }
@@ -296,6 +305,33 @@ void Simulation::strike(Unit &a, Unit &b) {
 
 void Simulation::encounter(int id) {
     auto &a = state_.units[id];
+    if (a.active() && a.shoot_target >= 0) {
+        const int aimed_at = a.shoot_target;
+        if (aimed_at >= Snapshot::humans && aimed_at < Snapshot::population) {
+            auto &target = state_.units[aimed_at];
+            const int fire_range = std::min(12, 4 + a.weapon * 2 + a.skills.shooting / 2);
+            if (target.hp && target.infected && a.weapon && a.ammo &&
+                distance(a.tile, target.tile) <= fire_range && visible(a.tile, target.tile)) {
+                if (!a.fire_cooldown) {
+                    const int damage = 5 + a.weapon * 5 + a.skills.shooting * 2;
+                    target.hp = std::max(0, target.hp - damage);
+                    --a.ammo;
+                    ++a.shots;
+                    a.last_shot_target = aimed_at;
+                    a.fire_cooldown = std::max(5, 14 - a.skills.shooting);
+                    a.fatigue = std::min(100, a.fatigue + 2);
+                    earn(a, a.skills.shooting, 8);
+                    if (!target.hp) {
+                        target.steps = target.incubation = 0;
+                        a.shoot_target = -1;
+                    }
+                    if (!a.ammo) a.shoot_target = -1;
+                }
+                return;
+            }
+        }
+        a.shoot_target = -1;
+    }
     const int occupied_room = city.lot(a.tile);
     const bool tower = occupied_room >= 0 &&
         occupied_room % int(market.buildings.size()) == 6 && a.active() && a.road && a.weapon;
@@ -320,8 +356,11 @@ void Simulation::encounter(int id) {
     if (target < 0) return; // Finish pursuit to the last seen tile only.
     auto &b = state_.units[target];
     if (tower && b.infected && distance(a.tile, b.tile) > 1) {
-        if ((state_.tick + id * 3) % 20 == 0) {
+        if (a.ammo && (state_.tick + id * 3) % 20 == 0) {
             b.hp = std::max(0, b.hp - a.weapon * (4 + a.skills.shooting));
+            --a.ammo;
+            ++a.shots;
+            a.last_shot_target = target;
             earn(a, a.skills.shooting, 6);
             a.fatigue = std::min(100, a.fatigue + 1);
             if (!b.hp) b.steps = b.incubation = 0;
@@ -474,6 +513,21 @@ bool Simulation::road_crew(int id, bool enabled) {
     return route(id, City::home);
 }
 
+bool Simulation::shoot(int id, int target) {
+    if (state_.outcome != Outcome::playing || id < 0 || id >= Snapshot::population ||
+        target < Snapshot::humans || target >= Snapshot::population) return false;
+    auto &shooter = state_.units[id];
+    const auto &victim = state_.units[target];
+    const int range = std::min(12, 4 + shooter.weapon * 2 + shooter.skills.shooting / 2);
+    if (!shooter.active() || !shooter.weapon || !shooter.ammo || !victim.hp || !victim.infected ||
+        distance(shooter.tile, victim.tile) > range || !visible(shooter.tile, victim.tile)) return false;
+    shooter.job = -1;
+    shooter.leisure = false;
+    shooter.road = true;
+    shooter.shoot_target = target;
+    return true;
+}
+
 void Simulation::road_expedition(int id) {
     auto &u = state_.units[id];
     if (!u.active() || !u.road || u.group >= 0 || u.danger >= 0 || u.incubation ||
@@ -499,6 +553,11 @@ void Simulation::road_expedition(int id) {
         }
         if (u.fatigue > 50) return;
         u.road_returning = false;
+    }
+    const int ammo_pack = static_cast<int>(Item::ammo);
+    if (u.tile == City::home && u.weapon && u.ammo < 6 && state_.stockpile[ammo_pack] > 0) {
+        --state_.stockpile[ammo_pack];
+        u.ammo = std::min(48, u.ammo + 6);
     }
     if (u.count() >= 5 || u.hp <= 35 || u.fatigue >= 85) {
         u.road_returning = true;
@@ -768,6 +827,7 @@ void Simulation::step() {
         if (!u.hp) continue;
         if (u.incubation && --u.incubation == 0) turn(u);
         if (u.cooldown) --u.cooldown;
+        if (u.fire_cooldown) --u.fire_cooldown;
         if (u.recovery) --u.recovery;
     }
     for (int i = 0; i < Snapshot::population; ++i) {

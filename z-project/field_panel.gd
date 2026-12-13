@@ -2,7 +2,7 @@ extends Panel
 
 signal action(kind: String, index: int)
 const Art = preload("res://fixture_art.gd")
-const ITEMS := ["Empty", "Rations", "Timber", "Bandages", "Water", "Armor", "Weapon"]
+const ITEMS := ["Empty", "Rations", "Timber", "Bandages", "Water", "Armor", "Weapon", "Ammo"]
 const FIXTURES := ["Refrigerator", "Pantry", "Medicine cabinet", "Locker", "Toolbox", "Cooler", "Wardrobe", "Trunk"]
 const GROUPS := ["Canal Union", "The Foundry", "Hilltop", "South Yard"]
 const TERMS := ["Hostile", "Neutral", "Ally"]
@@ -83,13 +83,13 @@ func refresh(s: Dictionary) -> void:
 	if u.job >= 0 and not u.leisure:
 		role = hud.WORK[u.job]
 	heading.text = "%s   /   %s   /   %d HP   /   Morale %d" % [u.name, role, u.hp, u.morale]
-	detail.text = "Cooking %d    Carpentry %d    Shooting %d    Medicine %d    Foraging %d    Fighting %d    Perception %d\nWeapon   %s     •     Armor   %d/3     •     Pack   %d/6     •     Fatigue   %d%%" % [
+	detail.text = "Cooking %d    Carpentry %d    Shooting %d    Medicine %d    Foraging %d    Fighting %d    Perception %d\nWeapon   %s / %d rounds     •     Armor   %d/3     •     Pack   %d/6     •     Fatigue   %d%%" % [
 		u.cooking, u.carpentry, u.shooting, u.medicine, u.foraging, u.fighting, u.perception,
-		hud.GEAR[u.weapon], u.armor, 6 - u.pack.count(0), u.fatigue]
+		hud.GEAR[u.weapon], u.ammo, u.armor, 6 - u.pack.count(0), u.fatigue]
 	for i in 6:
 		var item: int = u.pack[i]
 		slots[i].text = ITEMS[item]
-		slots[i].disabled = not ((item in [1,4] and u.fatigue > 0) or (item == 3 and u.hp < 100))
+		slots[i].disabled = not ((item in [1,4] and u.fatigue > 0) or (item == 3 and u.hp < 100) or (item == 7 and u.weapon > 0 and u.ammo < 48))
 	road.text = "Return to home duties" if u.road else "Join Road Crew"
 	for i in 3:
 		var available: bool = u.room >= 0 and not u.moving
@@ -103,7 +103,7 @@ func refresh(s: Dictionary) -> void:
 			drawings[i].modulate = Color("#777777") if empty else Color.WHITE
 			boxes[i].disabled = empty or not u.fits[i]
 			boxes[i].text = FIXTURES[kind] + ("\nEmpty" if empty else ("\nSearch" if u.fits[i] else "\nNo space"))
-	info.text = "Tap rations or water to recover fatigue. Bandages restore HP. Gear equips automatically."
+	info.text = "Tap ammo to reload. Rations or water recover fatigue; bandages restore HP. Gear equips automatically."
 	if u.road:
 		info.text = "Road Crew sweeps blocks, loots containers, and returns when the pack is nearly full or fatigue rises."
 	var stockpile: PackedInt32Array = s.stockpile

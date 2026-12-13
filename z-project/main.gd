@@ -300,6 +300,14 @@ func _tap(point: Vector2) -> void:
 			closest = distance
 			target = id
 	if target >= 0:
+		if previous.units[target].infected:
+			var ordered := false
+			for id in selected:
+				if simulation.shoot(id, target):
+					ordered = true
+			if ordered:
+				_refresh()
+				return
 		if previous.units[target].active:
 			_choose(target)
 		else:
@@ -336,6 +344,10 @@ func _refresh() -> void:
 		elif state.crew.size() != previous.crew.size():
 			audio.play_effect("recruit" if state.crew.size() > previous.crew.size() else "loss")
 		else:
+			for id in state.units.size():
+				if state.units[id].shots > previous.units[id].shots:
+					audio.play_effect("gunshot")
+					break
 			var sounds := 0
 			for id in state.units.size():
 				var u: Dictionary = state.units[id]

@@ -105,6 +105,9 @@ godot::Dictionary ZSimulation::status() const {
         p["cargo"] = int(u.cargo());
         p["job"] = u.job;
         p["weapon"] = u.weapon;
+        p["ammo"] = u.ammo;
+        p["shots"] = u.shots;
+        p["shot_target"] = u.last_shot_target;
         p["experience"] = u.experience;
         p["level"] = u.level;
         p["armor"] = u.armor;
@@ -159,6 +162,7 @@ void ZSimulation::_bind_methods() {
     godot::ClassDB::bind_method(godot::D_METHOD("upgrade"), &ZSimulation::upgrade);
     godot::ClassDB::bind_method(godot::D_METHOD("set_seed", "seed"), &ZSimulation::set_seed);
     godot::ClassDB::bind_method(godot::D_METHOD("order", "id", "tile"), &ZSimulation::order);
+    godot::ClassDB::bind_method(godot::D_METHOD("shoot", "id", "target"), &ZSimulation::shoot);
     godot::ClassDB::bind_method(godot::D_METHOD("status"), &ZSimulation::status);
     godot::ClassDB::bind_method(godot::D_METHOD("get_buildings"), &ZSimulation::get_buildings);
     godot::ClassDB::bind_method(godot::D_METHOD("move_to", "tile"),

@@ -85,12 +85,13 @@ For Web, validate whether the pinned extension and template work together in the
 - [x] Automate block-by-block Road Crew sweeps across buildings and roadside supplies, with return trips to unload and recover.
 - [x] Simulate wandering infected and four neighboring factions with shared loot, construction, hostility, truces and food aid.
 - [x] Start each rival faction with five survivors and recruit unaligned residents as controlled territory grows.
+- [x] Add individual aimed-fire orders for armed survivors with finite ammunition, skill-scaled damage/cadence, and ammo caching/reloading.
 - [x] Add seven buildings per block, survivor experience and levels, tower fire, infected corpse salvage, and first-pass faction territory expansion.
 - [x] Gate settlement with five survivors and ten each of food and wood. Award block-specific food, lumber, or defense bonuses.
 - [ ] Test launch, touch hit areas, audio, focus changes and a full patrol on a physical Android device.
 - [ ] Validate the shared district format against the synthetic fixture before importing Cincinnati.
 - [ ] Verify tower combat, salvage, progression, and faction expansion in deterministic scenarios and on Android.
-- [ ] Add survivor firearm orders, ammunition and firing cadence, projectile/hit feedback, gore decals, and infected death effects.
+- [ ] Add projectile/hit feedback, gore decals, and infected death effects.
 - [ ] Implement faction territory contest, ownership transfer, alliance merges, and visible faction intent.
 
 - [ ] Implement fixed ticks, seeded RNG, commands and event output, stable entity IDs, tile occupancy and navigation, and a headless scenario runner.

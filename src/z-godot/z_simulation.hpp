@@ -15,6 +15,7 @@ class ZSimulation : public godot::RefCounted {
 public:
     bool move_to(godot::Vector2i tile);
     bool order(int id, godot::Vector2i tile);
+    bool shoot(int id, int target) { return simulation_.shoot(id, target); }
     void step();
     bool assign(int id, int job) { return simulation_.assign(id, job); }
     bool road_crew(int id, bool on) { return simulation_.road_crew(id, on); }

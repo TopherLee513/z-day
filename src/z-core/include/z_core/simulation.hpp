@@ -5,13 +5,13 @@
 
 namespace zday {
 
-enum class Item { empty, meals, timber, medicine, water, armor, weapon };
+enum class Item { empty, meals, timber, medicine, water, armor, weapon, ammo };
 enum class Fixture { fridge, pantry, cabinet, locker, toolbox, cooler, wardrobe, trunk };
 struct Cache { Fixture kind; Item item; };
 constexpr Cache container(int room, int slot) {
     constexpr Cache layouts[][3] = {
         {{Fixture::toolbox, Item::timber}, {Fixture::fridge, Item::water}, {Fixture::pantry, Item::meals}},
-        {{Fixture::locker, Item::weapon}, {Fixture::wardrobe, Item::armor}, {Fixture::toolbox, Item::timber}},
+        {{Fixture::locker, Item::weapon}, {Fixture::wardrobe, Item::armor}, {Fixture::locker, Item::ammo}},
         {{Fixture::fridge, Item::meals}, {Fixture::cabinet, Item::medicine}, {Fixture::cooler, Item::water}},
         {{Fixture::trunk, Item::timber}, {Fixture::pantry, Item::meals}, {Fixture::fridge, Item::meals}},
         {{Fixture::trunk, Item::weapon}, {Fixture::cabinet, Item::medicine}, {Fixture::locker, Item::armor}}
@@ -42,7 +42,8 @@ struct Unit {
     int incubation = 0, cooldown = 0, recovery = 0;
     int distance = 0, deliveries = 0, steps = 0;
     std::array<Item, 6> pack{};
-    int armor = 0, target_slot = -1;
+    int armor = 0, ammo = 0, target_slot = -1;
+    int shoot_target = -1, shots = 0, last_shot_target = -1, fire_cooldown = 0;
     int road_cursor = -1;
     std::uint32_t road_visited = 0;
     bool road_returning = false, road_finished = false;
@@ -71,7 +72,7 @@ struct Snapshot {
     std::array<Unit, population> units{};
     std::array<bool, city.supplies.size()> taken{};
     std::array<int, city.buildings.size()> searched{};
-    std::array<int, 7> stockpile{};
+    std::array<int, 8> stockpile{};
     std::array<bool, population> looted_corpses{}; // Three independent depletion bits per room.
     int timber = 0, level = 1, growth = 0, missed = 0;
     int upgrade_cost() const { return level < 3 ? 2 * level + 1 : 0; }
@@ -98,6 +99,7 @@ public:
     [[nodiscard]] bool claim_block(int block);
     [[nodiscard]] bool search_slot(int id, int slot);
     [[nodiscard]] bool use_item(int id, int slot);
+    [[nodiscard]] bool shoot(int id, int target);
     [[nodiscard]] bool road_crew(int id, bool enabled);
     [[nodiscard]] bool offer(int group);
     static bool visible(Tile a, Tile b);
