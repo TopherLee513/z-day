@@ -75,6 +75,7 @@ For Web, validate whether the pinned extension and template work together in the
 - [x] Select and move individuals or groups by tap, roster and drag box. Track named survivors, gender, skills, cargo, distance and deliveries.
 - [x] Exercise pause, delivery, cross-block orders, recruitment and restart through Godot. Verify both endings in core tests.
 - [x] Package an ARM64 debug APK and verify its archive and signature.
+- [x] Add a boot-art main menu with controls, independent music/effect toggles, and a looping ambient score with procedural UI, pickup, injury, recruitment, and ending cues.
 - [x] Search each container once, collect weapon tiers, deliver materials, assign five home jobs and grow rooftop food across three settlement levels.
 - [x] Test interrupted searches, contested loot, empty stockpiles, missed meals, growth pauses and upgrade costs.
 - [x] Pan and zoom across the full district. Keep orders and group selection across block boundaries.
@@ -89,6 +90,7 @@ For Web, validate whether the pinned extension and template work together in the
 - [ ] Test launch, touch hit areas, audio, focus changes and a full patrol on a physical Android device.
 - [ ] Validate the shared district format against the synthetic fixture before importing Cincinnati.
 - [ ] Verify tower combat, salvage, progression, and faction expansion in deterministic scenarios and on Android.
+- [ ] Add survivor firearm orders, ammunition and firing cadence, projectile/hit feedback, gore decals, and infected death effects.
 - [ ] Implement faction territory contest, ownership transfer, alliance merges, and visible faction intent.
 
 - [ ] Implement fixed ticks, seeded RNG, commands and event output, stable entity IDs, tile occupancy and navigation, and a headless scenario runner.

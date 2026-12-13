@@ -11,6 +11,9 @@ signal travel(tile: Vector2i)
 signal choose(id: int)
 signal restart
 signal focus_block(block: Vector2i)
+signal toggle_music
+signal toggle_effects
+signal sound_effect(kind: String)
 
 const INK := Color("#101e24")
 const PAPER := Color("#f5f0de")
@@ -54,6 +57,8 @@ var note: Label
 var action: Button
 var menu_option: Button
 var exit_button: Button
+var music_button: Button
+var effects_button: Button
 var markers := {}
 var stopped := true
 var ended := false
@@ -198,7 +203,7 @@ func _button(parent: Node, rect: Rect2, caption: String, color: Color, callback:
 		if state == "disabled":
 			text_color = INK.lerp(color, 0.52)
 			tint = INK.lerp(color, 0.04)
-		if caption in ["Start patrol", "FOOD", "WOOD"]:
+		if caption in ["Start patrol", "Resume patrol", "Play again", "FOOD", "WOOD"]:
 			tint = color.lightened(0.18) if state == "hover" else color
 			text_color = INK
 		var style := _style(tint)
@@ -212,6 +217,7 @@ func _button(parent: Node, rect: Rect2, caption: String, color: Color, callback:
 		button.add_theme_color_override("icon_" + state + "_color", text_color)
 		if state == "normal":
 			button.add_theme_color_override("font_color", text_color)
+	button.pressed.connect(func(): sound_effect.emit("ui"))
 	button.pressed.connect(callback)
 	parent.add_child(button)
 	return button
@@ -324,6 +330,8 @@ func build(state: Dictionary, buildings: Array) -> void:
 	note.text = "Build a refuge. Bring people home.\nEvery street is already occupied."
 	action = _button(overlay, Rect2(660, 150, 230, 58), "Start patrol", MINT, resume_game)
 	menu_option = _button(overlay, Rect2(660, 225, 230, 52), "How to play", PAPER, _menu_option_pressed)
+	music_button = _button(overlay, Rect2(660, 300, 230, 46), "Music: On", PAPER, func(): toggle_music.emit())
+	effects_button = _button(overlay, Rect2(660, 356, 230, 46), "Sound FX: On", PAPER, func(): toggle_effects.emit())
 	exit_button = _button(overlay, Rect2(660, 475, 230, 48), "Exit game", GOLD, func(): get_tree().quit())
 
 
@@ -378,6 +386,11 @@ func pause_game() -> void:
 	exit_button.text = "Exit game"
 	overlay.show()
 	in_main_menu = false
+
+
+func set_audio_settings(music: bool, effects: bool) -> void:
+	music_button.text = "Music: On" if music else "Music: Off"
+	effects_button.text = "Sound FX: On" if effects else "Sound FX: Off"
 
 
 func _menu_option_pressed() -> void:

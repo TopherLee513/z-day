@@ -3,6 +3,7 @@ extends Node3D
 const Block = preload("res://block.gd")
 const Hud = preload("res://market_hud.gd")
 const Figure = preload("res://figure.gd")
+const AudioManager = preload("res://audio_manager.gd")
 const GROUND := Plane(Vector3.UP, 0.0)
 
 var simulation := ZSimulation.new()
@@ -16,7 +17,7 @@ var center := Vector2.ZERO
 var drag_center := Vector2.ZERO
 var box_mode := false
 var moved := false
-var cue := AudioStreamPlayer.new()
+var audio := AudioManager.new()
 
 @onready var camera: Camera3D = $Camera3D
 @onready var board: Block = $Board
@@ -28,7 +29,7 @@ func _ready() -> void:
 	var state := simulation.status()
 	board.build(simulation.get_grid_size(), simulation.get_buildings(), state.block)
 	board.mark_home(state.home, state.first_room)
-	add_child(cue)
+	add_child(audio)
 	_spawn_units(state.units.size())
 	hud.build(state, simulation.get_buildings())
 	hud.assign_worker.connect(_assign)
@@ -39,6 +40,10 @@ func _ready() -> void:
 	hud.zoom.connect(_zoom)
 	hud.restart.connect(_restart)
 	hud.field.action.connect(_field_action)
+	hud.toggle_music.connect(_toggle_music)
+	hud.toggle_effects.connect(_toggle_effects)
+	hud.sound_effect.connect(audio.play_effect)
+	hud.set_audio_settings(audio.music_enabled, audio.effects_enabled)
 	_restart()
 
 
@@ -67,6 +72,14 @@ func _assign(id: int, job: int) -> void:
 func _upgrade() -> void:
 	simulation.upgrade()
 	_refresh()
+
+
+func _toggle_music() -> void:
+	hud.set_audio_settings(audio.toggle_music(), audio.effects_enabled)
+
+
+func _toggle_effects() -> void:
+	hud.set_audio_settings(audio.music_enabled, audio.toggle_effects())
 
 
 func _restart() -> void:
@@ -318,15 +331,21 @@ func _refresh() -> void:
 			selected.erase(id)
 	_present(state)
 	if not previous.is_empty():
-		if state.outcome != 0:
-			_tone(660 if state.outcome == 1 else 100, 0.5)
+		if state.outcome != previous.outcome and state.outcome != 0:
+			audio.play_effect("victory" if state.outcome == 1 else "defeat")
 		elif state.crew.size() != previous.crew.size():
-			_tone(620 if state.crew.size() > previous.crew.size() else 140, 0.25)
+			audio.play_effect("recruit" if state.crew.size() > previous.crew.size() else "loss")
 		else:
-			for id in state.crew:
+			var sounds := 0
+			for id in state.units.size():
 				var u: Dictionary = state.units[id]
-				if u.hp < previous.units[id].hp or u.cargo != previous.units[id].cargo:
-					_tone(120 if u.hp < previous.units[id].hp else 494, 0.14)
+				if u.hp < previous.units[id].hp:
+					audio.play_effect("hit")
+					sounds += 1
+				elif u.cargo != previous.units[id].cargo and u.cargo != 0:
+					audio.play_effect("pickup")
+					sounds += 1
+				if sounds >= 3:
 					break
 	previous = state
 
@@ -342,19 +361,3 @@ func _notification(what: int) -> void:
 		dragging = false
 		hud.marquee.hide()
 		hud.pause_game()
-
-
-func _tone(frequency: float, duration: float) -> void:
-	var stream := AudioStreamWAV.new()
-	stream.mix_rate = 22050
-	stream.format = AudioStreamWAV.FORMAT_16_BITS
-	var samples := int(duration * stream.mix_rate)
-	var bytes := PackedByteArray()
-	bytes.resize(samples * 2)
-	for i in samples:
-		var phase := float(i) / stream.mix_rate
-		var envelope := sin(PI * i / samples)
-		bytes.encode_s16(i * 2, int(6000 * envelope * sin(TAU * frequency * phase)))
-	stream.data = bytes
-	cue.stream = stream
-	cue.play()
