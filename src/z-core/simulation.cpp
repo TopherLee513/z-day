@@ -1235,11 +1235,6 @@ void Simulation::settlement() {
                 g.food -= 10; g.wood -= 10;
                 s.block_owner[b] = static_cast<std::int8_t>(i + 1);
                 s.block_fortification[b] = 1;
-                switch (zone_for_block(b)) {
-                case Zone::residential: g.food += 10; break;
-                case Zone::commercial: ++g.food; ++g.wood; break;
-                case Zone::industrial: g.wood += 10; break;
-                }
                 break;
             }
         }
