@@ -16,6 +16,8 @@ Four rival factions begin with five people each. They scavenge, claim neighborin
 
 The startup menu uses original Ash Market key art, with quick controls help and independent music and sound-effect toggles. A low ambient score and procedural interface, pickup, injury, recruitment, and outcome cues play during a run.
 
+On Android, **Build current city** requests approximate location only after the player taps it, then fetches and caches a bounded OpenStreetMap roads/buildings extract with attribution. This is an early map-data prototype: patrol gameplay still uses Ash Market until imported geometry is connected to the simulation grid. Location is not tracked in the background.
+
 ### Explore and command
 
 - Drag the street view to pan. Zoom with + and − or the mouse wheel. Arrow keys pan on desktop. Tap the minimap to jump to a block. The white rectangle shows the current view. All 25 blocks simulate continuously.

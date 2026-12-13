@@ -5,6 +5,7 @@ const Hud = preload("res://market_hud.gd")
 const Figure = preload("res://figure.gd")
 const AudioManager = preload("res://audio_manager.gd")
 const CombatFX = preload("res://combat_fx.gd")
+const LocationCity = preload("res://location_city.gd")
 const GROUND := Plane(Vector3.UP, 0.0)
 
 var simulation := ZSimulation.new()
@@ -20,6 +21,7 @@ var box_mode := false
 var moved := false
 var audio := AudioManager.new()
 var combat_fx := CombatFX.new()
+var location_city := LocationCity.new()
 
 @onready var camera: Camera3D = $Camera3D
 @onready var board: Block = $Board
@@ -33,6 +35,7 @@ func _ready() -> void:
 	board.mark_home(state.home, state.first_room)
 	add_child(combat_fx)
 	add_child(audio)
+	add_child(location_city)
 	_spawn_units(state.units.size())
 	hud.build(state, simulation.get_buildings())
 	hud.assign_worker.connect(_assign)
@@ -45,6 +48,8 @@ func _ready() -> void:
 	hud.field.action.connect(_field_action)
 	hud.toggle_music.connect(_toggle_music)
 	hud.toggle_effects.connect(_toggle_effects)
+	hud.build_city_from_location.connect(location_city.request_city)
+	location_city.status_changed.connect(hud.set_city_status)
 	hud.sound_effect.connect(audio.play_effect)
 	hud.set_audio_settings(audio.music_enabled, audio.effects_enabled)
 	_restart()

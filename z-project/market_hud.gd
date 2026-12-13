@@ -14,6 +14,7 @@ signal focus_block(block: Vector2i)
 signal toggle_music
 signal toggle_effects
 signal sound_effect(kind: String)
+signal build_city_from_location
 
 const INK := Color("#101e24")
 const PAPER := Color("#f5f0de")
@@ -59,6 +60,8 @@ var menu_option: Button
 var exit_button: Button
 var music_button: Button
 var effects_button: Button
+var city_button: Button
+var city_status: Label
 var markers := {}
 var stopped := true
 var ended := false
@@ -328,11 +331,15 @@ func build(state: Dictionary, buildings: Array) -> void:
 	note = _label(overlay, Rect2(65, 354, 490, 90), 19, PAPER)
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	note.text = "Build a refuge. Bring people home.\nEvery street is already occupied."
-	action = _button(overlay, Rect2(660, 150, 230, 58), "Start patrol", MINT, resume_game)
-	menu_option = _button(overlay, Rect2(660, 225, 230, 52), "How to play", PAPER, _menu_option_pressed)
-	music_button = _button(overlay, Rect2(660, 300, 230, 46), "Music: On", PAPER, func(): toggle_music.emit())
-	effects_button = _button(overlay, Rect2(660, 356, 230, 46), "Sound FX: On", PAPER, func(): toggle_effects.emit())
-	exit_button = _button(overlay, Rect2(660, 475, 230, 48), "Exit game", GOLD, func(): get_tree().quit())
+	action = _button(overlay, Rect2(660, 105, 230, 54), "Start patrol", MINT, resume_game)
+	city_button = _button(overlay, Rect2(660, 169, 230, 52), "Build current city", GOLD, func(): build_city_from_location.emit())
+	menu_option = _button(overlay, Rect2(660, 231, 230, 48), "How to play", PAPER, _menu_option_pressed)
+	music_button = _button(overlay, Rect2(660, 292, 230, 44), "Music: On", PAPER, func(): toggle_music.emit())
+	effects_button = _button(overlay, Rect2(660, 346, 230, 44), "Sound FX: On", PAPER, func(): toggle_effects.emit())
+	city_status = _label(overlay, Rect2(652, 393, 246, 78), 13, MINT)
+	city_status.text = "Sends one bounded approximate-area query to OpenStreetMap. No background tracking. Ash Market stays playable if you skip or decline."
+	city_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	exit_button = _button(overlay, Rect2(660, 480, 230, 46), "Exit game", GOLD, func(): get_tree().quit())
 
 
 func _next() -> void:
@@ -371,6 +378,7 @@ func resume_game() -> void:
 	ended = false
 	started = true
 	in_main_menu = false
+	city_button.hide()
 	stopped = false
 	overlay.hide()
 
@@ -384,6 +392,7 @@ func pause_game() -> void:
 	action.text = "Resume patrol"
 	menu_option.text = "Main menu"
 	exit_button.text = "Exit game"
+	city_button.hide()
 	overlay.show()
 	in_main_menu = false
 
@@ -404,12 +413,19 @@ func _menu_option_pressed() -> void:
 		menu_option.text = "How to play"
 		exit_button.text = "Exit game"
 		in_main_menu = true
+		city_button.show()
 	else:
 		title.text = "Z–DAY\nFRONTIER"
 		note.text = "Build a refuge. Bring people home.\nEvery street is already occupied."
 		action.text = "Resume patrol" if started else "Start patrol"
 		menu_option.text = "How to play"
 		in_main_menu = true
+		city_button.show()
+
+
+func set_city_status(message: String, good := false) -> void:
+	city_status.text = message
+	city_status.add_theme_color_override("font_color", MINT if good else GOLD)
 
 
 var highlighted: Array[int] = []
