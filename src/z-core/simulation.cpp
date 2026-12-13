@@ -9,6 +9,13 @@ namespace {
 int distance(Tile a, Tile b) {
     return std::abs(a.x - b.x) + std::abs(a.y - b.y);
 }
+void earn(Unit &u, int &skill, int points) {
+    u.experience += points;
+    while (u.level < 10 && u.experience >= u.level * 100) {
+        ++u.level;
+        skill = std::min(10, skill + 1);
+    }
+}
 }
 
 Simulation::Simulation(std::uint32_t seed) : random_(seed), roam_(seed) {
@@ -225,14 +232,7 @@ void Simulation::scavenge(Unit &u) {
     if (++u.search < 3 * ticks_per_second) return;
     if (u.take(item)) {
         state_.searched[room] |= 1 << slot;
-        if (!u.infected) {
-            u.experience += 12;
-            u.level = std::min(10, 1 + u.experience / 100);
-            if (u.experience % 100 < 12 && u.level > 1) {
-                u.skills.perception = std::min(10, u.skills.perception + 1);
-                u.skills.foraging = std::min(10, u.skills.foraging + 1);
-            }
-        }
+        if (!u.infected) earn(u, u.skills.foraging, 12);
     }
     u.target_slot = -1;
     u.search = 0;
@@ -247,6 +247,7 @@ void Simulation::strike(Unit &a, Unit &b) {
     } else {
         damage = 9 + a.skills.fighting * 3 + a.weapon * 4;
         if (a.road) damage += 2 + (a.weapon ? a.skills.shooting : 0);
+        earn(a, a.skills.fighting, 8);
         a.fatigue = std::min(100, a.fatigue + 8);
     }
     const bool protected_block = b.tile.x / market.width == City::columns / 2 &&
@@ -293,6 +294,7 @@ void Simulation::encounter(int id) {
     if (tower && b.infected && distance(a.tile, b.tile) > 1) {
         if ((state_.tick + id * 3) % 20 == 0) {
             b.hp = std::max(0, b.hp - a.weapon * (4 + a.skills.shooting));
+            earn(a, a.skills.shooting, 6);
             a.fatigue = std::min(100, a.fatigue + 1);
             if (!b.hp) b.steps = b.incubation = 0;
         }
@@ -419,11 +421,9 @@ void Simulation::routine(int id) {
     auto &u = state_.units[id];
     if (!u.active() || u.road || u.incubation || u.recovery || u.search || u.steps) return;
     if (u.job >= 0 && state_.tick % (60 * ticks_per_second) == (id % 60) * ticks_per_second) {
-        u.experience += 20;
-        u.level = std::min(10, 1 + u.experience / 100);
         int *skill[] = {&u.skills.foraging, &u.skills.carpentry, &u.skills.medicine,
                         &u.skills.cooking, &u.skills.perception};
-        *skill[u.job] = std::min(10, *skill[u.job] + 1);
+        earn(u, *skill[u.job], 20);
     }
     // Stagger breaks so the whole settlement never clocks off together.
     const int phase = (state_.tick + id * 137) % 1800;
@@ -546,7 +546,10 @@ void Simulation::neighbors(int id) {
             if (body.hp || !body.infected || state_.looted_corpses[corpse] ||
                 distance(u.tile, body.tile) > 1 || !visible(u.tile, body.tile)) continue;
             constexpr Item salvage[] = {Item::weapon, Item::armor, Item::medicine, Item::timber, Item::meals};
-            if (u.take(salvage[corpse % 5])) state_.looted_corpses[corpse] = true;
+            if (u.take(salvage[corpse % 5])) {
+                state_.looted_corpses[corpse] = true;
+                earn(u, u.skills.foraging, 8);
+            }
             return;
         }
     }

@@ -77,6 +77,8 @@ int main() {
     runner.pack[3] = Item::medicine;
     runner.fatigue = 65;
     runner.road = true;
+    runner.experience = 95;
+    const int foraging_before = runner.skills.foraging;
     Simulation kit(field, 17);
     check(!kit.search_slot(0, 1) && !kit.use_item(0, -1), "Full pack accepted item");
     check(kit.use_item(0, 3) && kit.use_item(0, 1) && !kit.use_item(0, 1),
@@ -85,7 +87,9 @@ int main() {
           "No recovery");
     check(kit.search_slot(0, 2), "Pantry search failed");
     advance(kit, 60);
-    check(kit.snapshot().units[0].count() == 5 && kit.snapshot().searched[first_home_room] == 4,
+    check(kit.snapshot().units[0].count() == 5 && kit.snapshot().searched[first_home_room] == 4 &&
+          kit.snapshot().units[0].level == 2 &&
+          kit.snapshot().units[0].skills.foraging == foraging_before + 1,
           "Container did not deplete independently");
 
     auto aid = pair_at(City::home, {0, 0});
