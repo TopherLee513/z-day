@@ -193,6 +193,7 @@ void ZSimulation::_bind_methods() {
     godot::ClassDB::bind_method(godot::D_METHOD("search_slot", "id", "slot"), &ZSimulation::search_slot);
     godot::ClassDB::bind_method(godot::D_METHOD("assign", "id", "job"), &ZSimulation::assign);
     godot::ClassDB::bind_method(godot::D_METHOD("upgrade"), &ZSimulation::upgrade);
+    godot::ClassDB::bind_method(godot::D_METHOD("claim_block", "block"), &ZSimulation::claim_block);
     godot::ClassDB::bind_method(godot::D_METHOD("fortify_block", "block"), &ZSimulation::fortify_block);
     godot::ClassDB::bind_method(godot::D_METHOD("link_blocks", "first", "second"), &ZSimulation::link_blocks);
     godot::ClassDB::bind_method(godot::D_METHOD("set_seed", "seed"), &ZSimulation::set_seed);

@@ -22,6 +22,26 @@ Snapshot pair_at(Tile a, Tile b) {
 }
 
 int main() {
+    auto medical_manual_state = Simulation().snapshot();
+    medical_manual_state.units[0].pack[0] = Item::medical_manual;
+    const int medicine_before = medical_manual_state.units[0].skills.medicine;
+    Simulation medical_study(medical_manual_state, 9);
+    check(medical_study.use_item(0, 0) &&
+          medical_study.snapshot().units[0].skills.medicine == medicine_before + 1,
+          "Medical manual did not improve its reader");
+    auto repair_manual_state = Simulation().snapshot();
+    repair_manual_state.units[0].pack[0] = Item::repair_manual;
+    const int carpentry_before = repair_manual_state.units[0].skills.carpentry;
+    Simulation repair_study(repair_manual_state, 10);
+    check(repair_study.use_item(0, 0) &&
+          repair_study.snapshot().units[0].skills.carpentry == carpentry_before + 1,
+          "Repair manual did not improve its reader");
+    const int commercial_room = 7 * int(market.buildings.size()) + 2;
+    const int industrial_room = 0 * int(market.buildings.size()) + 3;
+    check(container(commercial_room, 1).item == Item::medical_manual &&
+          container(industrial_room, 2).item == Item::repair_manual,
+          "Specialist manuals missing from matching districts");
+
     auto faction_state = Simulation().snapshot();
     faction_state.block_owner.fill(-1);
     faction_state.block_owner[0] = 1;

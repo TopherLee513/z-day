@@ -295,10 +295,14 @@ func _choose(id: int) -> void:
 	if id == -3:
 		var block := hud.map.current.x + hud.map.current.y * 5
 		var state: Dictionary = simulation.status()
-		var success: bool = simulation.fortify_block(block) if state.block_owner[block] == 0 else simulation.claim_block(block)
-		if not success:
-			hud.set_city_status("Action unavailable: check the selected block, supplies, adjacent frontier, and occupants.")
+		var fortifying: bool = state.block_owner[block] == 0
+		var success: bool = simulation.fortify_block(block) if fortifying else simulation.claim_block(block)
 		_refresh()
+		if success:
+			var block_name := "%s%d" % [char(65 + block % 5), 1 + int(block / 5)]
+			hud.show_feedback("Perimeter improved at %s." % block_name if fortifying else "%s is now yours. Open Neighbors to review the new territory." % block_name, true)
+		else:
+			hud.show_feedback(_territory_blocker(state, block))
 		return
 	if id == -4:
 		var block := hud.map.current.x + hud.map.current.y * 5
@@ -315,9 +319,11 @@ func _choose(id: int) -> void:
 					break
 			if link_found:
 				break
-		if not link_found:
-			hud.set_city_status("Select an owned block beside another outpost; linking costs five wood and food.")
 		_refresh()
+		if link_found:
+			hud.show_feedback("Outposts connected. Their blocks now share zone yields.", true)
+		else:
+			hud.show_feedback("Choose one of your outposts beside another; linking costs 5 wood and 5 food.")
 		return
 	if hud.stopped:
 		return
@@ -340,6 +346,51 @@ func _choose(id: int) -> void:
 		selected.assign([id])
 	hud.inspected = selected[0] if selected.size() == 1 else -1
 	_refresh()
+
+
+func _territory_blocker(state: Dictionary, block: int) -> String:
+	var block_name := "%s%d" % [char(65 + block % 5), 1 + int(block / 5)]
+	if state.block_owner[block] == 0:
+		var level: int = state.block_fortification[block]
+		if level >= 3:
+			return "%s already has the strongest perimeter." % block_name
+		var wood_cost := 4 + 2 * level
+		if state.wood < wood_cost:
+			return "Fortify %s needs %d wood; you have %d." % [block_name, wood_cost, state.wood]
+		if state.food < 2:
+			return "Fortify %s needs 2 food; you have %d." % [block_name, state.food]
+		return "Fortification failed. Select an owned outpost and try again."
+	var adjacent := false
+	for other in 25:
+		if not state.claimed[other]:
+			continue
+		if absi(int(other % 5) - block % 5) + absi(int(other / 5) - int(block / 5)) == 1:
+			adjacent = true
+			break
+	if not adjacent:
+		return "%s is outside your frontier. Settle a neighboring block first." % block_name
+	if state.crew_count < state.crew_required:
+		return "%s needs %d survivors; you have %d." % [block_name, state.crew_required, state.crew_count]
+	if state.wood < state.claim_wood:
+		return "%s needs 10 wood; you have %d." % [block_name, state.wood]
+	if state.food < state.claim_food:
+		return "%s needs 10 food; you have %d." % [block_name, state.food]
+	var infected := 0
+	var defenders := 0
+	for person in state.units:
+		if not person.hp:
+			continue
+		if int(person.tile.x / state.block.x) != block % 5 or int(person.tile.y / state.block.y) != int(block / 5):
+			continue
+		if person.infected:
+			infected += 1
+		elif person.group >= 0 and not person.active:
+			defenders += 1
+	if infected > 0:
+		return "%s has %d infected. Clear them before settlement." % [block_name, infected]
+	if defenders > 0:
+		return "%s has %d rival defenders. Defeat them before taking it." % [block_name, defenders]
+	return "Could not secure %s. Check the frontier and try again." % block_name
 
 
 func _travel(tile: Vector2i) -> void:

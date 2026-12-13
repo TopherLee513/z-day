@@ -146,6 +146,14 @@ void earn(Unit &u, int &skill, int points) {
         skill = std::min(10, skill + 1);
     }
 }
+bool study_manual(Unit &u, Item item) {
+    int *skill = item == Item::medical_manual ? &u.skills.medicine :
+                 item == Item::repair_manual ? &u.skills.carpentry : nullptr;
+    if (!skill || *skill >= 10) return false;
+    ++*skill;
+    earn(u, *skill, 25);
+    return true;
+}
 }
 
 Simulation::Simulation(std::uint32_t seed) : random_(seed), roam_(seed) {
@@ -309,7 +317,8 @@ int Unit::count() const {
 
 Item Unit::cargo() const {
     for (auto item : pack)
-        if (item == Item::meals || item == Item::timber) return item;
+        if (item == Item::meals || item == Item::timber ||
+            item == Item::medical_manual || item == Item::repair_manual) return item;
     return Item::empty;
 }
 
@@ -350,6 +359,12 @@ bool Simulation::use_item(int id, int slot) {
         if (!u.weapon || u.ammo >= 48) return false;
         u.ammo = std::min(48, u.ammo + 6);
         break;
+    case Item::medical_manual:
+        if (!study_manual(u, Item::medical_manual)) return false;
+        break;
+    case Item::repair_manual:
+        if (!study_manual(u, Item::repair_manual)) return false;
+        break;
     default: return false;
     }
     u.pack[slot] = Item::empty;
@@ -363,6 +378,8 @@ void Simulation::deliver(Unit &u) {
         else if (item == Item::timber) {
             state_.timber += u.skills.carpentry;
             ++state_.walls;
+        } else if (item == Item::medical_manual || item == Item::repair_manual) {
+            study_manual(u, item);
         } else if (item != Item::empty) {
             ++state_.stockpile[static_cast<int>(item)];
         }
@@ -1042,6 +1059,9 @@ void Simulation::independent_routine(int id) {
         } else if (item == Item::ammo && u.weapon && u.ammo < 6) {
             u.ammo = std::min(24, u.ammo + 6);
             item = Item::empty;
+        } else if (item == Item::medical_manual || item == Item::repair_manual) {
+            study_manual(u, item);
+            item = Item::empty;
         }
     }
     auto timber = std::find(u.pack.begin(), u.pack.end(), Item::timber);
@@ -1087,6 +1107,8 @@ void Simulation::independent_routine(int id) {
                 const int value = item == Item::meals ? (u.fatigue > 25 ? 80 : 48) :
                     item == Item::medicine ? (u.hp < 90 ? 72 : 36) :
                     item == Item::timber ? (state_.block_fortification[block] < 3 ? 55 : 20) :
+                    item == Item::medical_manual ? (u.skills.medicine < 10 ? 58 : 8) :
+                    item == Item::repair_manual ? (u.skills.carpentry < 10 ? 55 : 8) :
                     item == Item::weapon ? (u.weapon ? 24 : 52) :
                     item == Item::ammo ? (u.weapon && u.ammo < 6 ? 48 : 12) : 10;
                 const int score = value - distance(u.tile, city.room(room)) / 2 - ((room + slot + id) % 5);
@@ -1344,7 +1366,9 @@ void Simulation::neighbors(int id) {
         for (auto &item : u.pack) {
             if (item == Item::meals) g.food += 1 + u.skills.foraging;
             else if (item == Item::timber) g.wood += 1 + u.skills.carpentry;
-            else if (item == Item::medicine) {
+            else if (item == Item::medical_manual || item == Item::repair_manual) {
+                study_manual(u, item);
+            } else if (item == Item::medicine) {
                 for (auto &member : state_.units)
                     if (member.hp && member.group == u.group && member.hp < 85) {
                         member.hp = std::min(100, member.hp + 25);
@@ -1371,7 +1395,9 @@ void Simulation::neighbors(int id) {
                         other.target_slot == slot && other.goal == city.room(room)) reserved = true;
                 if (reserved) continue;
                 const int value = item == Item::meals ? 40 - g.food :
-                    item == Item::timber ? 35 - g.wood : item == Item::medicine ? 20 : 0;
+                    item == Item::timber ? 35 - g.wood : item == Item::medicine ? 20 :
+                    item == Item::medical_manual && u.skills.medicine < 10 ? 16 :
+                    item == Item::repair_manual && u.skills.carpentry < 10 ? 16 : 0;
                 const int score = value - distance(u.tile, city.room(room)) / 2 - ((room + slot + id) % 3);
                 if (score > best_score) { best_score = score; best_room = room; best_slot = slot; }
             }

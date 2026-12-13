@@ -2,7 +2,7 @@ extends Panel
 
 signal action(kind: String, index: int)
 const Art = preload("res://fixture_art.gd")
-const ITEMS := ["Empty", "Rations", "Timber", "Bandages", "Water", "Armor", "Weapon", "Ammo"]
+const ITEMS := ["Empty", "Rations", "Timber", "Bandages", "Water", "Armor", "Weapon", "Ammo", "Medical manual", "Repair manual"]
 const FIXTURES := ["Refrigerator", "Pantry", "Medicine cabinet", "Locker", "Toolbox", "Cooler", "Wardrobe", "Trunk"]
 const GROUPS := ["Canal Union", "The Foundry", "Hilltop", "South Yard"]
 const TERMS := ["Hostile", "Neutral", "Ally"]
@@ -28,7 +28,9 @@ func build(owner_hud: CanvasLayer) -> void:
 	detail = hud._label(self, Rect2(10, 56, 940, 62), 17, hud.PAPER)
 	info = hud._label(self, Rect2(10, 445, 940, 58), 16, hud.MINT)
 	for i in 6:
-		slots.append(hud._button(self, Rect2(36 + i * 150, 128, 138, 54), "", hud.MINT, _command.bind("use", i)))
+		var slot: Button = hud._button(self, Rect2(36 + i * 150, 128, 138, 54), "", hud.MINT, _command.bind("use", i))
+		slot.add_theme_font_size_override("font_size", 13)
+		slots.append(slot)
 	for i in 3:
 		var image := Art.new()
 		image.position = Vector2(116 + i * 300, 205)
@@ -82,14 +84,16 @@ func refresh(s: Dictionary) -> void:
 	var role: String = "Road Crew" if u.road else ("Free time" if u.leisure else "Home")
 	if u.job >= 0 and not u.leisure:
 		role = hud.WORK[u.job]
-	heading.text = "%s   /   %s   /   %d HP   /   Morale %d" % [u.name, role, u.hp, u.morale]
-	detail.text = "Cooking %d    Carpentry %d    Shooting %d    Medicine %d    Foraging %d    Fighting %d    Perception %d\nWeapon   %s / %d rounds     •     Armor   %d/3     •     Pack   %d/6     •     Fatigue   %d%%" % [
-		u.cooking, u.carpentry, u.shooting, u.medicine, u.foraging, u.fighting, u.perception,
-		hud.GEAR[u.weapon], u.ammo, u.armor, 6 - u.pack.count(0), u.fatigue]
+	heading.text = "%s   /   %s   /   %s   /   %d HP   /   Morale %d" % [u.name, role, hud._specialist(u), u.hp, u.morale]
+	detail.text = "Level %d   •   %d XP   •   fatigue %d%%\nCooking %d    Carpentry %d    Shooting %d    Medicine %d    Foraging %d    Fighting %d    Perception %d\nWeapon   %s / %d rounds     •     Armor   %d/3     •     Pack   %d/6" % [
+		u.level, u.experience, u.fatigue, u.cooking, u.carpentry, u.shooting, u.medicine, u.foraging, u.fighting, u.perception,
+		hud.GEAR[u.weapon], u.ammo, u.armor, 6 - u.pack.count(0)]
 	for i in 6:
 		var item: int = u.pack[i]
 		slots[i].text = ITEMS[item]
-		slots[i].disabled = not ((item in [1,4] and u.fatigue > 0) or (item == 3 and u.hp < 100) or (item == 7 and u.weapon > 0 and u.ammo < 48))
+		slots[i].icon = hud.symbols.get_icon("Doctor" if item == 8 else "Mechanic" if item == 9 else "Meals" if item == 1 else "Wood" if item == 2 else "Crew") if item else null
+		slots[i].tooltip_text = "Study this once to permanently improve medicine." if item == 8 else "Study this once to permanently improve carpentry." if item == 9 else "Use item" if item else "Empty pack slot"
+		slots[i].disabled = not ((item in [1,4] and u.fatigue > 0) or (item == 3 and u.hp < 100) or (item == 7 and u.weapon > 0 and u.ammo < 48) or (item == 8 and u.medicine < 10) or (item == 9 and u.carpentry < 10))
 	road.text = "Return to home duties" if u.road else "Road Crew  /  %d of %d" % [s.road_crew_count, s.road_crew_limit]
 	road.disabled = not u.road and s.road_crew_count >= s.road_crew_limit
 	for i in 3:
@@ -104,6 +108,7 @@ func refresh(s: Dictionary) -> void:
 			drawings[i].modulate = Color("#777777") if empty else Color.WHITE
 			boxes[i].disabled = empty or not u.fits[i]
 			boxes[i].text = FIXTURES[kind] + ("\nEmpty" if empty else ("\nSearch" if u.fits[i] else "\nNo space"))
+			boxes[i].tooltip_text = "Rare medical manuals may be found in commercial cabinets." if kind == 2 else "Rare repair manuals may be found in industrial toolboxes." if kind == 4 else "Search this container. Each container is depleted independently."
 	info.text = "Tap ammo to reload. Rations or water recover fatigue; bandages restore HP. Gear equips automatically."
 	if u.road:
 		info.text = "Road Crew cap: five. They scavenge together, auto-fight close threats, use field medicine, and retreat when injured or outnumbered."

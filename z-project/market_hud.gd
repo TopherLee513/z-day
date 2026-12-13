@@ -25,7 +25,7 @@ const GOLD := Color("#ffd273")
 const RED := Color("#ff796b")
 const MINT := Color("#7fe4bc")
 const BLUE := Color("#85caff")
-const LOADS := ["Empty", "Food", "Wood"]
+const LOADS := ["Empty", "Food", "Wood", "Medicine", "Water", "Armor", "Weapon", "Ammo", "Medical manual", "Repair manual"]
 const PAGE_SIZE := 6
 const SaveSlotsScript = preload("res://save_slots.gd")
 var save_slots := SaveSlotsScript.new()
@@ -71,7 +71,15 @@ var city_setup_status: Label
 var latitude_input: LineEdit
 var longitude_input: LineEdit
 var save_menu: Panel
+var save_backdrop: ColorRect
+var save_close_button: Button
+var save_menu_return_visibility: Dictionary = {}
 var save_menu_labels: Array[Label] = []
+var save_load_buttons: Array[Button] = []
+var save_delete_buttons: Array[Button] = []
+var toast_backing: ColorRect
+var toast_label: Label
+var toast_generation := 0
 var controller_cursor := ColorRect.new()
 var markers := {}
 var stopped := true
@@ -184,7 +192,11 @@ func _base_status(s: Dictionary) -> void:
 func _style(color: Color) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
 	style.bg_color = color
-	style.set_corner_radius_all(6)
+	style.set_corner_radius_all(8)
+	style.set_border_width_all(1)
+	style.border_color = Color(PAPER.r, PAPER.g, PAPER.b, 0.16)
+	style.shadow_color = Color(0.0, 0.0, 0.0, 0.22)
+	style.shadow_size = 3
 	return style
 
 
@@ -231,6 +243,10 @@ func _button(parent: Node, rect: Rect2, caption: String, color: Color, callback:
 		button.add_theme_color_override("icon_" + state + "_color", text_color)
 		if state == "normal":
 			button.add_theme_color_override("font_color", text_color)
+	var focus := _style(Color(0.0, 0.0, 0.0, 0.0))
+	focus.set_border_width_all(2)
+	focus.border_color = GOLD
+	button.add_theme_stylebox_override("focus", focus)
 	button.pressed.connect(func(): sound_effect.emit("ui"))
 	button.pressed.connect(callback)
 	parent.add_child(button)
@@ -241,7 +257,7 @@ func build(state: Dictionary, buildings: Array) -> void:
 	lots = buildings
 	for rect in [Rect2(0,0,160,600), Rect2(800,0,160,600), Rect2(160,0,640,60), Rect2(160,540,640,60)]:
 		var panel := ColorRect.new()
-		panel.color = INK
+		panel.color = Color(INK.r, INK.g, INK.b, 0.58)
 		panel.position = rect.position
 		panel.size = rect.size
 		add_child(panel)
@@ -266,10 +282,13 @@ func build(state: Dictionary, buildings: Array) -> void:
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		label.text = key
 		amounts.append(_label(self, Rect2(97, 174 + i * 25, 56, 25), 15, PAPER))
-	pack = _label(self, Rect2(0, 273, 159, 200), 14, MINT)
+	pack = _label(self, Rect2(10, 273, 140, 185), 13, MINT)
 	for i in PAGE_SIZE:
 		var card := _button(self, Rect2(809, 49 + i * 47, 142, 43), "", MINT, _choose_slot.bind(i))
 		card.toggle_mode = true
+		card.add_theme_font_size_override("font_size", 12)
+		card.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		card.expand_icon = true
 		roster.append(card)
 		var meter := ColorRect.new()
 		meter.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -357,6 +376,7 @@ func build(state: Dictionary, buildings: Array) -> void:
 	_build_city_setup()
 	exit_button = _button(overlay, Rect2(660, 490, 230, 42), "Exit game", GOLD, func(): get_tree().quit())
 	_build_save_menu()
+	_build_toast()
 	controller_cursor.color = GOLD
 	controller_cursor.size = Vector2(22, 22)
 	controller_cursor.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -417,38 +437,106 @@ func show_controller_cursor(point: Vector2) -> void:
 
 
 func _build_save_menu() -> void:
+	save_backdrop = ColorRect.new()
+	save_backdrop.color = Color(0.015, 0.025, 0.03, 0.78)
+	save_backdrop.position = Vector2.ZERO
+	save_backdrop.size = Vector2(960, 600)
+	save_backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
+	overlay.add_child(save_backdrop)
+	save_backdrop.hide()
 	save_menu = Panel.new()
-	save_menu.position = Vector2(230, 76)
-	save_menu.size = Vector2(500, 448)
+	save_menu.position = Vector2(155, 48)
+	save_menu.size = Vector2(650, 504)
 	save_menu.add_theme_stylebox_override("panel", _style(Color("#102129")))
 	overlay.add_child(save_menu)
 	save_menu.hide()
-	_label(save_menu, Rect2(22, 12, 456, 42), 24, GOLD).text = "LOCAL WORLDS    /    THREE SLOTS"
-	_label(save_menu, Rect2(22, 54, 456, 35), 14, PAPER).text = "Save or resume an offline city. Barcelona stays available."
+	_label(save_menu, Rect2(24, 15, 550, 43), 25, GOLD).text = "CAMPAIGN    /    SAVE SLOTS"
+	_label(save_menu, Rect2(25, 59, 576, 35), 15, PAPER).text = "Three offline saves. Your current campaign stays on this device."
+	save_close_button = _button(save_menu, Rect2(588, 14, 42, 42), "Close", PAPER, close_save_menu)
+	save_close_button.tooltip_text = "Close save slots and return to the previous screen. Escape also closes this menu."
 	for slot in 3:
-		var y := 92 + slot * 92
-		var label := _label(save_menu, Rect2(18, y, 462, 28), 14, MINT)
+		var y := 105 + slot * 104
+		var row := Panel.new()
+		row.position = Vector2(24, y)
+		row.size = Vector2(602, 94)
+		row.add_theme_stylebox_override("panel", _style(Color("#172e34")))
+		save_menu.add_child(row)
+		var label := _label(row, Rect2(15, 5, 574, 36), 15, MINT)
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-		label.text = "SLOT %d  /  EMPTY" % (slot + 1)
+		label.text = "SLOT %d   /   EMPTY" % (slot + 1)
 		save_menu_labels.append(label)
-		_button(save_menu, Rect2(18, y + 31, 145, 48), "Save", GOLD, func(): save_slot_action.emit(slot, "save"))
-		_button(save_menu, Rect2(169, y + 31, 145, 48), "Load", MINT, func(): save_slot_action.emit(slot, "load"))
-		_button(save_menu, Rect2(320, y + 31, 160, 48), "Delete", RED, func(): save_slot_action.emit(slot, "delete"))
-	_button(save_menu, Rect2(164, 396, 172, 42), "Back", PAPER, close_save_menu)
+		_button(row, Rect2(14, 46, 176, 42), "Save here", GOLD, func(): save_slot_action.emit(slot, "save"))
+		var load_button := _button(row, Rect2(202, 46, 176, 42), "Resume", MINT, func(): save_slot_action.emit(slot, "load"))
+		var delete_button := _button(row, Rect2(390, 46, 196, 42), "Delete", RED, func(): save_slot_action.emit(slot, "delete"))
+		save_load_buttons.append(load_button)
+		save_delete_buttons.append(delete_button)
+	var save_note := _label(save_menu, Rect2(28, 425, 450, 48), 13, PAPER)
+	save_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	save_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	save_note.text = "Save records the current simulation and routes. Loading replaces the active world."
+	_button(save_menu, Rect2(482, 425, 144, 48), "Return", PAPER, close_save_menu)
+
+
+func _build_toast() -> void:
+	toast_backing = ColorRect.new()
+	toast_backing.position = Vector2(220, 64)
+	toast_backing.size = Vector2(520, 48)
+	toast_backing.color = Color(INK.r, INK.g, INK.b, 0.94)
+	toast_backing.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(toast_backing)
+	toast_label = _label(self, Rect2(229, 67, 502, 42), 15, PAPER)
+	toast_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	toast_backing.hide()
+	toast_label.hide()
+
+
+func show_feedback(message: String, success := false) -> void:
+	toast_generation += 1
+	var generation := toast_generation
+	toast_label.text = message
+	toast_label.add_theme_color_override("font_color", MINT if success else GOLD)
+	toast_backing.show()
+	toast_label.show()
+	get_tree().create_timer(5.0).timeout.connect(func():
+		if generation == toast_generation:
+			toast_backing.hide()
+			toast_label.hide())
 
 
 func open_save_menu() -> void:
 	_refresh_save_menu()
-	save_menu.show()
+	save_menu_return_visibility.clear()
 	for control in overlay.get_children():
-		if control != save_menu:
-			control.hide()
+		save_menu_return_visibility[control] = control.visible
+		control.hide()
+	save_backdrop.show()
+	save_menu.show()
+	save_close_button.grab_focus()
 
 
 func close_save_menu() -> void:
 	save_menu.hide()
-	for control in overlay.get_children():
-		control.show()
+	save_backdrop.hide()
+	for control in save_menu_return_visibility:
+		if is_instance_valid(control):
+			control.visible = save_menu_return_visibility[control]
+	save_menu_return_visibility.clear()
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	if not event.is_action_pressed("ui_cancel"):
+		return
+	if save_menu.visible:
+		close_save_menu()
+	elif city_setup_panel.visible:
+		_close_city_setup()
+	elif field.visible:
+		field.dismiss()
+	elif base_panel.visible:
+		_close_base()
+	else:
+		return
+	get_viewport().set_input_as_handled()
 
 
 func _refresh_save_menu() -> void:
@@ -460,6 +548,8 @@ func _refresh_save_menu() -> void:
 			save_menu_labels[i].text = "SLOT %d  /  %s\n%s  •  DAY %d" % [i + 1, str(meta.get("world", "Saved world")).to_upper(), date, int(meta.get("tick", 0)) / (90 * 20) + 1]
 		else:
 			save_menu_labels[i].text = "SLOT %d  /  EMPTY\nReady for a new world" % (i + 1)
+		save_load_buttons[i].disabled = not entry.occupied
+		save_delete_buttons[i].disabled = not entry.occupied
 
 
 func _next() -> void:
@@ -598,9 +688,32 @@ func _update_roster() -> void:
 			detail = "! %d HP" % u.hp
 		if u.turning:
 			detail = "! %ds" % u.turning
-		card.text = u.name + "   " + detail
+		var specialist := _specialist(u)
+		card.icon = symbols.get_icon(specialist)
+		card.text = u.name + "  " + detail
+		card.tooltip_text = "%s • %s\nLevel %d / %d XP\nHP %d  •  fatigue %d%%  •  morale %d\nMedicine %d  •  carpentry %d  •  shooting %d\nCooking %d  •  foraging %d  •  fighting %d  •  perception %d" % [
+			u.name, specialist, u.level, u.experience, u.hp, u.fatigue, u.morale,
+			u.medicine, u.carpentry, u.shooting, u.cooking, u.foraging, u.fighting, u.perception]
 		health[slot].size = Vector2(1.3 * u.hp, 3)
 		health[slot].color = RED if u.hp < 40 or u.turning else (INK if card.button_pressed else MINT)
+
+
+func _specialist(u: Dictionary) -> String:
+	var scores := [
+		["Doctor", int(u.medicine)],
+		["Mechanic", int(u.carpentry)],
+		["Marksman", int(u.shooting)],
+		["Cook", int(u.cooking)],
+		["Scout", int(u.perception) + int(u.foraging)],
+		["Fighter", int(u.fighting)]
+	]
+	var best_name := "Generalist"
+	var best_score := 3
+	for score in scores:
+		if int(score[1]) > best_score:
+			best_name = str(score[0])
+			best_score = int(score[1])
+	return best_name
 
 
 func _profile(u: Dictionary) -> String:
@@ -660,8 +773,9 @@ func refresh(s: Dictionary, selected: Array[int], camera: Camera3D) -> void:
 	var fort: int = s.block_fortification[target]
 	var adjacent := false
 	var linkable := false
-	var blocked := false
+	var faction_occupants := 0
 	var infected_in_block: int = s.block_infected[target]
+	var block_name := "%s%d" % [char(65 + map.current.x), map.current.y + 1]
 	var territory_hint := ""
 	for n in 25:
 		var near := absi(int(n % 5) - map.current.x) + absi(int(n / 5) - map.current.y) == 1
@@ -673,38 +787,43 @@ func refresh(s: Dictionary, selected: Array[int], camera: Camera3D) -> void:
 		if not person.hp:
 			continue
 		var at: Vector2i = person.tile
-		if int(at.x / s.block.x) == map.current.x and int(at.y / s.block.y) == map.current.y and (person.infected or person.group >= 0):
-			blocked = true
+		if int(at.x / s.block.x) == map.current.x and int(at.y / s.block.y) == map.current.y:
+			if not person.infected and person.group >= 0 and not person.active:
+				faction_occupants += 1
 	if owner == 0:
 		var wood_cost := 4 + 2 * fort
-		claim_button.text = "Outpost maxed" if fort >= 3 else "Fortify"
+		claim_button.text = "Maxed" if fort >= 3 else "Fortify %s" % block_name
 		claim_button.icon = symbols.get_icon("Fortify")
 		claim_button.tooltip_text = "Upgrade perimeter: %d wood and 2 food." % wood_cost
-		claim_button.disabled = fort >= 3 or s.wood < wood_cost or s.food < 2
+		claim_button.disabled = fort >= 3
 		var connected: bool = s.connected_blocks[target] != 0
 		var type: int = s.specialty[target]
 		territory_hint = "Your %s block • Outpost %d/3 • %s" % [["residential", "commercial", "industrial"][type], fort, "Home network shares zone resources." if connected else "Link an adjacent block to share its zone yield."]
 		territory_hint += " " + ["Gardens, chickens, and better indoor rest.", "Better food, medicine, and equipment loot.", "Timber and ammunition production."][type]
 	elif owner > 0:
 		var group: Dictionary = s.groups[owner - 1]
-		claim_button.text = "Take block"
+		claim_button.text = "Take %s" % block_name
 		claim_button.icon = symbols.get_icon("Take rival")
-		claim_button.disabled = not adjacent or blocked or s.crew_count < s.crew_required or s.wood < s.claim_wood or s.food < s.claim_food
-		territory_hint = "%s territory • %d survivors. Clear it, then spend 10 food + 10 wood to take it." % [field.GROUPS[owner - 1], group.count]
+		claim_button.disabled = false
+		claim_button.tooltip_text = "Take %s for 10 food and 10 wood after clearing infected and rival defenders." % block_name
+		territory_hint = "%s territory • %d survivors. Clear infected and defenders, then spend 10 food + 10 wood." % [field.GROUPS[owner - 1], group.count]
 	else:
-		claim_button.text = "Settle block"
+		claim_button.text = "Settle %s" % block_name
 		claim_button.icon = symbols.get_icon("Settle block")
-		claim_button.disabled = not adjacent or blocked or s.crew_count < s.crew_required or s.wood < s.claim_wood or s.food < s.claim_food
+		claim_button.disabled = false
+		claim_button.tooltip_text = "Claim %s: needs a connected frontier, %d survivors, 10 food, 10 wood, and a cleared block." % [block_name, s.crew_required]
 		var type: int = s.specialty[target]
 		territory_hint = ["Residential: +10 food, with gardens, chickens, and better indoor rest.", "Commercial: +1 medicine and ammunition.", "Industrial: +10 wood and +4 wall points."][type]
-		if blocked:
-			territory_hint = "%d infected here. Bring an armed, rested crew; dense buildings can overwhelm unprepared survivors." % infected_in_block if infected_in_block >= 5 else "Clear infected and rival survivors before settling this block."
+		if infected_in_block > 0:
+			territory_hint = "%s has %d infected. Clear the buildings and streets before settling." % [block_name, infected_in_block]
+		elif faction_occupants > 0:
+			territory_hint = "%s has %d rival defenders. Defeat them before taking the block." % [block_name, faction_occupants]
 		elif not adjacent:
-			territory_hint = "Settle a neighboring block first to extend your frontier."
+			territory_hint = "%s is outside your frontier. Settle a neighboring block first." % block_name
 		elif s.crew_count < s.crew_required:
-			territory_hint = "Need %d living survivors to expand." % s.crew_required
+			territory_hint = "%s needs %d survivors; you have %d." % [block_name, s.crew_required, s.crew_count]
 		elif s.wood < s.claim_wood or s.food < s.claim_food:
-			territory_hint = "Expansion requires 10 wood and 10 food."
+			territory_hint = "%s costs 10 food and 10 wood. You have %d food and %d wood." % [block_name, s.food, s.wood]
 	link_button.disabled = owner != 0 or not linkable or s.wood < 5 or s.food < 5
 	link_button.text = "Link base"
 	link_button.icon = symbols.get_icon("Link base")
@@ -712,9 +831,11 @@ func refresh(s: Dictionary, selected: Array[int], camera: Camera3D) -> void:
 	home_button.disabled = selected.is_empty()
 	pack.text = "Green • Your crew\nBlue • Unaligned\nRed • Infected\n\nRoad Crew  %d / %d\nSelect all skips\nhome job staff." % [s.road_crew_count, s.road_crew_limit]
 	if inspected >= 0 and s.units[inspected].hp:
-		pack.text = _profile(s.units[inspected])
+		pack.text = "SPECIALIST\n%s" % _specialist(s.units[inspected])
 	elif selected.size():
 		pack.text = "%d selected" % selected.size()
+	else:
+		pack.text = "CREW  %d\nROAD  %d / %d\n\nTap a survivor for a quick readout. Open Pack & jobs for full stats." % [s.crew.size(), s.road_crew_count, s.road_crew_limit]
 	for tile: Vector2i in markers:
 		var button: Button = markers[tile]
 		var point := camera.unproject_position(Vector3(tile.x + 0.5, 0, tile.y + 0.5))
@@ -744,7 +865,9 @@ func refresh(s: Dictionary, selected: Array[int], camera: Camera3D) -> void:
 		if u.turning:
 			hint.text = "%s will turn in %ds. Separate the group." % [u.name, u.turning]
 			break
-	if selected.is_empty() and camera.size < 60:
+	if camera.size >= 60:
+		hint.text = "Tap a colored block on the minimap to inspect ownership, threats, and expansion requirements."
+	elif selected.is_empty():
 		hint.text = territory_hint
 	if s.outcome:
 		ended = true

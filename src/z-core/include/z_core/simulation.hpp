@@ -6,7 +6,7 @@
 
 namespace zday {
 
-enum class Item { empty, meals, timber, medicine, water, armor, weapon, ammo };
+enum class Item { empty, meals, timber, medicine, water, armor, weapon, ammo, medical_manual, repair_manual };
 enum class Fixture { fridge, pantry, cabinet, locker, toolbox, cooler, wardrobe, trunk };
 struct Cache { Fixture kind; Item item; };
 constexpr Cache container(int room, int slot) {
@@ -29,8 +29,11 @@ constexpr Cache container(int room, int slot) {
             {{Fixture::pantry, Item::meals}, {Fixture::cabinet, Item::medicine}, {Fixture::fridge, Item::water}},
             {{Fixture::locker, Item::ammo}, {Fixture::locker, Item::ammo}, {Fixture::wardrobe, Item::armor}}
         };
+        if (building == 2 && slot == 1) return {Fixture::cabinet, Item::medical_manual};
         return market_layout[building][slot];
     }
+    if (zone_for_block(block) == Zone::industrial && building == 3 && slot == 2)
+        return {Fixture::toolbox, Item::repair_manual};
     if (zone_for_block(block) == Zone::industrial && slot == 0 && building % 2 == 0)
         return {Fixture::toolbox, Item::timber};
     if (zone_for_block(block) == Zone::residential && slot == 0 && building % 3 == 0)

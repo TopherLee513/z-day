@@ -8,6 +8,8 @@ The game has 25 connected blocks with residential, commercial, and industrial zo
 
 The Android ARM64 debug package is built through scripts/build-godot-exports.sh. Local map lookup now supports device location on Android or manual coordinates on any platform, with status feedback; imported geometry is still cached for future playable-map integration. Save schema migration and generated-map navigation are still future work. Web staging requires an installed Emscripten SDK. Physical Android gameplay and the expanded building presentation still need device verification.
 
+The HUD now keeps more of the city visible beneath translucent controls, moves full survivor readouts into the inspection panel, and identifies doctors, mechanics, cooks, scouts, marksmen, and fighters with skill badges. Rare medical and repair manuals improve the matching survivor skill. Save slots have explicit close/back controls, restore the prior screen after closing, and respond to Escape.
+
 ## Next releases
 
 ### 1. Living factions and territory simulation
@@ -72,6 +74,16 @@ The Android ARM64 debug package is built through scripts/build-godot-exports.sh.
 - Add opt-in identity, reconnect, moderation/reporting, abuse controls, durable checkpoints/event logs, backups, restore drills, and published capacity/hosting budgets before a persistent public city world.
 - Keep local Barcelona and cached map worlds playable offline. Share only a user-selected city/map chunk needed by the chosen online shard; never stream device location.
 - Review ODbL attribution and redistribution duties before sharing OSM-derived chunks between players or hosting them on game servers.
+
+### 8. Long-campaign simulation depth
+
+- Record important events in a deterministic campaign chronicle: rescues, deaths, discoveries, outbreaks, block captures, treaties, raids, and betrayals. Make the history inspectable without requiring players to watch every simulated tick.
+- Give survivors a small set of readable traits, relationships, injuries, fears, and personal goals. Let shared danger, successful expeditions, conflict, and time apart change trust and morale; surface the cause before an important order is refused.
+- Track infection pressure by block through noise, population, building access, weather, and time since clearing. Let large hordes move between blocks, attract smaller groups, and respond to gunfire instead of respawning on a fixed schedule.
+- Give factions distinct policies and memories: secure food, protect families, seek medicine, fortify industrial assets, honor alliances, or exploit weakness. Resolve diplomacy from recent treatment, shared threats, trade, territory, and faction leaders.
+- Model supply routes as risk-bearing connections with distance, transport capacity, security, and interruption. Let cities exchange surplus, manuals, medicine, parts, and labor after the local campaign systems work offline.
+- Keep the simulation deterministic and event-driven at district scale. Use full detail near the player and scheduled aggregate updates for distant blocks, then test that both paths converge to the same saved campaign state.
+- Add a tactical preparation report before stronghold clearance: known infected, entrances, noise risk, line of retreat, required supplies, and likely consequences. Preserve uncertainty where the player has no scout or local informant.
 
 See [location-aware world design](docs/location-aware-world.md) for the proposed phone-to-map flow and provider constraints.
 See [world, save, and online plan](docs/world-save-online-plan.md) for map schemas, three-slot behavior, and online service phases.

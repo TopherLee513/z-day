@@ -94,6 +94,9 @@ For Web, validate whether the pinned extension and template work together in the
 - [x] Add autonomous looting and safe-building behavior for independent survivors, plus scavenged-timber barricades that improve defense and appear in the world.
 - [x] Distinguish residential, commercial, and industrial blocks with zone-specific container loot, local recovery/resource yields, street details, and minimap markers. Mark four dense infected blocks as red strongholds.
 - [x] Build visible perimeter walls, gates, and outposts; fortify owned blocks for damage reduction; link neighboring fortified blocks to the home resource network.
+- [x] Bind settlement commands through the Godot bridge. Let players inspect a block by name, attempt an expansion, and see the exact missing requirement or clear-block warning.
+- [x] Replace the save screen's broad visibility toggle with modal state restoration, a visible close/back control, Escape handling, and disabled resume/delete actions for empty slots.
+- [x] Use translucent world HUD panels, compact survivor status, detailed inspect menus, specialist badges, and rare medical/repair manuals that improve skills.
 - [ ] Test launch, touch hit areas, audio, focus changes and a full patrol on a physical Android device.
 - [ ] Validate the shared district format against the synthetic fixture before importing Cincinnati.
 - [ ] Verify tower combat, salvage, progression, and faction expansion in deterministic scenarios and on Android.
