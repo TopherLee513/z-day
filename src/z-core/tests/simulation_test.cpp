@@ -22,6 +22,24 @@ Snapshot pair_at(Tile a, Tile b) {
 }
 
 int main() {
+    auto faction_state = Simulation().snapshot();
+    faction_state.block_owner.fill(-1);
+    faction_state.block_owner[0] = 1;
+    faction_state.groups[0].food = 10;
+    faction_state.groups[0].wood = 10;
+    faction_state.tick = day_ticks - 1;
+    for (auto &unit : faction_state.units) unit.hp = 0;
+    faction_state.units[2].hp = faction_state.units[3].hp = 100;
+    faction_state.units[2].group = faction_state.units[3].group = 0;
+    faction_state.units[2].tile = City::local(0, {5, 5});
+    faction_state.units[3].tile = City::local(0, {6, 5});
+    Simulation frontier(faction_state, 12);
+    frontier.step();
+    check(frontier.snapshot().block_owner[1] == 1 &&
+          frontier.snapshot().groups[0].food == 0 &&
+          frontier.snapshot().groups[0].wood == 0,
+          "Faction did not expand its supplied frontier");
+
     auto expanding = Simulation().snapshot();
     for (int i = Snapshot::humans + 7 * 4; i < Snapshot::humans + 8 * 4; ++i) expanding.units[i].hp = 0;
     expanding.timber = 10;

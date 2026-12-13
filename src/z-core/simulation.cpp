@@ -486,7 +486,7 @@ void Simulation::settlement() {
         auto &g = s.groups[i];
         int alive = 0;
         for (const auto &u : s.units) if (u.hp && u.group == i) ++alive;
-        if (alive >= 5 && g.food >= 10 && g.wood >= 10) {
+        if (alive >= 2 && g.food >= 10 && g.wood >= 10) {
             for (int b = 0; b < City::blocks; ++b) {
                 if (s.block_owner[b] >= 0) continue;
                 bool frontier = false;
