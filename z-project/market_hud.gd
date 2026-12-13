@@ -52,9 +52,13 @@ var overlay: Panel
 var title: Label
 var note: Label
 var action: Button
+var menu_option: Button
+var exit_button: Button
 var markers := {}
 var stopped := true
 var ended := false
+var in_main_menu := true
+var started := false
 var map := preload("res://district_map.gd").new()
 var inspected := -1
 var bars: Array[ColorRect] = []
@@ -287,14 +291,40 @@ func build(state: Dictionary, buildings: Array) -> void:
 	_build_base()
 	overlay = Panel.new()
 	overlay.size = Vector2(960, 600)
-	overlay.add_theme_stylebox_override("panel", _style(Color(0.02, 0.06, 0.08, 0.9)))
+	overlay.add_theme_stylebox_override("panel", _style(Color(0.02, 0.06, 0.08, 0.0)))
 	add_child(overlay)
-	_image(overlay, preload("res://icon.svg"), Rect2(402, 35, 156, 156))
-	title = _label(overlay, Rect2(0, 189, 960, 72), 40, GOLD)
-	note = _label(overlay, Rect2(0, 258, 960, 144), 19, PAPER)
-	action = _button(overlay, Rect2(355, 434, 250, 60), "Start patrol", MINT, resume_game)
-	title.text = "Z–DAY    /    ASH MARKET"
-	note.text = GUIDE
+	var menu_art := TextureRect.new()
+	menu_art.texture = preload("res://boot-background.png")
+	menu_art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	menu_art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	menu_art.size = Vector2(960, 600)
+	menu_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	overlay.add_child(menu_art)
+	var shade := ColorRect.new()
+	shade.position = Vector2.ZERO
+	shade.size = Vector2(960, 600)
+	shade.color = Color(0.015, 0.025, 0.03, 0.48)
+	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	overlay.add_child(shade)
+	var menu_backing := Panel.new()
+	menu_backing.position = Vector2(630, 45)
+	menu_backing.size = Vector2(290, 510)
+	menu_backing.add_theme_stylebox_override("panel", _style(Color(0.035, 0.07, 0.08, 0.82)))
+	overlay.add_child(menu_backing)
+	title = _label(overlay, Rect2(58, 84, 510, 180), 54, GOLD)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	title.add_theme_color_override("font_outline_color", INK)
+	title.add_theme_constant_override("outline_size", 6)
+	title.text = "Z–DAY\nFRONTIER"
+	var edition := _label(overlay, Rect2(65, 264, 490, 38), 18, MINT)
+	edition.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	edition.text = "ASH MARKET    /    A CITY ON THE EDGE"
+	note = _label(overlay, Rect2(65, 354, 490, 90), 19, PAPER)
+	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	note.text = "Build a refuge. Bring people home.\nEvery street is already occupied."
+	action = _button(overlay, Rect2(660, 150, 230, 58), "Start patrol", MINT, resume_game)
+	menu_option = _button(overlay, Rect2(660, 225, 230, 52), "How to play", PAPER, _menu_option_pressed)
+	exit_button = _button(overlay, Rect2(660, 475, 230, 48), "Exit game", GOLD, func(): get_tree().quit())
 
 
 func _next() -> void:
@@ -331,6 +361,8 @@ func resume_game() -> void:
 		inspected = -1
 		restart.emit()
 	ended = false
+	started = true
+	in_main_menu = false
 	stopped = false
 	overlay.hide()
 
@@ -341,8 +373,30 @@ func pause_game() -> void:
 	stopped = true
 	title.text = "Patrol paused"
 	note.text = GUIDE
-	action.text = "Resume"
+	action.text = "Resume patrol"
+	menu_option.text = "Main menu"
+	exit_button.text = "Exit game"
 	overlay.show()
+	in_main_menu = false
+
+
+func _menu_option_pressed() -> void:
+	if menu_option.text == "How to play":
+		note.text = GUIDE
+		menu_option.text = "Back"
+	elif menu_option.text == "Main menu":
+		title.text = "Z–DAY\nFRONTIER"
+		note.text = "Build a refuge. Bring people home.\nEvery street is already occupied."
+		action.text = "Resume patrol" if started else "Start patrol"
+		menu_option.text = "How to play"
+		exit_button.text = "Exit game"
+		in_main_menu = true
+	else:
+		title.text = "Z–DAY\nFRONTIER"
+		note.text = "Build a refuge. Bring people home.\nEvery street is already occupied."
+		action.text = "Resume patrol" if started else "Start patrol"
+		menu_option.text = "How to play"
+		in_main_menu = true
 
 
 var highlighted: Array[int] = []
