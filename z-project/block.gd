@@ -120,9 +120,9 @@ func _update_territory(state: Dictionary) -> void:
 	for block in 25:
 		var owner: int = state.block_owner[block]
 		var level: int = state.block_fortification[block]
-		if owner < 0 or level < 1:
+		if level < 1:
 			continue
-		var tint: Color = Color("#64c895") if owner == 0 else [Color("#e69a55"), Color("#b998ed"), Color("#57cad5")][state.groups[owner - 1].relation + 1]
+		var tint: Color = Color("#a77a4d") if owner < 0 else Color("#64c895") if owner == 0 else [Color("#e69a55"), Color("#b998ed"), Color("#57cad5")][state.groups[owner - 1].relation + 1]
 		var bx := block % 5 * block_size.x
 		var bz := int(block / 5) * block_size.y
 		var base := Vector3(bx, 0, bz)

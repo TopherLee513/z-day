@@ -386,7 +386,8 @@ bool Simulation::search_slot(int id, int slot) {
 
 void Simulation::scavenge(Unit &u) {
     const int room = city.lot(u.tile);
-    if ((!u.active() && (u.group < 0 || u.target_slot < 0)) || !u.hp ||
+    const bool can_scavenge = u.active() || (!u.infected && u.hp > 0 && u.target_slot >= 0);
+    if (!can_scavenge ||
         room < 0 || u.steps || u.recovery) {
         u.search = 0;
         return;
@@ -432,8 +433,7 @@ void Simulation::strike(Unit &a, Unit &b) {
     }
     if (!b.infected && city.contains(b.tile)) {
         const int block = b.tile.y / market.height * City::columns + b.tile.x / market.width;
-        if (state_.block_owner[block] >= 0)
-            damage -= 2 * state_.block_fortification[block];
+        damage -= 2 * state_.block_fortification[block];
     }
     if (!b.infected) b.morale = std::max(0, b.morale - 3);
     b.hp = std::max(0, b.hp - std::max(1, damage - b.armor * 2));
@@ -514,6 +514,10 @@ void Simulation::encounter(int id) {
     a.danger = target;
     if (target < 0) return; // Finish pursuit to the last seen tile only.
     auto &b = state_.units[target];
+    if (!a.infected && !a.active() && a.group < 0 && b.infected && distance(a.tile, b.tile) <= 5) {
+        retreat(id);
+        return;
+    }
     const bool hostile_survivor = !a.infected && !b.infected &&
         ((a.active() && b.group >= 0 && state_.groups[b.group].relation < 0) ||
          (b.active() && a.group >= 0 && state_.groups[a.group].relation < 0) ||
@@ -641,6 +645,28 @@ void Simulation::retreat(int id) {
         const Tile hub = City::local(state_.groups[u.group].block, market.shelter);
         u.leisure = true;
         route(id, hub);
+        return;
+    }
+    if (!u.infected && !u.active() && city.contains(u.tile)) {
+        const int block = u.tile.y / market.height * City::columns + u.tile.x / market.width;
+        Tile safest = city.room(block * int(market.buildings.size()));
+        int best_score = -100000;
+        for (int room = block * int(market.buildings.size());
+             room < (block + 1) * int(market.buildings.size()); ++room) {
+            const Tile candidate = city.room(room);
+            bool occupied = false;
+            int threat_distance = City::width + City::height;
+            for (const auto &other : state_.units) {
+                if (!other.hp) continue;
+                if (other.infected && other.tile == candidate) occupied = true;
+                if (other.infected) threat_distance = std::min(threat_distance, distance(candidate, other.tile));
+            }
+            if (occupied) continue;
+            const int score = std::min(threat_distance, 12) * 30 - distance(u.tile, candidate) * 3;
+            if (score > best_score) { best_score = score; safest = candidate; }
+        }
+        u.leisure = true;
+        route(id, safest);
         return;
     }
     if (u.road) {
@@ -945,7 +971,12 @@ void Simulation::road_expedition(int id) {
 
 void Simulation::routine(int id) {
     auto &u = state_.units[id];
-    if (!u.active() || u.road || u.incubation || u.recovery || u.search || u.steps) return;
+    if (!u.hp || u.infected || u.road || u.incubation || u.recovery || u.search || u.steps) return;
+    if (!u.allied && u.group < 0) {
+        independent_routine(id);
+        return;
+    }
+    if (!u.active()) return;
     if (u.job >= 0 && state_.tick % (60 * ticks_per_second) == (id % 60) * ticks_per_second) {
         int *skill[] = {&u.skills.foraging, &u.skills.carpentry, &u.skills.medicine,
                         &u.skills.cooking, &u.skills.perception};
@@ -978,6 +1009,85 @@ void Simulation::routine(int id) {
         constexpr Tile stops[] = {{8,6},{6,5},{4,6},{7,7},{9,5},{8,4}};
         route(id, City::local(City::blocks / 2, stops[(state_.tick / 100 + id) % 6]));
     }
+}
+
+void Simulation::independent_routine(int id) {
+    auto &u = state_.units[id];
+    if (!city.contains(u.tile)) return;
+    const int block = u.tile.y / market.height * City::columns + u.tile.x / market.width;
+    const Tile refuge = City::local(block, market.shelter);
+    for (auto &item : u.pack) {
+        if (item == Item::medicine && u.hp <= 75) {
+            u.hp = std::min(100, u.hp + 30);
+            item = Item::empty;
+        } else if (item == Item::meals && u.fatigue >= 45) {
+            u.fatigue = std::max(0, u.fatigue - 35);
+            u.morale = std::min(100, u.morale + 8);
+            item = Item::empty;
+        } else if (item == Item::weapon && !u.weapon) {
+            u.weapon = 1;
+            item = Item::empty;
+        } else if (item == Item::ammo && u.weapon && u.ammo < 6) {
+            u.ammo = std::min(24, u.ammo + 6);
+            item = Item::empty;
+        }
+    }
+    auto timber = std::find(u.pack.begin(), u.pack.end(), Item::timber);
+    if (timber != u.pack.end()) {
+        if (!(u.tile == refuge)) {
+            u.target_slot = -1;
+            route(id, refuge);
+            return;
+        }
+        if (state_.block_fortification[block] < 3) {
+            ++state_.block_fortification[block];
+            *timber = Item::empty;
+            earn(u, u.skills.carpentry, 20);
+            return;
+        }
+    }
+    if (u.hp <= 55 || u.fatigue >= 80) {
+        if (city.lot(u.tile) < 0) retreat(id);
+        return;
+    }
+    if (u.count() >= 6) return;
+    int best_room = -1, best_slot = -1, best_score = -10000;
+    const int block_x = block % City::columns, block_y = block / City::columns;
+    for (int candidate_block = 0; candidate_block < City::blocks; ++candidate_block) {
+        const int bx = candidate_block % City::columns, by = candidate_block / City::columns;
+        if (std::abs(bx - block_x) + std::abs(by - block_y) > 2) continue;
+        const Tile shelter = City::local(candidate_block, market.shelter);
+        bool dangerous = false;
+        for (const auto &other : state_.units)
+            if (other.hp && other.infected && distance(shelter, other.tile) <= 2) dangerous = true;
+        if (dangerous) continue;
+        for (int offset = 0; offset < int(market.buildings.size()); ++offset) {
+            const int room = candidate_block * int(market.buildings.size()) + offset;
+            for (int slot = 0; slot < 3; ++slot) {
+                if (state_.searched[room] & (1 << slot)) continue;
+                const Item item = container(room, slot).item;
+                if (!u.fits(item)) continue;
+                bool reserved = false;
+                for (const auto &other : state_.units)
+                    if (&other != &u && other.hp && other.target_slot == slot &&
+                        other.goal == city.room(room)) reserved = true;
+                if (reserved) continue;
+                const int value = item == Item::meals ? (u.fatigue > 25 ? 80 : 48) :
+                    item == Item::medicine ? (u.hp < 90 ? 72 : 36) :
+                    item == Item::timber ? (state_.block_fortification[block] < 3 ? 55 : 20) :
+                    item == Item::weapon ? (u.weapon ? 24 : 52) :
+                    item == Item::ammo ? (u.weapon && u.ammo < 6 ? 48 : 12) : 10;
+                const int score = value - distance(u.tile, city.room(room)) / 2 - ((room + slot + id) % 5);
+                if (score > best_score) { best_score = score; best_room = room; best_slot = slot; }
+            }
+        }
+    }
+    if (best_room >= 0) {
+        u.target_slot = best_slot;
+        route(id, city.room(best_room));
+        return;
+    }
+    if (city.lot(u.tile) < 0) route(id, refuge);
 }
 
 void Simulation::settlement() {

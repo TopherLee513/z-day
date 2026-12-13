@@ -124,6 +124,7 @@ private:
     void neighbors(int id);
     bool route(int id, Tile goal);
     void routine(int id);
+    void independent_routine(int id);
     void settlement();
     void deliver(Unit &unit);
     void arrive(Unit &unit);

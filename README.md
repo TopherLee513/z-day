@@ -10,6 +10,8 @@ Lead six named survivors through 25 connected fictional blocks. Fifty-four survi
 
 Four rival factions begin with five people each. They scavenge supplies across territory they control, recruit when their food and health can support it, retreat hurt members, use medicine, slowly reinforce outposts, and avoid expanding into blocks with nearby infected.
 
+Unaffiliated survivors are active too: they search nearby buildings for supplies, use food and medicine, retreat into safe buildings, and barricade a refuge with scavenged timber. Their appearance and skills persist as they survive and gain experience.
+
 ![A large connected world](docs/district.png)
 
 **Default scenario:** Barcelona-inspired Ash Market. It stays bundled and playable offline. The optional local-city flow uses selected nearby map data; the current prototype downloads and caches that data, while connecting imported streets and buildings to playable navigation remains in progress.
