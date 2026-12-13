@@ -35,7 +35,7 @@ func _test() -> void:
 	scene._tap(camera.unproject_position(Vector3(35.5, 0, 27.5)))
 	for i in 50:
 		scene._physics_process(0.05)
-	if scene.previous.units[0].room != 60 or scene.models[0].position.y < 1:
+	if scene.previous.units[0].room != scene.previous.first_room or scene.models[0].position.y < 1:
 		push_error("Roof order failed")
 		quit(1)
 		return

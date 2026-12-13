@@ -29,7 +29,7 @@ func _test() -> void:
 	_click(hud.roster[0])
 	scene._tap(scene.camera.unproject_position(Vector3(40.5, 0, 26.5)))
 	_advance(90)
-	if scene.previous.units[0].weapon != 1 or not scene.previous.searched[61]:
+	if scene.previous.units[0].weapon != 1 or not scene.previous.searched[scene.previous.first_room + 1]:
 		push_error("Search failed")
 		quit(1)
 		return

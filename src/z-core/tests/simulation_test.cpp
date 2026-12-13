@@ -168,7 +168,7 @@ int main() {
     const auto &s = game.snapshot();
     int indoor = 0, zombies = 0;
     for (auto &u : s.units) {
-        check(city.open(u.tile), "Spawn in wall");
+        if (!city.open(u.tile)) { std::cerr << "blocked spawn id=" << (&u - s.units.data()) << " tile=" << u.tile.x << "," << u.tile.y << " lot=" << city.lot(u.tile) << "\n"; check(false, "Spawn in wall"); }
         indoor += city.lot(u.tile) >= 0;
         zombies += u.infected;
     }

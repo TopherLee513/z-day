@@ -2,7 +2,7 @@ extends Node3D
 
 # Batch the small architectural details by block to keep draw calls low on phones.
 const WALLS := ["#b66e48", "#5a827e", "#d9b687", "#a76551", "#75838b"]
-const HEIGHTS := [1.6, 2.3, 1.25, 1.95, 1.45, 2.7, 3.5]
+const HEIGHTS := [1.6, 2.3, 1.25, 1.95, 1.45, 1.9, 2.3]
 const ROOFS := ["#826d58", "#417078", "#e3dac4", "#995642", "#4b5c63"]
 var volumes: Array[AABB] = []
 var tiles: Array[Transform3D] = []
@@ -59,6 +59,7 @@ func build(size: Vector2i, lots: Array, block: Vector2i) -> void:
 			for i in 7:
 				_building(lots[index], index)
 				index += 1
+			_eixample_details(Vector3(x, 0, y), int(x / block.x) + int(y / block.y) * 5)
 			_batch()
 	for kind in textured:
 		var geometry := BoxMesh.new()
@@ -113,6 +114,28 @@ func _street(size: Vector2i, offset: Vector3) -> void:
 			for sign_z in [-1,1]:
 				_box(pos + Vector3(sign_x * 0.44, -0.06, sign_z * 0.3), Vector3(0.25, 0.2, 0.1), "#23292c")
 
+
+func _eixample_details(origin: Vector3, district: int) -> void:
+	# Diagonal curb cuts open the block corners into broad intersections.
+	var chamfers := [
+		[Vector3(1.45, 0.022, 1.45), PI / 4],
+		[Vector3(14.55, 0.022, 1.45), -PI / 4],
+		[Vector3(1.45, 0.022, 10.55), -PI / 4],
+		[Vector3(14.55, 0.022, 10.55), PI / 4]
+	]
+	for cut in chamfers:
+		_box(origin + cut[0], Vector3(1.15, 0.02, 0.22), "#303c46", cut[1])
+	# A planted interior courtyard sits behind the perimeter buildings.
+	var garden := origin + Vector3(8, 0.025, 6)
+	_box(garden, Vector3(2.8, 0.05, 2.2), "#53644d")
+	for side in [-1, 1]:
+		_box(garden + Vector3(side * 1.5, 0.08, 0), Vector3(0.12, 0.14, 2.5), "#aa9a79")
+		_box(garden + Vector3(0, 0.08, side * 1.3), Vector3(2.9, 0.14, 0.12), "#aa9a79")
+	for point in [Vector3(-0.8,0.16,-0.5), Vector3(0.8,0.16,0.5)]:
+		_box(garden + point, Vector3(0.65, 0.28, 0.55), "#728b51")
+		_box(garden + point + Vector3.UP * 0.24, Vector3(0.16, 0.35, 0.16), "#6a5038")
+	if district % 5 == 2:
+		_box(garden + Vector3(0, 0.12, 0), Vector3(0.8, 0.22, 0.8), "#608b86")
 
 func _roadside(origin: Vector3, district: int) -> void:
 	# Street furniture stays at curb edges, leaving unit silhouettes readable.
