@@ -25,9 +25,10 @@ int main() {
     auto expanding = Simulation().snapshot();
     for (int i = Snapshot::humans + 7 * 4; i < Snapshot::humans + 8 * 4; ++i) expanding.units[i].hp = 0;
     expanding.timber = 10;
+    expanding.food = 10;
     expanding.claimed[12] = true;
     for (int i = 0; i < Snapshot::humans; ++i) expanding.units[i].hp = 0;
-    for (int i = 0; i < 6; ++i) {
+    for (int i = 0; i < 5; ++i) {
         auto &u = expanding.units[i];
         u.hp = 100; u.allied = true; u.group = -1; u.infected = false;
         u.tile = City::home; u.road = true;
@@ -36,9 +37,13 @@ int main() {
     check(!claim.claim_block(0), "Claimed disconnected block");
     check(claim.claim_block(7), "Eligible neighboring block not claimed");
     check(claim.snapshot().claimed[7] && claim.snapshot().expansions == 1 &&
-          claim.snapshot().food == 12 && claim.snapshot().timber == 10,
+          claim.snapshot().food == 0 && claim.snapshot().timber == 8,
           "Expansion rewards or cost incorrect");
-    check(!claim.claim_block(6), "Expansion bypassed crew requirement");
+    check(!claim.claim_block(6), "Expansion bypassed resources");
+    auto short_crew = claim.snapshot();
+    short_crew.food = short_crew.timber = 20;
+    Simulation crew_gate(short_crew, 8);
+    check(!crew_gate.claim_block(6), "Expansion ignored five-survivor minimum");
     auto defended = claim.snapshot();
     auto &zombie = defended.units[Snapshot::humans + 7 * 4];
     zombie.hp = 100; zombie.tile = City::local(6, {4, 4});

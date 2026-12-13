@@ -253,7 +253,7 @@ func build(state: Dictionary, buildings: Array) -> void:
 	all_button = _button(self, Rect2(809, 380, 142, 40), "Select all", PAPER, _all)
 	home_button = _button(self, Rect2(809, 425, 142, 40), "Go home", GOLD, _travel.bind(state.home))
 	_button(self, Rect2(809, 470, 142, 40), "Find unit", BLUE, _find)
-	claim_button = _button(self, Rect2(809, 515, 142, 40), "Claim block", GOLD, func(): choose.emit(-3))
+	claim_button = _button(self, Rect2(809, 515, 142, 40), "Settle block", GOLD, func(): choose.emit(-3))
 	_button(self, Rect2(809, 470, 142, 40), "Road Crew", MINT, func(): choose.emit(-2))
 	pause_button = _button(self, Rect2(809, 560, 142, 38), "Pause", PAPER, pause_game)
 	minus_button = _button(self, Rect2(168, 548, 48, 44), "–", PAPER, func(): zoom.emit(1.25))
@@ -427,20 +427,21 @@ func refresh(s: Dictionary, selected: Array[int], camera: Camera3D) -> void:
 		tag.position = point - Vector2(60, 24)
 	claim_button.disabled = true
 	var target := map.current.x + map.current.y * 5
-	if target >= 0 and target < s.claimed.size() and not s.claimed[target] and s.crew_count >= s.crew_required and s.wood >= s.claim_cost:
+	if target >= 0 and target < s.claimed.size() and not s.claimed[target] and s.crew_count >= s.crew_required and s.wood >= s.claim_wood and s.food >= s.claim_food:
 		for n in range(25):
 			if s.claimed[n] and absi(int(n % 5) - map.current.x) + absi(int(n / 5) - map.current.y) == 1:
 				claim_button.disabled = false
 				break
-	claim_button.text = "Claim  %d wood" % s.claim_cost
+	claim_button.text = "Settle  10 food + 10 wood"
 	if s.claimed[target]:
 		hint.text = "Your territory. Select a neighboring block to expand."
 	elif not claim_button.disabled:
-		hint.text = "Secure this cleared block. Adds 3 meals, 2 wood and 2 wall points."
+		var type: int = s.specialty[target]
+		hint.text = ["Food district: gain 8 meals.", "Lumber district: gain 8 wood.", "Defensive district: gain 6 wall points."][type]
 	elif s.crew_count < s.crew_required:
 		hint.text = "Need %d survivors to claim this block." % s.crew_required
-	elif s.wood < s.claim_cost:
-		hint.text = "Claiming needs %d wood. Send the Road Crew to scavenge." % s.claim_cost
+	elif s.wood < s.claim_wood or s.food < s.claim_food:
+		hint.text = "Settlement costs 10 food and 10 wood. Send out the Road Crew."
 	elif target >= 0 and target < s.claimed.size():
 		hint.text = "Claims must connect to your territory and be cleared."
 	home_button.disabled = selected.is_empty()

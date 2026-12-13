@@ -26,8 +26,13 @@ godot::Dictionary ZSimulation::status() const {
     for (bool value : s.claimed) claimed.push_back(value ? 1 : 0);
     result["claimed"] = claimed;
     result["expansions"] = s.expansions;
-    result["crew_required"] = 6 + s.expansions * 2;
-    result["claim_cost"] = 2 + s.expansions;
+    result["crew_required"] = 5 + s.expansions;
+    result["claim_food"] = 10;
+    result["claim_wood"] = 10;
+    result["specialty"] = godot::PackedInt32Array();
+    godot::PackedInt32Array specialties;
+    for (int i = 0; i < City::blocks; ++i) specialties.push_back((i % City::columns + 2 * (i / City::columns)) % 3);
+    result["specialty"] = specialties;
     result["crew_count"] = simulation_.crew_count();
     result["wood"] = s.timber;
     result["level"] = s.level;

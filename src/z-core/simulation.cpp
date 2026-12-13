@@ -336,20 +336,23 @@ bool Simulation::claim_block(int block) {
         if (state_.claimed[n] && std::abs(n % City::columns - x) +
             std::abs(n / City::columns - y) == 1) adjacent = true;
     if (!adjacent) return false;
-    const int required = 6 + state_.expansions * 2;
-    if (crew_count() < required || state_.timber < 2 + state_.expansions) return false;
+    const int required = 5 + state_.expansions;
+    if (crew_count() < required || state_.timber < 10 || state_.food < 10) return false;
     for (const auto &u : state_.units)
         if (city.contains(u.tile) && u.hp && u.infected &&
             u.tile.x / market.width == x && u.tile.y / market.height == y) return false;
     for (const auto &u : state_.units)
         if (u.active() && city.contains(u.tile) &&
             u.tile.x / market.width == x && u.tile.y / market.height == y) return false;
-    state_.timber -= 2 + state_.expansions;
+    state_.timber -= 10;
+    state_.food -= 10;
     state_.claimed[block] = true;
     ++state_.expansions;
-    state_.food += 3;
-    state_.timber += 2;
-    state_.walls += 2;
+    // Every block has a recognizable specialty for the settlement to exploit.
+    const int specialty = (x + 2 * y) % 3;
+    if (specialty == 0) state_.food += 8;
+    else if (specialty == 1) state_.timber += 8;
+    else state_.walls += 6;
     return true;
 }
 

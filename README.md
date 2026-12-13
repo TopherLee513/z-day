@@ -23,7 +23,7 @@ Lead six named survivors through 25 connected fictional blocks. Fifty-four survi
 
 ### Expand your territory
 
-Select an adjacent block on the minimap and choose **Claim block**. The claim requires at least six living survivors and two wood. Clear infected and friendly survivors from the block first. Each additional claim raises the survivor threshold by two and the wood cost by one. A secured block grants three meals, two wood, and two wall points. Green blocks are secured, gold blocks border your territory, and gray blocks are farther away.
+Select an adjacent block on the minimap and choose **Claim block**. The claim requires at least five living survivors, ten food, and ten wood. Clear infected and friendly survivors from the block first. Each additional claim raises the survivor threshold by one. Blocks specialize in food, lumber, or defense, granting eight units of their resource when settled. Green blocks are secured, gold blocks border your territory, and gray blocks are farther away.
 
 ### Road Crew and free time
 
