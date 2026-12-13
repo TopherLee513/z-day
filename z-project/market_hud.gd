@@ -91,6 +91,12 @@ var inspected := -1
 var bars: Array[ColorRect] = []
 var page := 0
 var next_button: Button
+var crew_panel: Panel
+var crew_button: Button
+var territory_panel: Panel
+var territory_button: Button
+var territory_detail: Label
+var panel_close: Button
 
 const WORK := ["Garden", "Workshop", "Clinic", "Kitchen", "Lookout"]
 const GEAR := ["None", "Sparrow", "Rook", "Kestrel"]
@@ -136,6 +142,7 @@ func _build_base() -> void:
 func _open_base() -> void:
 	if stopped:
 		return
+	_close_drawers()
 	stopped = true
 	base_panel.show()
 	_base_status(map.state)
@@ -255,36 +262,48 @@ func _button(parent: Node, rect: Rect2, caption: String, color: Color, callback:
 
 func build(state: Dictionary, buildings: Array) -> void:
 	lots = buildings
-	for rect in [Rect2(0,0,160,600), Rect2(800,0,160,600), Rect2(160,0,640,60), Rect2(160,540,640,60)]:
-		var panel := ColorRect.new()
-		panel.color = Color(INK.r, INK.g, INK.b, 0.58)
-		panel.position = rect.position
-		panel.size = rect.size
-		add_child(panel)
-	world_button = _button(self, Rect2(60, 6, 91, 42), "World", GOLD, func(): zoom.emit(10.0))
-	_image(self, preload("res://icon.svg"), Rect2(8, 4, 46, 46))
-	heading = _label(self, Rect2(160, 6, 478, 45), 17, PAPER)
-	base_button = _button(self, Rect2(636, 8, 154, 44), "Home block", GOLD, _open_base)
+	var top_backing := ColorRect.new()
+	top_backing.position = Vector2.ZERO
+	top_backing.size = Vector2(960, 52)
+	top_backing.color = Color(INK.r, INK.g, INK.b, 0.68)
+	top_backing.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(top_backing)
+	var bottom_backing := ColorRect.new()
+	bottom_backing.position = Vector2(0, 548)
+	bottom_backing.size = Vector2(960, 52)
+	bottom_backing.color = Color(INK.r, INK.g, INK.b, 0.68)
+	bottom_backing.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(bottom_backing)
+	world_button = _button(self, Rect2(10, 6, 88, 40), "Overview", GOLD, func(): zoom.emit(10.0))
+	_image(self, preload("res://icon.svg"), Rect2(108, 6, 40, 40))
+	heading = _label(self, Rect2(150, 5, 320, 42), 16, PAPER)
+	base_button = _button(self, Rect2(784, 6, 105, 40), "Home", GOLD, _open_base)
+	pause_button = _button(self, Rect2(896, 6, 56, 40), "Pause", PAPER, pause_game)
 	for i in lots.size():
 		var tag := _label(self, Rect2(0, 0, 120, 23), 13, PAPER)
 		tag.add_theme_color_override("font_outline_color", INK)
 		tag.add_theme_constant_override("outline_size", 5)
 		tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		roof_tags.append(tag)
-	map.position = Vector2(8, 53)
-	map.size = Vector2(144, 114)
+	map.position = Vector2(12, 60)
+	map.size = Vector2(152, 120)
 	map.focus_block.connect(func(block): focus_block.emit(block))
 	add_child(map)
 	for i in 4:
 		var key: String = ["Crew", "Meals", "Wood", "Walls"][i]
-		_image(self, symbols.get_icon(key), Rect2(13, 177 + i * 25, 20, 20), [MINT, GOLD, GOLD, BLUE][i])
-		var label := _label(self, Rect2(41, 174 + i * 25, 57, 25), 14, PAPER)
-		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-		label.text = key
-		amounts.append(_label(self, Rect2(97, 174 + i * 25, 56, 25), 15, PAPER))
-	pack = _label(self, Rect2(10, 273, 140, 185), 13, MINT)
+		var x := 490 + i * 68
+		_image(self, symbols.get_icon(key), Rect2(x, 16, 20, 20), [MINT, GOLD, GOLD, BLUE][i])
+		amounts.append(_label(self, Rect2(x + 22, 12, 42, 28), 15, PAPER))
+	crew_panel = Panel.new()
+	crew_panel.position = Vector2(230, 84)
+	crew_panel.size = Vector2(650, 440)
+	crew_panel.add_theme_stylebox_override("panel", _style(Color("#0b1a21", 0.96)))
+	add_child(crew_panel)
+	crew_panel.hide()
+	_label(crew_panel, Rect2(18, 10, 300, 38), 21, GOLD).text = "YOUR CREW"
+	_label(crew_panel, Rect2(18, 48, 610, 25), 13, PAPER).text = "Select a person for details. Use commands below to assign or recall them."
 	for i in PAGE_SIZE:
-		var card := _button(self, Rect2(809, 49 + i * 47, 142, 43), "", MINT, _choose_slot.bind(i))
+		var card := _button(crew_panel, Rect2(18 + (i % 3) * 205, 82 + int(i / 3) * 76, 194, 66), "", MINT, _choose_slot.bind(i))
 		card.toggle_mode = true
 		card.add_theme_font_size_override("font_size", 12)
 		card.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -295,23 +314,26 @@ func build(state: Dictionary, buildings: Array) -> void:
 		meter.position = Vector2(6, 38)
 		card.add_child(meter)
 		health.append(meter)
-	next_button = _button(self, Rect2(809, 5, 142, 39), "Next team", BLUE, _next)
-	multi = _button(self, Rect2(809, 335, 142, 40), "Multi   OFF", PAPER, _toggle_multi)
+	next_button = _button(crew_panel, Rect2(414, 12, 150, 34), "Next team", BLUE, _next)
+	panel_close = _button(crew_panel, Rect2(578, 10, 52, 38), "Close", PAPER, _close_drawers)
+	multi = _button(crew_panel, Rect2(18, 246, 145, 44), "Multi   OFF", PAPER, _toggle_multi)
 	multi.toggle_mode = true
-	all_button = _button(self, Rect2(809, 380, 142, 40), "Select all", PAPER, _all)
-	all_button.tooltip_text = "Select active crew while excluding people assigned to home jobs."
-	home_button = _button(self, Rect2(809, 425, 142, 40), "Go home", GOLD, _travel.bind(state.home))
-	_button(self, Rect2(8, 486, 142, 40), "Find unit", BLUE, _find)
-	claim_button = _button(self, Rect2(809, 515, 142, 40), "Settle block", GOLD, func(): choose.emit(-3))
-	link_button = _button(self, Rect2(8, 532, 142, 40), "Link base", MINT, func(): choose.emit(-4))
-	_button(self, Rect2(809, 470, 142, 40), "Road Crew", MINT, func(): choose.emit(-2))
-	pause_button = _button(self, Rect2(809, 560, 142, 38), "Pause", PAPER, pause_game)
-	minus_button = _button(self, Rect2(168, 548, 48, 44), "–", PAPER, func(): zoom.emit(1.25))
-	plus_button = _button(self, Rect2(224, 548, 48, 44), "+", PAPER, func(): zoom.emit(0.8))
-	box_button = _button(self, Rect2(710, 548, 82, 44), "Box", MINT, func(): pass)
+	box_button = _button(crew_panel, Rect2(173, 246, 145, 44), "Box", MINT, _toggle_box)
 	box_button.toggle_mode = true
-	box_button.toggled.connect(func(on): box_button.text = "Box ON" if on else "Box")
-	hint = _label(self, Rect2(275, 544, 432, 52), 14, PAPER)
+	all_button = _button(crew_panel, Rect2(328, 246, 145, 44), "Select all", PAPER, _all)
+	all_button.tooltip_text = "Select active crew while excluding people assigned to home jobs."
+	home_button = _button(crew_panel, Rect2(483, 246, 145, 44), "Go home", GOLD, _return_home)
+	_button(crew_panel, Rect2(18, 300, 145, 44), "Road Crew", MINT, _select_road_crew)
+	_button(crew_panel, Rect2(173, 300, 145, 44), "Find unit", BLUE, _find)
+	pack_button = _button(crew_panel, Rect2(328, 300, 145, 44), "Pack & jobs", GOLD, _open_pack)
+	groups_button = _button(crew_panel, Rect2(483, 300, 145, 44), "Neighbors", BLUE, _open_neighbors)
+	pack = _label(crew_panel, Rect2(20, 354, 606, 48), 13, MINT)
+	crew_button = _button(self, Rect2(12, 553, 104, 40), "Crew", MINT, open_crew_panel)
+	territory_button = _button(self, Rect2(126, 553, 116, 40), "Block info", GOLD, open_territory_panel)
+	minus_button = _button(self, Rect2(836, 553, 48, 40), "–", PAPER, func(): zoom.emit(1.25))
+	plus_button = _button(self, Rect2(890, 553, 48, 40), "+", PAPER, func(): zoom.emit(0.8))
+	hint = _label(self, Rect2(256, 550, 566, 46), 13, PAPER)
+	_build_territory_panel(state)
 	for tile in state.sites:
 		var food: bool = state.sites[tile] == 1
 		markers[tile] = _button(self, Rect2(0,0,56,36), "FOOD" if food else "WOOD",
@@ -325,8 +347,6 @@ func build(state: Dictionary, buildings: Array) -> void:
 	marquee.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(marquee)
 	marquee.hide()
-	pack_button = _button(self, Rect2(9, 479, 142, 48), "Pack & jobs", GOLD, field.open.bind(false))
-	groups_button = _button(self, Rect2(9, 535, 142, 48), "Neighbors", BLUE, field.open.bind(true))
 	add_child(field)
 	field.build(self)
 	_build_base()
@@ -382,6 +402,91 @@ func build(state: Dictionary, buildings: Array) -> void:
 	controller_cursor.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	controller_cursor.visible = false
 	add_child(controller_cursor)
+
+
+func _build_territory_panel(state: Dictionary) -> void:
+	territory_panel = Panel.new()
+	territory_panel.position = Vector2(292, 150)
+	territory_panel.size = Vector2(376, 300)
+	territory_panel.add_theme_stylebox_override("panel", _style(Color("#0b1a21", 0.97)))
+	add_child(territory_panel)
+	territory_panel.hide()
+	_label(territory_panel, Rect2(18, 12, 260, 40), 22, GOLD).text = "BLOCK STATUS"
+	_button(territory_panel, Rect2(310, 12, 48, 38), "Close", PAPER, _close_drawers)
+	territory_detail = _label(territory_panel, Rect2(22, 62, 332, 145), 16, PAPER)
+	territory_detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	territory_detail.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	claim_button = _button(territory_panel, Rect2(20, 220, 210, 56), "Settle block", GOLD, func(): choose.emit(-3))
+	link_button = _button(territory_panel, Rect2(240, 220, 116, 56), "Link", MINT, func(): choose.emit(-4))
+	territory_detail.text = "Tap a block on the minimap to inspect control, threats, and requirements."
+
+
+func open_crew_panel() -> void:
+	territory_panel.hide()
+	crew_panel.visible = not crew_panel.visible
+	if crew_panel.visible:
+		crew_panel.move_to_front()
+
+
+func open_territory_panel() -> void:
+	crew_panel.hide()
+	territory_panel.visible = not territory_panel.visible
+	if territory_panel.visible:
+		territory_panel.move_to_front()
+		_update_territory_detail(map.state)
+
+
+func _close_drawers() -> void:
+	crew_panel.hide()
+	territory_panel.hide()
+
+
+func _toggle_box() -> void:
+	box_button.text = "Box ON" if box_button.button_pressed else "Box"
+	_close_drawers()
+
+
+func _return_home() -> void:
+	_travel(map.state.home)
+	_close_drawers()
+
+
+func _select_road_crew() -> void:
+	choose.emit(-2)
+	_close_drawers()
+
+
+func _open_pack() -> void:
+	_close_drawers()
+	field.open(false)
+
+
+func _open_neighbors() -> void:
+	_close_drawers()
+	field.open(true)
+
+
+func _update_territory_detail(s: Dictionary, details := "") -> void:
+	if not territory_detail or s.is_empty():
+		return
+	var block := map.current.x + map.current.y * 5
+	var type: int = s.specialty[block]
+	var owner: int = s.block_owner[block]
+	var zone := ["Residential", "Commercial", "Industrial"][type]
+	var block_name := "%s%d" % [char(65 + map.current.x), map.current.y + 1]
+	var status := "Unclaimed"
+	if owner == 0:
+		status = "Your territory  •  Outpost %d/3" % s.block_fortification[block]
+	elif owner > 0:
+		status = "%s territory  •  %d survivors" % [field.GROUPS[owner - 1], s.groups[owner - 1].count]
+	var bonus := ["Gardens and better indoor rest", "Medical and equipment loot", "Timber and ammunition production"][type]
+	var requirements := ""
+	if owner != 0:
+		requirements = "\nClaim: %d survivors • 10 food • 10 wood • clear infected and defenders" % s.crew_required
+	else:
+		requirements = "\nFortify: %d wood • 2 food" % (4 + 2 * int(s.block_fortification[block]))
+	territory_detail.text = "%s   /   %s\n%s\n%s%s" % [block_name, zone, status, details if not details.is_empty() else bonus + requirements]
+	territory_detail.add_theme_color_override("font_color", RED if s.block_infected[block] > 0 else PAPER)
 
 
 func _build_city_setup() -> void:
@@ -534,6 +639,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		field.dismiss()
 	elif base_panel.visible:
 		_close_base()
+	elif crew_panel.visible or territory_panel.visible:
+		_close_drawers()
 	else:
 		return
 	get_viewport().set_input_as_handled()
@@ -566,14 +673,17 @@ func _find() -> void:
 
 func _choose_slot(slot: int) -> void:
 	choose.emit(map.state.crew[page * PAGE_SIZE + slot])
+	_close_drawers()
 
 
 func _all() -> void:
 	choose.emit(-1)
+	_close_drawers()
 
 
 func _toggle_multi() -> void:
 	multi.text = "Multi   ON" if multi.button_pressed else "Multi   OFF"
+	_close_drawers()
 
 
 func _travel(tile: Vector2i) -> void:
@@ -828,6 +938,7 @@ func refresh(s: Dictionary, selected: Array[int], camera: Camera3D) -> void:
 	link_button.text = "Link base"
 	link_button.icon = symbols.get_icon("Link base")
 	link_button.tooltip_text = "Connect neighboring outposts. Costs five wood and five food; linked blocks share specialty yields."
+	_update_territory_detail(s, territory_hint)
 	home_button.disabled = selected.is_empty()
 	pack.text = "Green • Your crew\nBlue • Unaligned\nRed • Infected\n\nRoad Crew  %d / %d\nSelect all skips\nhome job staff." % [s.road_crew_count, s.road_crew_limit]
 	if inspected >= 0 and s.units[inspected].hp:

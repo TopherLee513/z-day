@@ -33,6 +33,7 @@ func _test() -> void:
 		quit(1)
 		return
 	_click(hud.action)
+	hud.open_crew_panel()
 	_click(hud.roster[0])
 	_click(hud.markers[Vector2i(33,27)])
 	_advance(40)
@@ -40,6 +41,7 @@ func _test() -> void:
 		push_error("Food pickup failed")
 		quit(1)
 		return
+	hud.open_crew_panel()
 	_click(hud.home_button)
 	_advance(55)
 	if scene.previous.units[0].deliveries != 1 or scene.previous.food <= 9:

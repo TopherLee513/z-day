@@ -41,6 +41,7 @@ func _test() -> void:
 		push_error("Settlement button does not identify the selected block")
 		quit(1)
 		return
+	hud.open_territory_panel()
 	_click(hud.claim_button)
 	if not hud.toast_label.visible or not "frontier" in hud.toast_label.text.to_lower():
 		push_error("Unavailable settlement did not explain the frontier requirement")

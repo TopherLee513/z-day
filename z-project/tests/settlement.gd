@@ -6,6 +6,7 @@ func _test() -> void:
 	root.add_child(scene)
 	var hud: CanvasLayer = scene.hud
 	_click(hud.action)
+	hud.open_crew_panel()
 	_click(hud.roster[1])
 	_click(hud.base_button)
 	_click(hud.jobs[0])
@@ -26,6 +27,7 @@ func _test() -> void:
 		quit(1)
 		return
 	_click(hud.back)
+	hud.open_crew_panel()
 	_click(hud.roster[0])
 	scene._tap(scene.camera.unproject_position(Vector3(40.5, 0, 26.5)))
 	_advance(90)

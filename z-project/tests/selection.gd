@@ -63,18 +63,22 @@ func _test() -> void:
 		push_error("Independent movement failed")
 		quit(1)
 		return
+	hud.open_crew_panel()
 	_click(hud.multi)
 	_tap(_unit(0))
 	if scene.selected != [1, 0]:
 		push_error("Additive selection failed")
 		quit(1)
 		return
+	hud.open_crew_panel()
 	_click(hud.roster[1])
 	if scene.selected != [0]:
 		push_error("Removal failed")
 		quit(1)
 		return
+	hud.open_crew_panel()
 	_click(hud.multi)
+	hud.open_crew_panel()
 	_click(hud.box_button)
 	_gesture(goal - Vector2(30, 30), _unit(0) + Vector2(25, 30))
 	if scene.selected != [0, 1]:
@@ -88,6 +92,7 @@ func _test() -> void:
 			push_error("Group move failed")
 			quit(1)
 			return
+	hud.open_crew_panel()
 	_click(hud.roster[0])
 	_tap(hud.map.position + Vector2(43, 55))
 	if hud.map.current != Vector2i(1, 2):
@@ -101,6 +106,7 @@ func _test() -> void:
 		push_error("Recruitment failed")
 		quit(1)
 		return
+	hud.open_crew_panel()
 	_click(hud.all_button)
 	if scene.selected.size() < 7:
 		push_error("Select all failed")

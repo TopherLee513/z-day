@@ -298,6 +298,7 @@ func _choose(id: int) -> void:
 		var fortifying: bool = state.block_owner[block] == 0
 		var success: bool = simulation.fortify_block(block) if fortifying else simulation.claim_block(block)
 		_refresh()
+		hud._close_drawers()
 		if success:
 			var block_name := "%s%d" % [char(65 + block % 5), 1 + int(block / 5)]
 			hud.show_feedback("Perimeter improved at %s." % block_name if fortifying else "%s is now yours. Open Neighbors to review the new territory." % block_name, true)
@@ -320,6 +321,7 @@ func _choose(id: int) -> void:
 			if link_found:
 				break
 		_refresh()
+		hud._close_drawers()
 		if link_found:
 			hud.show_feedback("Outposts connected. Their blocks now share zone yields.", true)
 		else:
