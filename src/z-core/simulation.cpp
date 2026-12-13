@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cstdlib>
+#include <iterator>
 
 namespace zday {
 
@@ -94,6 +95,17 @@ bool Simulation::move_to(Tile destination, int id) {
     if (!route(id, city.destination(destination))) return false;
     state_.units[id].job = -1;
     state_.units[id].road = !(destination == City::home);
+    if (state_.units[id].road && state_.units[id].group < 0) {
+        auto &u = state_.units[id];
+        const int block = destination.y / market.height * City::columns + destination.x / market.width;
+        for (int i = 0; i < City::blocks; ++i) {
+            const int row = i / City::columns;
+            const int x = (row % 2) ? City::columns - 1 - (i % City::columns) : i % City::columns;
+            if (row * City::columns + x == block) u.road_cursor = i;
+        }
+        u.road_visited = 0;
+        u.road_returning = u.road_finished = false;
+    }
     state_.units[id].leisure = false;
     if (state_.units[id].steps) {
         state_.units[id].search = 0;
@@ -187,7 +199,10 @@ void Simulation::deliver(Unit &u) {
         else if (item == Item::timber) {
             state_.timber += u.skills.carpentry;
             ++state_.walls;
-        } else continue;
+        } else if (item != Item::empty) {
+            ++state_.stockpile[static_cast<int>(item)];
+        }
+        if (item == Item::empty) continue;
         item = Item::empty;
     }
 }
@@ -429,7 +444,87 @@ bool Simulation::road_crew(int id, bool enabled) {
     u.leisure = false;
     u.target_slot = -1;
     u.search = u.steps = 0;
-    return enabled || route(id, City::home);
+    u.road_visited = 0;
+    u.road_returning = u.road_finished = false;
+    if (enabled) {
+        constexpr int route[] = {0,1,2,3,4,9,8,7,6,5,10,11,12,13,14,19,18,17,16,15,20,21,22,23,24};
+        u.road_cursor = 0;
+        for (int i = 0; i < int(std::size(route)); ++i)
+            if (route[i] == City::blocks / 2) u.road_cursor = i;
+        return true;
+    }
+    u.road_cursor = -1;
+    if (u.tile == City::home) {
+        deliver(u);
+        return true;
+    }
+    return route(id, City::home);
+}
+
+void Simulation::road_expedition(int id) {
+    auto &u = state_.units[id];
+    if (!u.active() || !u.road || u.group >= 0 || u.danger >= 0 || u.incubation ||
+        u.recovery || u.steps || u.search || u.target_slot >= 0 || u.road_finished) return;
+    if (u.road_cursor < 0) {
+        constexpr int route[] = {0,1,2,3,4,9,8,7,6,5,10,11,12,13,14,19,18,17,16,15,20,21,22,23,24};
+        u.road_cursor = 0;
+        const int block = u.tile.y / market.height * City::columns + u.tile.x / market.width;
+        for (int i = 0; i < int(std::size(route)); ++i)
+            if (route[i] == block) u.road_cursor = i;
+    }
+    if (u.road_returning) {
+        if (!(u.tile == City::home)) {
+            route(id, City::home);
+            return;
+        }
+        deliver(u);
+        if (u.road_finished) {
+            u.road = false;
+            u.road_finished = false;
+            u.road_returning = false;
+            return;
+        }
+        if (u.fatigue > 50) return;
+        u.road_returning = false;
+    }
+    if (u.count() >= 5 || u.hp <= 35 || u.fatigue >= 85) {
+        u.road_returning = true;
+        route(id, City::home);
+        if (u.tile == City::home) deliver(u);
+        return;
+    }
+
+    constexpr int order[] = {0,1,2,3,4,9,8,7,6,5,10,11,12,13,14,19,18,17,16,15,20,21,22,23,24};
+    const int block = order[u.road_cursor];
+    for (int site = block * 2; site < block * 2 + 2; ++site) {
+        const Item item = site % 2 ? Item::timber : Item::meals;
+        if (state_.taken[site] || !u.fits(item)) continue;
+        if (route(id, city.supplies[site])) return;
+    }
+    const int first = block * int(market.buildings.size());
+    for (int room = first; room < first + int(market.buildings.size()); ++room) {
+        for (int slot = 0; slot < 3; ++slot) {
+            const Item item = container(room, slot).item;
+            if ((state_.searched[room] & (1 << slot)) || !u.fits(item)) continue;
+            u.target_slot = slot;
+            if (route(id, city.room(room))) return;
+            u.target_slot = -1;
+        }
+    }
+
+    u.road_visited |= std::uint32_t(1) << block;
+    if (u.road_visited == ((std::uint32_t(1) << City::blocks) - 1)) {
+        u.road_returning = u.road_finished = true;
+        route(id, City::home);
+        if (u.tile == City::home) {
+            deliver(u);
+            u.road = false;
+            u.road_returning = u.road_finished = false;
+        }
+        return;
+    }
+    u.road_cursor = (u.road_cursor + 1) % City::blocks;
+    route(id, City::local(order[u.road_cursor], market.shelter));
 }
 
 void Simulation::routine(int id) {
@@ -593,6 +688,10 @@ void Simulation::neighbors(int id) {
                 break;
             }
         }
+        return;
+    }
+    if (u.road && u.group < 0) {
+        if ((state_.tick + id * 7) % 40 == 0) road_expedition(id);
         return;
     }
     if (u.group < 0 || u.search || (state_.tick + id * 7) % 40) return;

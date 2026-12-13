@@ -21,7 +21,7 @@ The Android ARM64 debug package is built through scripts/build-godot-exports.sh.
 ### 2. Survivor progression and better field decisions
 
 - Give experience for scavenging, fighting, healing, building, and successful expeditions. Tie skill gains to the action performed and show progress to the next level.
-- Improve Road Crew behavior with explicit roles, threat responses, return-to-shelter decisions, fatigue limits, and safer routes.
+- Extend Road Crew from single orders to block-by-block district sweeps. Loot buildings, roadside supplies, and infected remains; return to unload and recover when hurt, tired, or carrying a full pack.
 - Make equipment choices understandable. Report weapon and armor tiers, compare found gear, and let the player override automatic equipment.
 - Test progression caps, skill effects, combat retreat, and group orders under injury and infection risk.
 

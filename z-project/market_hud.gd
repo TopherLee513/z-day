@@ -366,7 +366,7 @@ func _update_roster() -> void:
 		if u.leisure:
 			detail = "Rest"
 		if u.road:
-			detail = "Road"
+			detail = "Returning" if u.road_returning else "Road"
 		if u.cargo:
 			detail = LOADS[u.cargo]
 		if u.danger >= 0:

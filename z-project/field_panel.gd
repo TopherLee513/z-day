@@ -104,5 +104,9 @@ func refresh(s: Dictionary) -> void:
 			boxes[i].disabled = empty or not u.fits[i]
 			boxes[i].text = FIXTURES[kind] + ("\nEmpty" if empty else ("\nSearch" if u.fits[i] else "\nNo space"))
 	info.text = "Tap rations or water to recover fatigue. Bandages restore HP. Gear equips automatically."
+	if u.road:
+		info.text = "Road Crew sweeps blocks, loots containers, and returns when the pack is nearly full or fatigue rises."
+	var stockpile: PackedInt32Array = s.stockpile
+	info.text += "\nHome stores  /  Bandages %d  •  Water %d" % [stockpile[3], stockpile[4]]
 	if u.room < 0 or u.moving:
 		info.text += "\nEnter a building to search its containers."

@@ -43,6 +43,9 @@ struct Unit {
     int distance = 0, deliveries = 0, steps = 0;
     std::array<Item, 6> pack{};
     int armor = 0, target_slot = -1;
+    int road_cursor = -1;
+    std::uint32_t road_visited = 0;
+    bool road_returning = false, road_finished = false;
     int count() const;
     Item cargo() const;
     bool fits(Item item) const;
@@ -68,6 +71,7 @@ struct Snapshot {
     std::array<Unit, population> units{};
     std::array<bool, city.supplies.size()> taken{};
     std::array<int, city.buildings.size()> searched{};
+    std::array<int, 7> stockpile{};
     std::array<bool, population> looted_corpses{}; // Three independent depletion bits per room.
     int timber = 0, level = 1, growth = 0, missed = 0;
     int upgrade_cost() const { return level < 3 ? 2 * level + 1 : 0; }
@@ -112,6 +116,7 @@ private:
     void deliver(Unit &unit);
     void arrive(Unit &unit);
     void scavenge(Unit &unit);
+    void road_expedition(int id);
     void encounter(int id);
     void strike(Unit &a, Unit &b);
     static void turn(Unit &unit);

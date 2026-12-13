@@ -27,7 +27,7 @@ Select an adjacent block on the minimap and choose **Claim block**. The claim re
 
 ### Road Crew and free time
 
-Direct movement orders away from home put the selected people on Road Crew duty. Use **Pack & jobs** to switch one person explicitly. **Road Crew** selects everyone deployed. They get a combat bonus and keep their orders until you send them home or assign them elsewhere. **Go home** returns the selection to C3, deposits food and timber, and releases them for automatic duties.
+Direct movement orders away from home put the selected people on Road Crew duty. Use **Pack & jobs** to switch one person explicitly. Road Crew survivors autonomously sweep the city block by block, loot buildings, roadside supplies, and nearby infected remains, then return when their packs fill or they are hurt or exhausted. Food and timber go to settlement resources; medicine and water go into the home stockpile. They get a combat bonus and keep their orders until you send them home or assign them elsewhere. **Go home** recalls them to C3.
 
 After the opening ten seconds, available residents choose a safe vacancy according to their skills. Occupied jobs remain reserved during staggered breaks. Free time lets residents wander around C3 and restores morale. Taking damage and missing meals hurt morale. Below 30 morale, movement costs extra fatigue. A manual job assignment overrides the automatic choice.
 

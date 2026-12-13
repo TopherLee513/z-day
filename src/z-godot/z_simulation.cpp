@@ -38,6 +38,9 @@ godot::Dictionary ZSimulation::status() const {
     result["specialty"] = specialties;
     result["crew_count"] = simulation_.crew_count();
     result["wood"] = s.timber;
+    godot::PackedInt32Array stockpile;
+    for (int count : s.stockpile) stockpile.push_back(count);
+    result["stockpile"] = stockpile;
     result["level"] = s.level;
     result["cost"] = s.upgrade_cost();
     result["growth"] = s.growth * 100 / grow_ticks;
@@ -106,6 +109,7 @@ godot::Dictionary ZSimulation::status() const {
         p["level"] = u.level;
         p["armor"] = u.armor;
         p["road"] = u.road;
+        p["road_returning"] = u.road_returning;
         p["morale"] = u.morale;
         p["leisure"] = u.leisure;
         p["group"] = u.group;
