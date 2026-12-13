@@ -12,6 +12,7 @@ int distance(Tile a, Tile b) {
 }
 
 Simulation::Simulation(std::uint32_t seed) : random_(seed), roam_(seed) {
+    state_.claimed[City::blocks / 2] = true;
     constexpr int blocks[] = {12,0,7,4,11,13,20,17,24,1,2,3,5,6,8,9,10,14,15,16,18,19,21,22,23,12,12};
     constexpr Tile rally[] = {{5,6},{11,6},{5,5},{11,5}};
     for (int i = 0; i < Snapshot::humans; ++i) {
@@ -316,6 +317,39 @@ bool Simulation::assign(int id, int job) {
     if (!move_to(room, id)) return false;
     u.road = false;
     u.job = job;
+    return true;
+}
+
+int Simulation::crew_count() const {
+    int count = 0;
+    for (const auto &u : state_.units) if (u.active()) ++count;
+    return count;
+}
+
+bool Simulation::claim_block(int block) {
+    if (state_.outcome != Outcome::playing || block < 0 || block >= City::blocks ||
+        state_.claimed[block]) return false;
+    const int home = City::blocks / 2;
+    const int x = block % City::columns, y = block / City::columns;
+    bool adjacent = false;
+    for (int n = 0; n < City::blocks; ++n)
+        if (state_.claimed[n] && std::abs(n % City::columns - x) +
+            std::abs(n / City::columns - y) == 1) adjacent = true;
+    if (!adjacent) return false;
+    const int required = 6 + state_.expansions * 2;
+    if (crew_count() < required || state_.timber < 2 + state_.expansions) return false;
+    for (const auto &u : state_.units)
+        if (city.contains(u.tile) && u.hp && u.infected &&
+            u.tile.x / market.width == x && u.tile.y / market.height == y) return false;
+    for (const auto &u : state_.units)
+        if (u.active() && city.contains(u.tile) &&
+            u.tile.x / market.width == x && u.tile.y / market.height == y) return false;
+    state_.timber -= 2 + state_.expansions;
+    state_.claimed[block] = true;
+    ++state_.expansions;
+    state_.food += 3;
+    state_.timber += 2;
+    state_.walls += 2;
     return true;
 }
 

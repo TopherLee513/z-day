@@ -21,6 +21,14 @@ godot::Dictionary ZSimulation::status() const {
     result["block"] = godot::Vector2i(market.width, market.height);
     result["food"] = s.food;
     result["walls"] = s.walls;
+    result["claimed"] = godot::PackedByteArray();
+    godot::PackedByteArray claimed;
+    for (bool value : s.claimed) claimed.push_back(value ? 1 : 0);
+    result["claimed"] = claimed;
+    result["expansions"] = s.expansions;
+    result["crew_required"] = 6 + s.expansions * 2;
+    result["claim_cost"] = 2 + s.expansions;
+    result["crew_count"] = simulation_.crew_count();
     result["wood"] = s.timber;
     result["level"] = s.level;
     result["cost"] = s.upgrade_cost();

@@ -2,6 +2,7 @@ extends CanvasLayer
 
 signal zoom(factor: float)
 var world_button: Button
+var claim_button: Button
 var box_button: Button
 var minus_button: Button
 var plus_button: Button
@@ -252,7 +253,8 @@ func build(state: Dictionary, buildings: Array) -> void:
 	all_button = _button(self, Rect2(809, 380, 142, 40), "Select all", PAPER, _all)
 	home_button = _button(self, Rect2(809, 425, 142, 40), "Go home", GOLD, _travel.bind(state.home))
 	_button(self, Rect2(809, 470, 142, 40), "Find unit", BLUE, _find)
-	_button(self, Rect2(809, 515, 142, 40), "Road Crew", MINT, func(): choose.emit(-2))
+	claim_button = _button(self, Rect2(809, 515, 142, 40), "Claim block", GOLD, func(): choose.emit(-3))
+	_button(self, Rect2(809, 470, 142, 40), "Road Crew", MINT, func(): choose.emit(-2))
 	pause_button = _button(self, Rect2(809, 560, 142, 38), "Pause", PAPER, pause_game)
 	minus_button = _button(self, Rect2(168, 548, 48, 44), "–", PAPER, func(): zoom.emit(1.25))
 	plus_button = _button(self, Rect2(224, 548, 48, 44), "+", PAPER, func(): zoom.emit(0.8))
@@ -423,6 +425,14 @@ func refresh(s: Dictionary, selected: Array[int], camera: Camera3D) -> void:
 			if i == 0:
 				tag.text += " %d%%" % s.growth
 		tag.position = point - Vector2(60, 24)
+	claim_button.disabled = true
+	var target := map.current.x + map.current.y * 5
+	if target >= 0 and target < s.claimed.size() and not s.claimed[target] and s.crew_count >= s.crew_required and s.wood >= s.claim_cost:
+		for n in range(25):
+			if s.claimed[n] and absi(int(n % 5) - map.current.x) + absi(int(n / 5) - map.current.y) == 1:
+				claim_button.disabled = false
+				break
+	claim_button.text = "Claim  %d wood" % s.claim_cost
 	home_button.disabled = selected.is_empty()
 	pack.text = "Green • Crew\nBlue • Survivors\nRed • Infected\n\nTap the map\nto explore."
 	if inspected >= 0 and s.units[inspected].hp:

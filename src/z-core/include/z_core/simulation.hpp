@@ -59,6 +59,8 @@ struct Group {
 };
 
 struct Snapshot {
+    std::array<bool, City::blocks> claimed{};
+    int expansions = 0;
     std::array<Group, 4> groups{{{0,0},{4,-1},{20,1},{24,0}}};
     static constexpr int humans = City::blocks * 2 + 4, population = humans + City::blocks * 4;
     std::array<Unit, population> units{};
@@ -75,6 +77,7 @@ struct Snapshot {
 
 class Simulation {
 public:
+    int crew_count() const;
     static constexpr int width = City::width, height = City::height, ticks_per_second = 20;
     static constexpr auto &buildings = city.buildings;
     explicit Simulation(std::uint32_t seed = 1);
@@ -83,6 +86,7 @@ public:
     [[nodiscard]] bool move_to(Tile destination, int id = 0);
     [[nodiscard]] bool assign(int id, int job);
     [[nodiscard]] bool upgrade();
+    [[nodiscard]] bool claim_block(int block);
     [[nodiscard]] bool search_slot(int id, int slot);
     [[nodiscard]] bool use_item(int id, int slot);
     [[nodiscard]] bool road_crew(int id, bool enabled);

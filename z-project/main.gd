@@ -191,6 +191,11 @@ func _position_units(state: Dictionary) -> void:
 
 
 func _choose(id: int) -> void:
+	if id == -3:
+		var block := hud.map.current.x + hud.map.current.y * 5
+		simulation.claim_block(block)
+		_refresh()
+		return
 	if hud.stopped:
 		return
 	if id == -2:
