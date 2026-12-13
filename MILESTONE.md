@@ -67,7 +67,7 @@ For Web, validate whether the pinned extension and template work together in the
 ## 1. Playable graybox
 
 - [x] Build the synthetic city block and verify obstacle-aware movement in C++ and Godot.
-- [x] Connect nine Ash Market blocks and validate every room, street cell and supply destination.
+- [x] Connect 25 Ash Market blocks, add four starting survivors, and validate all 4,800 street cells and 125 roofs.
 - [x] Deliver supplies and recruit nearby survivors. Resolve district clearance or crew loss.
 - [x] Support shared rooms, doorway sight, pursuit to last sighting, contact damage, fatigue, recovery and conversion with skill loss.
 - [x] Select and move individuals or groups by tap, roster and drag box. Track named survivors, gender, skills, cargo, distance and deliveries.

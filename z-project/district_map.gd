@@ -18,7 +18,7 @@ func _draw() -> void:
 	for y in 5:
 		for x in 5:
 			var rect := Rect2(Vector2(x, y) * cell, cell).grow(-1)
-			draw_rect(rect, Color("#31454b"))
+			draw_rect(rect, Color("#80592e") if x == 2 and y == 2 else Color("#31454b"))
 
 	if state.is_empty():
 		return

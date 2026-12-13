@@ -35,7 +35,7 @@ func _ready() -> void:
 	hud.upgrade_block.connect(_upgrade)
 	hud.choose.connect(_choose)
 	hud.travel.connect(_travel)
-	hud.focus_block.connect(_focus)
+	hud.focus_block.connect(_jump)
 	hud.zoom.connect(_zoom)
 	hud.restart.connect(_restart)
 	hud.field.action.connect(_field_action)
@@ -78,6 +78,11 @@ func _restart() -> void:
 	simulation = ZSimulation.new()
 	simulation.set_seed(randi_range(1, 2147483646))
 	_focus(Vector2i(2, 2))
+
+
+func _jump(block: Vector2i) -> void:
+	camera.size = 15
+	_focus(block)
 
 
 func _focus(block: Vector2i) -> void:

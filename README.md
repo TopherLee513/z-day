@@ -6,15 +6,15 @@ See the [implementation roadmap](ROADMAP.md) for feature order and [AGENTS.md](A
 
 ## Play Ash Market
 
-Lead two survivors through nine connected fictional blocks. Eighteen people and 36 infected start in small groups across 45 buildings and surrounding streets. Clear every infected and pending infection to win. Losing the entire controlled crew ends the run. There is no deadline.
+Lead six named survivors through 25 connected fictional blocks. Fifty-four survivors and 100 infected start in small groups across 125 buildings and surrounding streets. Clear every infected and pending infection to win. Losing the entire controlled crew ends the run. There is no deadline.
 
-![One connected world](docs/streets.png)
+![A large connected world](docs/district.png)
 
-**First run** — Select Mara and tap the workshop roof in B2. Once she arrives, open **Pack & jobs** and search the wardrobe. While she scavenges, Eli can tend the rooftop garden. Send Mara home to deliver the materials she collects and resume automatic work.
+**First run** — Select Mara and tap the workshop roof in C3. Once she arrives, open **Pack & jobs** and search the wardrobe. While she scavenges, Eli can tend the rooftop garden. Send Mara home to deliver the materials she collects and resume automatic work.
 
 ### Explore and command
 
-- Drag the street view to pan. Zoom with + and − or the mouse wheel. Arrow keys pan on desktop. Tap the minimap to jump to a block. The white rectangle shows the current view. All nine blocks simulate continuously.
+- Drag the street view to pan. Zoom with + and − or the mouse wheel. Arrow keys pan on desktop. Tap the minimap to jump to a block. The white rectangle shows the current view. All 25 blocks simulate continuously.
 - Tap a survivor or name to select them. Toggle **Box** for drag selection. **Multi** and Shift toggle individual membership. **Find unit** centers on the inspected person's block.
 - Tap a street or roof to move the selection. A building has one shared interior behind its south door. Figures on roofs represent occupants. Tap open ground to leave.
 - Approach unattached blue survivors within two cells and clear sight to recruit them. Select a different destination to redirect a group while traveling.
@@ -23,7 +23,7 @@ Lead two survivors through nine connected fictional blocks. Eighteen people and 
 
 ### Road Crew and free time
 
-Direct movement orders away from home put the selected people on Road Crew duty. Use **Pack & jobs** to switch one person explicitly. **Road Crew** selects everyone deployed. They get a combat bonus and keep their orders until you send them home or assign them elsewhere. **Go home** returns the selection to B2, deposits food and timber, and releases them for automatic duties.
+Direct movement orders away from home put the selected people on Road Crew duty. Use **Pack & jobs** to switch one person explicitly. **Road Crew** selects everyone deployed. They get a combat bonus and keep their orders until you send them home or assign them elsewhere. **Go home** returns the selection to C3, deposits food and timber, and releases them for automatic duties.
 
 After the opening ten seconds, available residents choose a safe vacancy according to their skills. Occupied jobs remain reserved during staggered breaks. Free time lets residents wander around B2 and restores morale. Taking damage and missing meals hurt morale. Below 30 morale, movement costs extra fatigue. A manual job assignment overrides the automatic choice.
 
@@ -31,7 +31,7 @@ After the opening ten seconds, available residents choose a safe vacancy accordi
 
 ![Container search and individual pack](docs/containers.png)
 
-Each of 45 buildings holds three individually depleted containers. A question mark means something remains. The first search starts automatically while stationary and out of combat. Open **Pack & jobs** inside a building to pick a specific fixture. Each search takes three seconds. Interrupted or competing searches cannot duplicate loot.
+Each of 125 buildings holds three individually depleted containers. A question mark means something remains. [See the new start screen](docs/start.png), [city overview](docs/district.png), and [home block](docs/home-block.png). The first search starts automatically while stationary and out of combat. Open **Pack & jobs** inside a building to pick a specific fixture. Each search takes three seconds. Interrupted or competing searches cannot duplicate loot.
 
 - Six slots per person hold rations, water, timber and bandages. Tap a usable slot to consume it. Water or rations remove 40 fatigue. Bandages restore up to 30 HP.
 - Separate fictional weapon and armor slots upgrade automatically to tier three. Armor reduces incoming damage. Shooting contributes to the Road Crew combat bonus when equipped.
@@ -40,7 +40,7 @@ Each of 45 buildings holds three individually depleted containers. A question ma
 
 ### Neighboring communities
 
-Four groups occupy corner blocks. They search the same rooms as the player, carry resources back, and build up to level three. Stacked crates indicate construction levels. Higher levels improve local defense. Orange crews are hostile, purple crews neutral and cyan crews allied. Tap **Neighbors** to check their population and supplies. A two-meal gift moves relations one step toward alliance. Living allies with surplus food send a meal at dinner.
+Four groups occupy the city corners. They search the same rooms as the player, carry resources back, and build up to level three. Stacked crates indicate construction levels. Higher levels improve local defense. Orange crews are hostile, purple crews neutral and cyan crews allied. Tap **Neighbors** to check their population and supplies. A two-meal gift moves relations one step toward alliance. Living allies with surplus food send a meal at dinner.
 
 [View the neighbors panel](docs/neighbors.png)
 
@@ -53,9 +53,9 @@ Select one survivor and open **Home block** to assign them to a vacant building.
 | --- | --- |
 | Garden | Harvest two meals per plot every 40 seconds. Growth pauses when vacant. |
 | Workshop | Restore two wall points every 20 seconds, up to 8, 12 or 16 by level. |
-| Clinic | Recover three HP plus the medic’s skill every five seconds for crew out of combat in B2. |
+| Clinic | Recover three HP plus the medic’s skill every five seconds for crew out of combat in C3. |
 | Kitchen | Save one meal at dinner if stocked. A cook with skill 4 or higher saves a second when two meals are available. |
-| Lookout | Extend wall protection to crew across B2. |
+| Lookout | Extend wall protection to crew across C3. |
 
 Dinner is every 90 seconds. Each crew member needs one meal. Missing dinner costs 20 HP and raises fatigue to 100%. Upgrades cost three then five wood. Each adds a rooftop plot and four wall points. A green rooftop light shows a working facility.
 

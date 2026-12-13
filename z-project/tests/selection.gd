@@ -34,8 +34,17 @@ func _test() -> void:
 		push_error("Full district zoom failed")
 		quit(1)
 		return
-	scene._zoom(1.0 / 5.0)
-	scene._focus(Vector2i(2, 2))
+	_tap(hud.map.position + Vector2(12, 10))
+	if scene.camera.size != 15 or hud.map.current != Vector2i.ZERO:
+		push_error("Overview jump failed")
+		quit(1)
+		return
+	_click(hud.world_button)
+	if scene.camera.size != 75 or hud.roster.size() != 6:
+		push_error("World shortcut or roster failed")
+		quit(1)
+		return
+	_tap(hud.map.position + hud.map.size / 2)
 	var goal: Vector2 = scene.camera.unproject_position(Vector3(38.5, 0, 29.5))
 	_tap(goal)
 	_advance(5)
