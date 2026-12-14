@@ -4,7 +4,7 @@
 
 Open the Barcelona-inspired Ash Market campaign with a short, comic-book-like sequence. Follow Mara running back to C3, reveal the people holding the home block together, and end on the city the player will have to survive. The scene should make the settlement feel lived in before the player sees its meters and menus.
 
-The intro is a story presentation. It does not advance simulation time, consume supplies, injure anyone, or prescribe a permanent job assignment. When it ends, the normal campaign begins and the player can select and control any survivor in the starting crew.
+The intro is a story presentation. It does not advance simulation time, consume supplies, injure anyone, or prescribe a permanent job assignment. The first **Start patrol** plays it before the campaign begins. **Story recap** replays it from the title screen without changing the world. Loading a save skips it. When the first showing ends, the normal campaign begins at C3 and the player can select any survivor.
 
 ## The lead
 
@@ -14,7 +14,7 @@ Give her a recognizable silhouette: a weathered courier jacket with a faded oran
 
 ## The opening page
 
-Target length: **35–45 seconds**, with tap-to-advance and a visible **Skip** button. Use seven illustrated panels. The transitions can pan and zoom across one wide comic-page composition, or move between separate full-screen panel illustrations with matching camera motion. Keep the world still during the sequence; start the simulation clock on the first playable frame.
+Target length: **35–45 seconds**, with tap-to-advance, keyboard advance, and a visible **Skip** button. The game pans and zooms over the seven panels of one portrait page, in story order. Captions and dialogue are subtitled in a high-contrast lower band; the header names the location and panel. The world stays still, and the simulation clock starts on the first playable frame.
 
 | Panel | Picture and camera | Caption, dialogue, and sound |
 |---|---|---|
@@ -28,9 +28,9 @@ Target length: **35–45 seconds**, with tap-to-advance and a visible **Skip** b
 
 ## Concept artwork
 
-These generated images establish a first visual direction. The page uses empty caption boxes and speech balloons so final dialogue can be lettered separately; treat fine details and character continuity as concept art to review against the in-game cast before shipping.
+These images establish the visual direction. The page keeps its caption boxes and speech balloons clear; the opening overlays the final dialogue as subtitles so it stays legible at phone scale. Treat fine details and character continuity as concept art to review against the in-game cast before shipping.
 
-- Story page: [INTRO_PAGE_0.png](z-project/story/INTRO_PAGE_0.png), 1536 × 1024 landscape.
+- Story page: [INTRO_PAGE_0.png](z-project/story/INTRO_PAGE_0.png), 1024 × 1536 portrait, the same resolution as the cover.
 - Cover: [Z_DAY_COMIC_COVER.png](z-project/story/Z_DAY_COMIC_COVER.png), 1024 × 1536 portrait.
 
 ![Z-Day: Ash Market comic cover](z-project/story/Z_DAY_COMIC_COVER.png)
@@ -39,7 +39,7 @@ These generated images establish a first visual direction. The page uses empty c
 
 ## Hand-off to play
 
-Start the campaign at C3 with the six-person crew in or around their home block, consistent with the current scenario setup. Keep Mara selected for the first few seconds so the player has a clear visual anchor. Show all six survivor portraits immediately; tapping another portrait or survivor switches selection to that person. Do not lock the player to Mara or force a tutorial route.
+Start the campaign at C3 with the six-person crew in or around their home block, consistent with the current scenario setup. The intro does not force Mara as the selected or controlled character. Show all six survivor portraits immediately; tapping another portrait or survivor switches selection to that person.
 
 Use one brief, dismissible prompt: **“Tap a survivor to inspect them. Tap the street to give selected survivors a destination.”** A second prompt can point to **Home Block** and **Road Crew** later, after the player has looked around. Avoid covering the city view with a dialogue wall.
 
@@ -65,7 +65,7 @@ Present later pages as short, skippable event cards or an optional **Story Recap
 - [ ] Finalize the opening illustration style and Mara's model reference.
 - [ ] Draw the seven panels, including a wide establishing image that can bridge into the playable camera.
 - [ ] Create consistent poses and outfit sheets for Mara, Eli, Jo, Vic, Nina, and Cal.
-- [ ] Add camera interpolation, panel timing, captions, subtitles, skip, and replay.
+- [x] Add camera interpolation, panel timing, captions, subtitles, skip, and replay.
 - [ ] Mix a short gate-impact cue and music transition without replacing or interrupting the existing menu/gameplay tracks.
 - [ ] Verify the sequence at phone safe areas and desktop aspect ratios; verify skip and replay on touch, keyboard, and controller.
 - [ ] Confirm watched, skipped, and replayed intros all start from the same saved-world state and simulation tick.

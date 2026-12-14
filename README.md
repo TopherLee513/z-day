@@ -4,7 +4,7 @@ A 3D zombie survival campaign with a portable C++ simulation and a Godot client.
 
 See the [Barcelona-inspired district notes](docs/barcelona-eixample.md), [location-aware world design](docs/location-aware-world.md), [horde infestation plan](docs/zombie-infestation-plan.md), [optional AR plan](docs/ar-mode-plan.md), [implementation roadmap](ROADMAP.md), and [AGENTS.md](AGENTS.md) for contributor instructions.
 
-The proposed comic-book campaign opening is documented in [INTRO.md](INTRO.md).
+The illustrated seven-panel campaign opening, with dialogue, location labels, panel camera moves, skip, and replay, is documented in [INTRO.md](INTRO.md). **Story recap** is available from the title screen.
 
 ## Play Ash Market
 
@@ -40,7 +40,7 @@ Single-selecting a survivor opens their dossier and follows them with the camera
 
 - Drag the street view to pan. Zoom with + and − or the mouse wheel. Arrow keys pan on desktop. Tap the minimap to jump to a block. The white rectangle shows the current view. All 25 blocks simulate continuously.
 - Touch uses tap select/order and drag pan. PC uses left click to select, right click to move, Shift to add to selection, drag to pan, wheel to zoom, and WASD or arrows to pan. Controller uses the left stick to pan, right stick to move the pointer, A to select/order, B to clear selection, X to toggle group select, and LB/RB to zoom.
-- Tap a survivor or name to select them. Toggle **Box** for drag selection. **Multi** and Shift toggle individual membership. **Select all** skips survivors assigned to home jobs; **Find unit** centers on the inspected person's block.
+- Tap a survivor or name to select them. Use **Box** on the bottom HUD for drag selection; Shift-drag also works. **Multi** and Shift toggle individual membership. **Select all** skips survivors assigned to home jobs; **Find unit** centers on the inspected person's block.
 - Tap a street or roof to move the selection. A building has one shared interior behind its south door. Figures on roofs represent occupants. Tap open ground to leave.
 - Approach unattached blue survivors within two cells and clear sight to recruit them. Select a different destination to redirect a group while traveling.
 

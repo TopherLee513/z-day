@@ -11,6 +11,8 @@ const RELATIONS := [Color("#ff9944"), Color("#bf9bfe"), Color("#62d6e6")]
 signal travel(tile: Vector2i)
 signal choose(id: int)
 signal restart
+signal start_campaign
+signal replay_story
 signal focus_block(block: Vector2i)
 signal toggle_music
 signal toggle_effects
@@ -68,6 +70,7 @@ var overlay: Panel
 var title: Label
 var note: Label
 var action: Button
+var story_button: Button
 var menu_option: Button
 var exit_button: Button
 var music_button: Button
@@ -372,11 +375,9 @@ func build(state: Dictionary, buildings: Array, types: Array) -> void:
 	panel_close = _button(crew_panel, Rect2(562, 10, 48, 40), "Close", PAPER, _close_drawers)
 	multi = _button(crew_panel, Rect2(18, 280, 142, 44), "Multi   OFF", PAPER, _toggle_multi)
 	multi.toggle_mode = true
-	box_button = _button(crew_panel, Rect2(170, 280, 142, 44), "Box", MINT, _toggle_box)
-	box_button.toggle_mode = true
-	all_button = _button(crew_panel, Rect2(322, 280, 142, 44), "Select all", PAPER, _all)
+	all_button = _button(crew_panel, Rect2(170, 280, 142, 44), "Select all", PAPER, _all)
 	all_button.tooltip_text = "Select active crew while excluding people assigned to home jobs."
-	home_button = _button(crew_panel, Rect2(474, 280, 142, 44), "Go home", GOLD, _return_home)
+	home_button = _button(crew_panel, Rect2(322, 280, 142, 44), "Go home", GOLD, _return_home)
 	var crew_order_button := _button(crew_panel, Rect2(18, 332, 142, 44), "Road Crew", MINT, _select_road_crew)
 	crew_order_button.icon = symbols.get_icon("Road Crew")
 	var find_button := _button(crew_panel, Rect2(170, 332, 142, 44), "Find unit", BLUE, _find)
@@ -390,9 +391,13 @@ func build(state: Dictionary, buildings: Array, types: Array) -> void:
 	crew_button.icon = symbols.get_icon("Crew")
 	territory_button = _button(self, Rect2(132, 548, 128, 44), "Block", GOLD, open_territory_panel)
 	territory_button.icon = symbols.get_icon("Settle block")
+	box_button = _button(self, Rect2(272, 548, 108, 44), "Box", MINT, _toggle_box)
+	box_button.toggle_mode = true
+	box_button.icon = symbols.get_icon("Box select")
+	box_button.tooltip_text = "Drag across survivors to select multiple. Shift-drag also works."
 	minus_button = _button(self, Rect2(812, 548, 48, 44), "–", PAPER, func(): zoom.emit(1.25))
 	plus_button = _button(self, Rect2(868, 548, 48, 44), "+", PAPER, func(): zoom.emit(0.8))
-	hint = _label(self, Rect2(272, 545, 358, 48), 14, PAPER)
+	hint = _label(self, Rect2(388, 545, 242, 48), 13, PAPER)
 	time_scale_button = OptionButton.new()
 	time_scale_button.position = Vector2(642, 548)
 	time_scale_button.size = Vector2(150, 44)
@@ -456,12 +461,14 @@ func build(state: Dictionary, buildings: Array, types: Array) -> void:
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	note.text = "Build a refuge. Bring people home.\nEvery street is already occupied."
-	action = _button(overlay, Rect2(660, 105, 230, 54), "Start patrol", MINT, resume_game)
+	action = _button(overlay, Rect2(660, 105, 230, 54), "Start patrol", MINT, _start_or_resume)
 	city_button = _button(overlay, Rect2(660, 169, 230, 52), "Build current city", GOLD, _open_city_setup)
 	_button(overlay, Rect2(660, 224, 230, 46), "Save slots", GOLD, open_save_menu)
 	menu_option = _button(overlay, Rect2(660, 280, 230, 48), "Options", PAPER, _menu_option_pressed)
 	menu_option.icon = symbols.get_icon("Options")
-	city_status = _label(overlay, Rect2(652, 350, 246, 70), 12, MINT)
+	story_button = _button(overlay, Rect2(660, 334, 230, 44), "Story recap", BLUE, func(): replay_story.emit())
+	story_button.tooltip_text = "Replay the illustrated opening."
+	city_status = _label(overlay, Rect2(652, 388, 246, 74), 12, MINT)
 	city_status.text = "Sends one bounded approximate-area query to OpenStreetMap. No background tracking. Ash Market stays playable if you skip or decline."
 	city_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_build_city_setup()
@@ -595,7 +602,9 @@ func _close_drawers() -> void:
 
 func _toggle_box() -> void:
 	box_button.text = "Box ON" if box_button.button_pressed else "Box"
-	_close_drawers()
+	box_button.icon = symbols.get_icon("Box select")
+	crew_panel.hide()
+	territory_panel.hide()
 
 
 func _return_home() -> void:
@@ -1002,6 +1011,13 @@ func resume_game() -> void:
 	music_mode_changed.emit("gameplay")
 
 
+func _start_or_resume() -> void:
+	if started:
+		resume_game()
+	else:
+		start_campaign.emit()
+
+
 func resume_loaded_game() -> void:
 	ended = false
 	started = true
@@ -1021,6 +1037,7 @@ func pause_game() -> void:
 	menu_option.text = "Main menu"
 	exit_button.text = "Exit game"
 	city_button.hide()
+	story_button.hide()
 	overlay.show()
 	in_main_menu = false
 
@@ -1049,6 +1066,7 @@ func _menu_option_pressed() -> void:
 	exit_button.text = "Exit game"
 	in_main_menu = true
 	city_button.show()
+	story_button.show()
 	music_mode_changed.emit("menu")
 
 
@@ -1279,15 +1297,15 @@ func refresh(s: Dictionary, selected: Array[int], camera: Camera3D) -> void:
 		button.visible = s.sites.has(tile) and Rect2(189,79,582,442).has_point(point) and camera.size < 20
 		if button.visible:
 			button.position = point - button.size / 2
-	hint.text = "Select a survivor, then tap a ? roof to search."
+	hint.text = "Tap a survivor to select • Box to drag-select • Tap ground to move."
 	if selected.size():
-		hint.text = "%d selected   /   Tap a destination or Go home." % selected.size()
+		hint.text = "%d selected • Tap a destination to move." % selected.size()
 	if inspected >= 0:
 		var person: Dictionary = s.units[inspected]
 		if person.search:
 			hint.text = "Searching  %d%%" % person.search
 		elif person.room >= 0 and person.active and s.searched[person.room] != 7:
-			hint.text = "Open Pack & jobs to search individual containers."
+			hint.text = "Open Crew → Pack & jobs to search containers."
 		elif person.cargo:
 			hint.text = "Found %s. Go home to deliver." % LOADS[person.cargo]
 	if camera.size >= 60:
