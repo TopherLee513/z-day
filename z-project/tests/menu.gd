@@ -32,6 +32,20 @@ func _test() -> void:
 	if hud.overlay.visible or hud.stopped or scene.audio.music_mode != "gameplay":
 		_fail("Start patrol did not enter the game")
 		return
+	scene.simulation_accumulator = 0.0
+	var tick_before: int = scene.previous.tick
+	scene._physics_process(0.05)
+	if scene.previous.tick - tick_before != 1:
+		_fail("1× simulation did not advance at 20 ticks per second")
+		return
+	hud.set_time_scale(3)
+	scene.simulation_accumulator = 0.0
+	tick_before = scene.previous.tick
+	scene._physics_process(0.05)
+	if scene.previous.tick - tick_before != 3:
+		_fail("3× simulation speed did not advance exactly three ticks")
+		return
+	hud.set_time_scale(1)
 	hud.pause_game()
 	if not hud.overlay.visible or hud.action.text != "Resume patrol":
 		_fail("Pause menu did not offer resume")

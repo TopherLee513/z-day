@@ -74,6 +74,7 @@ Do not publish a release date or claim online/console support before its accepta
 - [x] Replace raised block-by-block pavement plinths with connected low-profile streets; reduce repeated street clutter and add clearer home, storefront, warehouse, and courtyard cues.
 - [x] Rework the campaign HUD into an icon-led status and resource bar, larger tap targets, and survivor cards with live health, fatigue, and morale.
 - [x] Move input scheme selection into a dedicated Options panel; add saved music/effects volume controls, distinct menu/gameplay scores, and a 1×–10× time selector defaulting to 1×.
+- [x] Run simulation time at its declared 20 ticks per second at 1×; let the player select 1×–10× without making normal movement depend on render frame rate.
 - [x] Add a detailed survivor dossier that opens on single selection, keeps the survivor left of the remaining viewport, follows them, and recenters when dismissed or the player gives another order.
 - [x] Award persistent, skill-specific XP for relevant jobs and actions; show progress to the next skill rank on each survivor dossier.
 - [x] Add common melee scavenging (knife, machete, baseball bat) and reserve firearms for specialist loot caches.
