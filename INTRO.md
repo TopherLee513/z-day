@@ -26,6 +26,17 @@ Target length: **35–45 seconds**, with tap-to-advance and a visible **Skip** b
 | **6. The gate** | A noise from the street. Everyone looks toward the same entrance. A hand presses against the far side of the gate; the brace shifts but holds. Eli and Mara shoulder it back into place while Vic calls down from the landing. No heroic gunfire: the crew uses leverage, tools, and each other. | Vic: **“Something's at the gate!”** Eli: **“Then help me finish it!”** Mara: **“On three.”** Sound: one heavy impact, timber creak, then the group pushing together. |
 | **7. The city ahead** | The gate settles. The camera rises above the courtyard, past roof gardens and chimneys, to reveal several blocks: dark homes, lit shops, distant infected, and other small fires that might belong to survivors. Slowly pull back until the view matches the playable world camera. Fade in the HUD only after the image settles. | Caption: **“No one could make the city safe tonight. They could make this block safer.”** Title: **“Z-DAY — ASH MARKET”** Prompt: **“The gate will need work by morning. Choose who goes out.”** Sound: the score rises, then hands off smoothly to the gameplay track. |
 
+## Concept artwork
+
+These generated images establish a first visual direction. The page uses empty caption boxes and speech balloons so final dialogue can be lettered separately; treat fine details and character continuity as concept art to review against the in-game cast before shipping.
+
+- Story page: [INTRO_PAGE_0.png](z-project/story/INTRO_PAGE_0.png), 1536 × 1024 landscape.
+- Cover: [Z_DAY_COMIC_COVER.png](z-project/story/Z_DAY_COMIC_COVER.png), 1024 × 1536 portrait.
+
+![Z-Day: Ash Market comic cover](z-project/story/Z_DAY_COMIC_COVER.png)
+
+![Seven-panel campaign opening page](z-project/story/INTRO_PAGE_0.png)
+
 ## Hand-off to play
 
 Start the campaign at C3 with the six-person crew in or around their home block, consistent with the current scenario setup. Keep Mara selected for the first few seconds so the player has a clear visual anchor. Show all six survivor portraits immediately; tapping another portrait or survivor switches selection to that person. Do not lock the player to Mara or force a tutorial route.
@@ -33,6 +44,12 @@ Start the campaign at C3 with the six-person crew in or around their home block,
 Use one brief, dismissible prompt: **“Tap a survivor to inspect them. Tap the street to give selected survivors a destination.”** A second prompt can point to **Home Block** and **Road Crew** later, after the player has looked around. Avoid covering the city view with a dialogue wall.
 
 The intro should be replayable from **New World** or **Story Recap**, but never replay automatically over a loaded save. A player who skips it should land at the exact same initial simulation state as someone who watched it.
+
+## Future story pages
+
+Keep the intro as a fixed prologue, then let later comic pages respond to campaign events instead of pausing the simulation at arbitrary times. Candidate beats include the first rescue, first successful supply run, first siege at the home gate, first harvest, first territory expansion, and first diplomatic meeting. Each page should use the actual survivors and faction state involved; the player's choices and simulation outcome remain authoritative.
+
+Present later pages as short, skippable event cards or an optional **Story Recap** panel. Queue them during combat or another modal interaction and show them when the player is safe, rather than taking control away at a dangerous moment. A future page definition can list its trigger, repeat rule, cast requirements, panels, captions, and optional player choice so new story beats do not need to alter core simulation rules.
 
 ## Art and motion notes
 
