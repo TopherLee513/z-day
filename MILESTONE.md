@@ -78,6 +78,7 @@ Do not publish a release date or claim online/console support before its accepta
 - [x] Add a detailed survivor dossier that opens on single selection, keeps the survivor left of the remaining viewport, follows them, and recenters when dismissed or the player gives another order.
 - [x] Award persistent, skill-specific XP for relevant jobs and actions; show progress to the next skill rank on each survivor dossier.
 - [x] Add common melee scavenging (knife, machete, baseball bat) and reserve firearms for specialist loot caches.
+- [x] Add deterministic morale loot: books, cards, CDs, and battery-powered reusable handheld games with small morale/fatigue effects and location-specific caches.
 - [ ] Establish an original low-poly 3D asset style for people, buildings, vehicles, trees, parks, tools, weapons, walls, gates, weather, and seasonal ground cover.
 - [ ] Give survivors distinct body shapes, clothing, colors, and readable specialist markers; support a reduced-effects profile for lower-end phones.
 - [ ] Preserve a full-screen world view with compact status, accessible touch targets, contextual detail panels, PC keyboard/mouse support, and controller navigation.

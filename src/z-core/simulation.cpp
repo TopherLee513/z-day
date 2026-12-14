@@ -404,6 +404,7 @@ bool Simulation::use_item(int id, int slot) {
     if (state_.outcome != Outcome::playing || id < 0 || id >= Snapshot::population) return false;
     auto &u = state_.units[id];
     if (!u.active() || slot < 0 || slot >= int(u.pack.size())) return false;
+    bool keep_equipment = false;
     switch (u.pack[slot]) {
     case Item::medicine:
         if (u.hp >= 100) return false;
@@ -424,9 +425,35 @@ bool Simulation::use_item(int id, int slot) {
     case Item::repair_manual:
         if (!study_manual(u, skill_progress(state_, u), Item::repair_manual)) return false;
         break;
+    case Item::book:
+        if (u.morale >= 100) return false;
+        u.morale = std::min(100, u.morale + 12);
+        u.fatigue = std::max(0, u.fatigue - 6);
+        break;
+    case Item::music_cd:
+        if (u.morale >= 100) return false;
+        u.morale = std::min(100, u.morale + 16);
+        u.fatigue = std::max(0, u.fatigue - 8);
+        break;
+    case Item::playing_cards:
+        if (u.morale >= 100) return false;
+        u.morale = std::min(100, u.morale + 10);
+        u.fatigue = std::max(0, u.fatigue - 5);
+        break;
+    case Item::handheld_game: {
+        if (u.morale >= 100) return false;
+        const auto battery = std::find(u.pack.begin(), u.pack.end(), Item::batteries);
+        if (battery == u.pack.end()) return false;
+        *battery = Item::empty;
+        u.morale = std::min(100, u.morale + 18);
+        u.fatigue = std::max(0, u.fatigue - 8);
+        keep_equipment = true;
+        break;
+    }
+    case Item::batteries:
     default: return false;
     }
-    u.pack[slot] = Item::empty;
+    if (!keep_equipment) u.pack[slot] = Item::empty;
     return true;
 }
 
@@ -439,6 +466,21 @@ void Simulation::deliver(Unit &u) {
             ++state_.walls;
         } else if (item == Item::medical_manual || item == Item::repair_manual) {
             study_manual(u, skill_progress(state_, u), item);
+        } else if (item == Item::book || item == Item::music_cd || item == Item::playing_cards) {
+            u.morale = std::min(100, u.morale + (item == Item::music_cd ? 16 : item == Item::book ? 12 : 10));
+            u.fatigue = std::max(0, u.fatigue - 5);
+        } else if (item == Item::handheld_game) {
+            const auto battery = std::find(u.pack.begin(), u.pack.end(), Item::batteries);
+            if (battery != u.pack.end()) {
+                *battery = Item::empty;
+                u.morale = std::min(100, u.morale + 18);
+                u.fatigue = std::max(0, u.fatigue - 8);
+            }
+        } else if (item == Item::batteries) {
+            if (std::find(u.pack.begin(), u.pack.end(), Item::handheld_game) != u.pack.end()) {
+                u.morale = std::min(100, u.morale + 8);
+                u.fatigue = std::max(0, u.fatigue - 4);
+            }
         } else if (item != Item::empty) {
             ++state_.stockpile[static_cast<int>(item)];
         }
@@ -1162,6 +1204,14 @@ void Simulation::routine(int id) {
     }
     u.leisure = true;
     if (state_.tick % 40 == 0) u.morale = std::min(100, u.morale + 3);
+    if (u.morale < 70) {
+        for (int slot = 0; slot < int(u.pack.size()); ++slot) {
+            const Item item = u.pack[slot];
+            if (item == Item::book || item == Item::music_cd || item == Item::playing_cards || item == Item::handheld_game) {
+                if (use_item(id, slot)) break;
+            }
+        }
+    }
     if (u.fatigue < 60 && state_.tick >= 100 && (state_.tick + id * 20) % 100 == 0) {
         constexpr Tile stops[] = {{8,6},{6,5},{4,6},{7,7},{9,5},{8,4}};
         route(id, City::local(City::blocks / 2, stops[(state_.tick / 100 + id) % 6]));

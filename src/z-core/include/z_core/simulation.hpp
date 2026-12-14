@@ -6,8 +6,9 @@
 
 namespace zday {
 
-enum class Item { empty, meals, timber, medicine, water, armor, weapon, ammo, medical_manual, repair_manual, knife, machete, baseball_bat };
-enum class Fixture { fridge, pantry, cabinet, locker, toolbox, cooler, wardrobe, trunk };
+enum class Item { empty, meals, timber, medicine, water, armor, weapon, ammo, medical_manual, repair_manual,
+                  knife, machete, baseball_bat, book, batteries, handheld_game, music_cd, playing_cards };
+enum class Fixture { fridge, pantry, cabinet, locker, toolbox, cooler, wardrobe, trunk, bookshelf, bedside_table };
 enum class BuildingKind : std::uint8_t {
     residence, shop, warehouse, grocery, gas_station, police_station, hospital, hardware_store
 };
@@ -91,10 +92,20 @@ constexpr Cache container(int room, int slot) {
             {{Fixture::locker, Item::ammo}, {Fixture::locker, Item::ammo}, {Fixture::wardrobe, Item::armor}}
         };
         if (building == 2 && slot == 1) return {Fixture::cabinet, Item::medical_manual};
+        if (building == 5 && slot == 2) return {Fixture::locker, Item::music_cd};
+        if (building == 6 && slot == 0) return {Fixture::locker, Item::handheld_game};
         return market_layout[building][slot];
     }
     if (zone_for_block(block) == Zone::industrial && building == 3 && slot == 2)
         return {Fixture::toolbox, Item::repair_manual};
+    if (zone_for_block(block) == Zone::residential && building == 4 && slot == 1)
+        return {Fixture::bookshelf, Item::book};
+    if (zone_for_block(block) == Zone::residential && building == 3 && slot == 1)
+        return {Fixture::bedside_table, Item::playing_cards};
+    if (zone_for_block(block) == Zone::residential && building % 4 == 2 && slot == 2)
+        return {Fixture::bedside_table, Item::batteries};
+    if (zone_for_block(block) == Zone::industrial && building == 2 && slot == 1)
+        return {Fixture::toolbox, Item::batteries};
     if (zone_for_block(block) == Zone::industrial && slot == 0 && building % 2 == 0)
         return {Fixture::toolbox, Item::timber};
     if (zone_for_block(block) == Zone::residential && slot == 0 && building % 3 == 0)
