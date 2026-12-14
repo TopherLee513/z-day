@@ -72,6 +72,7 @@ Do not publish a release date or claim online/console support before its accepta
 ## 5. Art, interface, and platform quality
 
 - [x] Replace raised block-by-block pavement plinths with connected low-profile streets; reduce repeated street clutter and add clearer home, storefront, warehouse, and courtyard cues.
+- [x] Rework the campaign HUD into an icon-led status and resource bar, larger tap targets, and survivor cards with live health, fatigue, and morale.
 - [ ] Establish an original low-poly 3D asset style for people, buildings, vehicles, trees, parks, tools, weapons, walls, gates, weather, and seasonal ground cover.
 - [ ] Give survivors distinct body shapes, clothing, colors, and readable specialist markers; support a reduced-effects profile for lower-end phones.
 - [ ] Preserve a full-screen world view with compact status, accessible touch targets, contextual detail panels, PC keyboard/mouse support, and controller navigation.

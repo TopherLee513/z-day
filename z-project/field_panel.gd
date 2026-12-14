@@ -26,34 +26,39 @@ var location_icon: TextureRect
 
 func build(owner_hud: CanvasLayer) -> void:
 	hud = owner_hud
-	position = Vector2(20, 0)
-	size = Vector2(920, 600)
-	add_theme_stylebox_override("panel", hud._style(Color("#10222a")))
+	position = Vector2(20, 14)
+	size = Vector2(920, 572)
+	add_theme_stylebox_override("panel", hud._style(Color("#0a171d", 0.99)))
 	location_icon = TextureRect.new()
-	location_icon.position = Vector2(18, 17)
-	location_icon.size = Vector2(30, 30)
+	location_icon.position = Vector2(20, 18)
+	location_icon.size = Vector2(32, 32)
 	location_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	location_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(location_icon)
-	heading = hud._label(self, Rect2(56, 11, 844, 42), 24, hud.GOLD)
-	detail = hud._label(self, Rect2(10, 56, 900, 62), 17, hud.PAPER)
-	info = hud._label(self, Rect2(10, 445, 900, 58), 16, hud.MINT)
+	heading = hud._label(self, Rect2(62, 12, 820, 44), 23, hud.GOLD)
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	detail = hud._label(self, Rect2(22, 62, 876, 60), 16, hud.PAPER)
+	info = hud._label(self, Rect2(22, 444, 876, 62), 15, hud.MINT)
 	for i in 6:
-		var slot: Button = hud._button(self, Rect2(28 + i * 144, 128, 132, 54), "", hud.MINT, _command.bind("use", i))
-		slot.add_theme_font_size_override("font_size", 13)
+		var slot: Button = hud._button(self, Rect2(28 + i * 144, 130, 132, 60), "", hud.MINT, _command.bind("use", i))
+		slot.add_theme_font_size_override("font_size", 14)
 		slots.append(slot)
 	for i in 3:
 		var image := Art.new()
-		image.position = Vector2(96 + i * 296, 205)
+		image.position = Vector2(96 + i * 296, 207)
 		image.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(image)
 		drawings.append(image)
-		boxes.append(hud._button(self, Rect2(28 + i * 296, 353, 270, 66), "", hud.GOLD, _command.bind("search", i)))
+		var box: Button = hud._button(self, Rect2(28 + i * 296, 354, 270, 70), "", hud.GOLD, _command.bind("search", i))
+		box.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		boxes.append(box)
 	for i in 4:
-		factions.append(hud._label(self, Rect2(20, 122 + i * 79, 650, 68), 18, hud.PAPER))
-		offers.append(hud._button(self, Rect2(690, 129 + i * 79, 200, 54), "Send 2 meals", hud.MINT, _command.bind("offer", i)))
-	road = hud._button(self, Rect2(24, 515, 340, 56), "", hud.GOLD, _command.bind("road", 0))
-	close_button = hud._button(self, Rect2(552, 515, 340, 56), "Back to world", hud.PAPER, dismiss)
+		factions.append(hud._label(self, Rect2(24, 122 + i * 76, 620, 66), 16, hud.PAPER))
+		factions[i].horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		offers.append(hud._button(self, Rect2(674, 128 + i * 76, 216, 54), "Send 2 meals", hud.MINT, _command.bind("offer", i)))
+	road = hud._button(self, Rect2(24, 512, 390, 46), "", hud.GOLD, _command.bind("road", 0))
+	close_button = hud._button(self, Rect2(506, 512, 390, 46), "Back to world", hud.PAPER, dismiss)
+	close_button.icon = hud.symbols.get_icon("Back to world")
 	hide()
 
 

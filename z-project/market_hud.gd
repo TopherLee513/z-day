@@ -33,6 +33,7 @@ var save_slots := SaveSlotsScript.new()
 var symbols := preload("res://symbols.gd").new()
 var health: Array[ColorRect] = []
 var amounts: Array[Label] = []
+var resource_badges: Array[Panel] = []
 
 func _image(parent: Node, texture: Texture2D, rect: Rect2, tint := Color.WHITE) -> void:
 	var image := TextureRect.new()
@@ -208,11 +209,11 @@ func _base_status(s: Dictionary) -> void:
 func _style(color: Color) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
 	style.bg_color = color
-	style.set_corner_radius_all(8)
+	style.set_corner_radius_all(12)
 	style.set_border_width_all(1)
-	style.border_color = Color(PAPER.r, PAPER.g, PAPER.b, 0.16)
-	style.shadow_color = Color(0.0, 0.0, 0.0, 0.22)
-	style.shadow_size = 3
+	style.border_color = Color(PAPER.r, PAPER.g, PAPER.b, 0.22)
+	style.shadow_color = Color(0.0, 0.0, 0.0, 0.36)
+	style.shadow_size = 5
 	return style
 
 
@@ -236,11 +237,11 @@ func _button(parent: Node, rect: Rect2, caption: String, color: Color, callback:
 	button.focus_mode = Control.FOCUS_ALL
 	if symbols.PATHS.has(caption):
 		button.icon = symbols.get_icon(caption)
-	button.add_theme_font_size_override("font_size", 15)
+	button.add_theme_font_size_override("font_size", 16)
 	button.add_theme_constant_override("h_separation", 8)
 	for state in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
 		var active: bool = state in ["pressed", "hover_pressed"]
-		var tint := color if active else INK.lerp(color, 0.22 if state == "hover" else 0.1)
+		var tint := color if active else INK.lerp(color, 0.28 if state == "hover" else 0.14)
 		var text_color := INK if active else color
 		if state == "disabled":
 			text_color = INK.lerp(color, 0.52)
@@ -253,7 +254,7 @@ func _button(parent: Node, rect: Rect2, caption: String, color: Color, callback:
 		if button.icon:
 			style.content_margin_left = 9
 			style.content_margin_right = 6
-		style.border_color = INK.lerp(color, 0.32)
+		style.border_color = INK.lerp(color, 0.4)
 		button.add_theme_stylebox_override(state, style)
 		button.add_theme_color_override("font_" + state + "_color", text_color)
 		button.add_theme_color_override("icon_" + state + "_color", text_color)
@@ -274,75 +275,99 @@ func build(state: Dictionary, buildings: Array, types: Array) -> void:
 	building_types = types
 	var top_backing := ColorRect.new()
 	top_backing.position = Vector2.ZERO
-	top_backing.size = Vector2(960, 52)
-	top_backing.color = Color(INK.r, INK.g, INK.b, 0.68)
+	top_backing.size = Vector2(960, 64)
+	top_backing.color = Color(INK.r * 0.45, INK.g * 0.58, INK.b * 0.64, 0.94)
 	top_backing.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(top_backing)
 	var bottom_backing := ColorRect.new()
-	bottom_backing.position = Vector2(0, 548)
-	bottom_backing.size = Vector2(960, 52)
-	bottom_backing.color = Color(INK.r, INK.g, INK.b, 0.68)
+	bottom_backing.position = Vector2(0, 540)
+	bottom_backing.size = Vector2(960, 60)
+	bottom_backing.color = Color(INK.r * 0.45, INK.g * 0.58, INK.b * 0.64, 0.96)
 	bottom_backing.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bottom_backing)
-	world_button = _button(self, Rect2(10, 6, 88, 40), "Overview", GOLD, func(): zoom.emit(10.0))
-	_image(self, preload("res://icon.svg"), Rect2(108, 6, 40, 40))
-	heading = _label(self, Rect2(150, 5, 320, 42), 16, PAPER)
-	base_button = _button(self, Rect2(754, 6, 96, 40), "Home", GOLD, _open_base)
-	pause_button = _button(self, Rect2(830, 6, 90, 40), "Pause", PAPER, pause_game)
+	world_button = _button(self, Rect2(10, 9, 82, 46), "Map", GOLD, func(): zoom.emit(10.0))
+	world_button.icon = symbols.get_icon("Scout")
+	heading = _label(self, Rect2(104, 5, 222, 52), 16, PAPER)
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	base_button = _button(self, Rect2(714, 9, 94, 46), "Home", GOLD, _open_base)
+	base_button.icon = symbols.get_icon("Home block")
+	pause_button = _button(self, Rect2(816, 9, 124, 46), "Pause", PAPER, pause_game)
 	for i in lots.size():
 		var tag := _label(self, Rect2(0, 0, 120, 23), 13, PAPER)
 		tag.add_theme_color_override("font_outline_color", INK)
 		tag.add_theme_constant_override("outline_size", 5)
 		tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		roof_tags.append(tag)
-	map.position = Vector2(12, 60)
-	map.size = Vector2(152, 120)
+	map.position = Vector2(12, 72)
+	map.size = Vector2(164, 132)
 	map.focus_block.connect(func(block): focus_block.emit(block))
 	add_child(map)
 	for i in 4:
 		var key: String = ["Crew", "Meals", "Wood", "Walls"][i]
-		var x := 490 + i * 68
-		_image(self, symbols.get_icon(key), Rect2(x, 16, 20, 20), [MINT, GOLD, GOLD, BLUE][i])
-		amounts.append(_label(self, Rect2(x + 22, 12, 42, 28), 15, PAPER))
+		var x := 336 + i * 93
+		var badge := Panel.new()
+		badge.position = Vector2(x, 10)
+		badge.size = Vector2(88, 44)
+		badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		badge.add_theme_stylebox_override("panel", _style(Color("#192b32", 0.98)))
+		add_child(badge)
+		resource_badges.append(badge)
+		var icon := TextureRect.new()
+		icon.texture = symbols.get_icon(key)
+		icon.position = Vector2(7, 11)
+		icon.size = Vector2(22, 22)
+		icon.modulate = [MINT, GOLD, GOLD, BLUE][i]
+		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		badge.add_child(icon)
+		var amount := _label(badge, Rect2(31, 5, 52, 34), 16, PAPER)
+		amount.tooltip_text = ["Survivors", "Food", "Construction wood", "Home defenses"][i]
+		amounts.append(amount)
 	crew_panel = Panel.new()
-	crew_panel.position = Vector2(230, 84)
-	crew_panel.size = Vector2(650, 440)
-	crew_panel.add_theme_stylebox_override("panel", _style(Color("#0b1a21", 0.96)))
+	crew_panel.position = Vector2(170, 70)
+	crew_panel.size = Vector2(620, 460)
+	crew_panel.add_theme_stylebox_override("panel", _style(Color("#0a171d", 0.985)))
 	add_child(crew_panel)
 	crew_panel.hide()
-	_label(crew_panel, Rect2(18, 10, 300, 38), 21, GOLD).text = "YOUR CREW"
-	_label(crew_panel, Rect2(18, 48, 610, 25), 13, PAPER).text = "Select a person for details. Use commands below to assign or recall them."
+	_label(crew_panel, Rect2(18, 10, 300, 38), 22, GOLD).text = "SURVIVORS"
+	_label(crew_panel, Rect2(18, 48, 550, 25), 14, PAPER).text = "Select a person. Issue an order or open their field pack."
 	for i in PAGE_SIZE:
-		var card := _button(crew_panel, Rect2(18 + (i % 3) * 205, 82 + int(i / 3) * 76, 194, 66), "", MINT, _choose_slot.bind(i))
+		var card := _button(crew_panel, Rect2(18 + (i % 2) * 296, 80 + int(i / 2) * 64, 286, 58), "", MINT, _choose_slot.bind(i))
 		card.toggle_mode = true
-		card.add_theme_font_size_override("font_size", 12)
+		card.add_theme_font_size_override("font_size", 13)
+		card.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		card.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		card.expand_icon = true
 		roster.append(card)
 		var meter := ColorRect.new()
 		meter.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		meter.position = Vector2(6, 38)
+		meter.position = Vector2(8, 51)
 		card.add_child(meter)
 		health.append(meter)
-	next_button = _button(crew_panel, Rect2(414, 12, 150, 34), "Next team", BLUE, _next)
-	panel_close = _button(crew_panel, Rect2(578, 10, 52, 38), "Close", PAPER, _close_drawers)
-	multi = _button(crew_panel, Rect2(18, 246, 145, 44), "Multi   OFF", PAPER, _toggle_multi)
+	next_button = _button(crew_panel, Rect2(414, 12, 140, 38), "Next team", BLUE, _next)
+	panel_close = _button(crew_panel, Rect2(562, 10, 48, 40), "Close", PAPER, _close_drawers)
+	multi = _button(crew_panel, Rect2(18, 280, 142, 44), "Multi   OFF", PAPER, _toggle_multi)
 	multi.toggle_mode = true
-	box_button = _button(crew_panel, Rect2(173, 246, 145, 44), "Box", MINT, _toggle_box)
+	box_button = _button(crew_panel, Rect2(170, 280, 142, 44), "Box", MINT, _toggle_box)
 	box_button.toggle_mode = true
-	all_button = _button(crew_panel, Rect2(328, 246, 145, 44), "Select all", PAPER, _all)
+	all_button = _button(crew_panel, Rect2(322, 280, 142, 44), "Select all", PAPER, _all)
 	all_button.tooltip_text = "Select active crew while excluding people assigned to home jobs."
-	home_button = _button(crew_panel, Rect2(483, 246, 145, 44), "Go home", GOLD, _return_home)
-	_button(crew_panel, Rect2(18, 300, 145, 44), "Road Crew", MINT, _select_road_crew)
-	_button(crew_panel, Rect2(173, 300, 145, 44), "Find unit", BLUE, _find)
-	pack_button = _button(crew_panel, Rect2(328, 300, 145, 44), "Pack & jobs", GOLD, _open_pack)
-	groups_button = _button(crew_panel, Rect2(483, 300, 145, 44), "Neighbors", BLUE, _open_neighbors)
-	pack = _label(crew_panel, Rect2(20, 354, 606, 48), 13, MINT)
-	crew_button = _button(self, Rect2(12, 553, 104, 40), "Crew", MINT, open_crew_panel)
-	territory_button = _button(self, Rect2(126, 553, 116, 40), "Block info", GOLD, open_territory_panel)
-	minus_button = _button(self, Rect2(816, 553, 48, 40), "–", PAPER, func(): zoom.emit(1.25))
-	plus_button = _button(self, Rect2(870, 553, 48, 40), "+", PAPER, func(): zoom.emit(0.8))
-	hint = _label(self, Rect2(256, 550, 566, 46), 13, PAPER)
+	home_button = _button(crew_panel, Rect2(474, 280, 142, 44), "Go home", GOLD, _return_home)
+	var crew_order_button := _button(crew_panel, Rect2(18, 332, 142, 44), "Road Crew", MINT, _select_road_crew)
+	crew_order_button.icon = symbols.get_icon("Road Crew")
+	var find_button := _button(crew_panel, Rect2(170, 332, 142, 44), "Find unit", BLUE, _find)
+	find_button.icon = symbols.get_icon("Find unit")
+	pack_button = _button(crew_panel, Rect2(322, 332, 142, 44), "Pack & jobs", GOLD, _open_pack)
+	pack_button.icon = symbols.get_icon("Pack & jobs")
+	groups_button = _button(crew_panel, Rect2(474, 332, 142, 44), "Neighbors", BLUE, _open_neighbors)
+	groups_button.icon = symbols.get_icon("Neighbors")
+	pack = _label(crew_panel, Rect2(20, 390, 596, 52), 13, MINT)
+	crew_button = _button(self, Rect2(12, 548, 112, 44), "Crew", MINT, open_crew_panel)
+	crew_button.icon = symbols.get_icon("Crew")
+	territory_button = _button(self, Rect2(132, 548, 128, 44), "Block", GOLD, open_territory_panel)
+	territory_button.icon = symbols.get_icon("Settle block")
+	minus_button = _button(self, Rect2(812, 548, 48, 44), "–", PAPER, func(): zoom.emit(1.25))
+	plus_button = _button(self, Rect2(868, 548, 48, 44), "+", PAPER, func(): zoom.emit(0.8))
+	hint = _label(self, Rect2(272, 545, 520, 48), 14, PAPER)
 	_build_territory_panel(state)
 	for tile in state.sites:
 		var food: bool = state.sites[tile] == 1
@@ -837,18 +862,19 @@ func _update_roster() -> void:
 		if u.road:
 			detail = "Returning" if u.road_returning else "Road"
 		if u.cargo:
-			detail = LOADS[u.cargo]
+			detail = "Carrying %s" % LOADS[u.cargo]
 		if u.danger >= 0:
-			detail = "! %d HP" % u.hp
+			detail = "THREAT NEARBY"
 		if u.turning:
-			detail = "! %ds" % u.turning
+			detail = "TURNING IN %ds" % u.turning
 		var specialist := _specialist(u)
 		card.icon = symbols.get_icon(specialist)
-		card.text = u.name + "  " + detail
+		card.text = "%s  •  Lv %d\n%s   •   HP %d   •   F %d%%   •   M %d" % [
+			u.name, u.level, detail, u.hp, u.fatigue, u.morale]
 		card.tooltip_text = "%s • %s\nLevel %d / %d XP\nHP %d  •  fatigue %d%%  •  morale %d\nMedicine %d  •  carpentry %d  •  shooting %d\nCooking %d  •  foraging %d  •  fighting %d  •  perception %d" % [
 			u.name, specialist, u.level, u.experience, u.hp, u.fatigue, u.morale,
 			u.medicine, u.carpentry, u.shooting, u.cooking, u.foraging, u.fighting, u.perception]
-		health[slot].size = Vector2(1.3 * u.hp, 3)
+		health[slot].size = Vector2((card.size.x - 16) * clampf(float(u.hp) / 100.0, 0.0, 1.0), 3)
 		health[slot].color = RED if u.hp < 40 or u.turning else (INK if card.button_pressed else MINT)
 
 
@@ -917,7 +943,7 @@ func refresh(s: Dictionary, selected: Array[int], camera: Camera3D) -> void:
 	_update_roster()
 	if base_panel.visible:
 		_base_status(s)
-	heading.text = "%s%d  /  D%d  /  %s  /  %ds  /  Z%d" % [
+	heading.text = "%s%d  •  DAY %d\n%s  •  %ds  •  INF %d" % [
 		char(65 + map.current.x), map.current.y + 1, s.day, s.season.to_upper(), s.time, s.infected]
 	heading.tooltip_text = "Winter fuel need: %d wood per day" % s.winter_fuel if s.winter_fuel else "Seasonal gardens yield more in summer and rest in winter."
 	amounts[0].text = "%d/%d" % [s.crew.size(), s.people]

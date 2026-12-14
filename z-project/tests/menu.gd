@@ -54,6 +54,12 @@ func _test() -> void:
 	if hud.plus_button.position.x + hud.plus_button.size.x > 940:
 		_fail("Zoom control crosses the right safe margin")
 		return
+	if hud.base_button.position.x < hud.amounts[3].get_global_rect().end.x:
+		_fail("Home control overlaps the resource strip")
+		return
+	if hud.pause_button.position.x < hud.base_button.position.x + hud.base_button.size.x:
+		_fail("Pause control overlaps the home control")
+		return
 	if hud.base_panel.position.x + hud.base_panel.size.x > 940:
 		_fail("Home block panel crosses the right safe margin")
 		return
@@ -63,7 +69,13 @@ func _test() -> void:
 	if hud._favored_job({"foraging": 1, "carpentry": 4, "medicine": 7, "cooking": 2, "perception": 3}) != 2:
 		_fail("Best-fit job did not match the survivor's strongest work skill")
 		return
-	print("Startup, pause, return-to-menu, and save-menu flow passed")
+	hud.refresh(scene.simulation.status(), scene.selected, scene.camera)
+	hud.open_crew_panel()
+	if not hud.crew_panel.visible or hud.roster[0].size.x < 260 or not "HP" in hud.roster[0].text or not "F" in hud.roster[0].text:
+		_fail("Crew cards do not show readable health and fatigue details")
+		return
+	hud._close_drawers()
+	print("Startup, pause, save flow, crew cards, and HUD spacing passed")
 	scene.queue_free()
 	await process_frame
 	quit()
