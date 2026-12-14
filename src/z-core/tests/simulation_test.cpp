@@ -1,6 +1,8 @@
 #include "z_core/simulation.hpp"
 #include <iostream>
 #include <cstdlib>
+#include <cstring>
+#include <cstddef>
 using namespace zday;
 
 void check(bool condition, const char *message) {
@@ -11,6 +13,11 @@ void check(bool condition, const char *message) {
 }
 void advance(Simulation &s, int ticks) {
     while (ticks--) s.step();
+}
+std::uint64_t checksum(const std::uint8_t *data, std::size_t size) {
+    std::uint64_t value = 1469598103934665603ULL;
+    for (std::size_t i = 0; i < size; ++i) value = (value ^ data[i]) * 1099511628211ULL;
+    return value;
 }
 Snapshot pair_at(Tile a, Tile b) {
     Snapshot state = Simulation().snapshot();
@@ -27,7 +34,8 @@ int main() {
     const int medicine_before = medical_manual_state.units[0].skills.medicine;
     Simulation medical_study(medical_manual_state, 9);
     check(medical_study.use_item(0, 0) &&
-          medical_study.snapshot().units[0].skills.medicine == medicine_before + 1,
+          medical_study.snapshot().units[0].skills.medicine == medicine_before + 1 &&
+          medical_study.snapshot().skill_xp[0].medicine >= 100,
           "Medical manual did not improve its reader");
     auto repair_manual_state = Simulation().snapshot();
     repair_manual_state.units[0].pack[0] = Item::repair_manual;
@@ -41,6 +49,54 @@ int main() {
     check(container(commercial_room, 1).item == Item::medical_manual &&
           container(industrial_room, 2).item == Item::repair_manual,
           "Specialist manuals missing from matching districts");
+
+    Unit melee_user;
+    check(melee_user.take(Item::machete) && melee_user.weapon == 5 && melee_user.ammo == 0,
+          "Melee weapons were not equipped independently of firearm ammunition");
+    check(container(7 * int(market.buildings.size()) + 1, 0).item == Item::weapon &&
+          container(0 * int(market.buildings.size()) + 1, 0).item == Item::machete,
+          "Firearms should remain limited to specialist caches while melee tools are common");
+
+    auto skill_training = Simulation().snapshot();
+    for (auto &unit : skill_training.units) unit.hp = 0;
+    skill_training.tick = 1199;
+    skill_training.units[0].hp = 100;
+    skill_training.units[0].allied = true;
+    skill_training.units[0].tile = City::home;
+    skill_training.units[0].job = kitchen;
+    skill_training.units[0].skills.cooking = 0;
+    skill_training.skill_xp[0].cooking = 95;
+    Simulation cooking_practice(skill_training, 19);
+    cooking_practice.step();
+    check(cooking_practice.snapshot().skill_xp[0].cooking == 115 &&
+          cooking_practice.snapshot().units[0].skills.cooking == 1,
+          "Using a kitchen job did not award XP and raise its individual skill rank");
+    const auto skill_save = cooking_practice.save_bytes();
+    Simulation skill_reload(20);
+    check(skill_reload.load_bytes(skill_save) &&
+          skill_reload.snapshot().skill_xp[0].cooking == cooking_practice.snapshot().skill_xp[0].cooking,
+          "Skill XP was not serialized with the world save");
+    auto legacy_v2 = skill_save;
+    constexpr std::size_t save_header = sizeof(std::uint32_t) * 6;
+    constexpr std::size_t legacy_snapshot = offsetof(Snapshot, skill_xp);
+    std::uint32_t version_two = 2, legacy_size = static_cast<std::uint32_t>(legacy_snapshot), path_count = 0;
+    std::memcpy(&path_count, skill_save.data() + sizeof(std::uint32_t) * 3, sizeof(path_count));
+    legacy_v2.assign(skill_save.begin(), skill_save.begin() + save_header);
+    std::memcpy(legacy_v2.data() + sizeof(std::uint32_t), &version_two, sizeof(version_two));
+    std::memcpy(legacy_v2.data() + sizeof(std::uint32_t) * 2, &legacy_size, sizeof(legacy_size));
+    legacy_v2.insert(legacy_v2.end(), skill_save.begin() + save_header,
+                     skill_save.begin() + save_header + legacy_snapshot);
+    const std::size_t path_bytes = std::size_t(path_count) * City::cells * sizeof(std::uint16_t);
+    const std::size_t current_path_offset = save_header + sizeof(Snapshot);
+    legacy_v2.insert(legacy_v2.end(), skill_save.begin() + current_path_offset,
+                     skill_save.begin() + current_path_offset + path_bytes);
+    const auto old_checksum = checksum(legacy_v2.data(), legacy_v2.size());
+    const auto *checksum_bytes = reinterpret_cast<const std::uint8_t *>(&old_checksum);
+    legacy_v2.insert(legacy_v2.end(), checksum_bytes, checksum_bytes + sizeof(old_checksum));
+    Simulation migrated(21);
+    check(migrated.load_bytes(legacy_v2) && migrated.snapshot().units[0].skills.cooking == 1 &&
+          migrated.snapshot().skill_xp[0].cooking == 0,
+          "Version 2 save was not migrated while preserving old survivor data");
 
     auto faction_state = Simulation().snapshot();
     faction_state.block_owner.fill(-1);
@@ -107,7 +163,8 @@ int main() {
     advance(kit, 60);
     check(kit.snapshot().units[0].count() == 5 && kit.snapshot().searched[first_home_room] == 4 &&
           kit.snapshot().units[0].level == 2 &&
-          kit.snapshot().units[0].skills.foraging == foraging_before + 1,
+          kit.snapshot().units[0].skills.foraging == foraging_before &&
+          kit.snapshot().skill_xp[0].foraging >= 12,
           "Container did not deplete independently");
 
     auto aid = pair_at(City::home, {0, 0});
@@ -257,7 +314,8 @@ int main() {
     const auto &ls = loot.snapshot();
     check(loot.search_slot(0, 0) && loot.search_slot(1, 0), "Shared search");
     advance(loot, 60);
-    check(ls.searched[weapon_room] && ls.units[0].weapon == 1 && !ls.units[1].weapon, "Duplicate weapon");
+    check(ls.searched[weapon_room] && ls.units[0].weapon == 5 && !ls.units[1].weapon,
+          "A contested melee weapon was duplicated or not equipped");
     check(loot.search_slot(0, 1) && loot.search_slot(1, 1), "Shared wardrobe");
     advance(loot, 65);
     check(ls.units[0].armor == 1 && !ls.units[1].armor && ls.searched[weapon_room] == 3,
