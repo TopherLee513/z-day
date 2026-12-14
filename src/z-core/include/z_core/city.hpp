@@ -9,15 +9,30 @@ namespace zday {
 struct City {
     static constexpr int columns = 5, rows = 5;
     static constexpr int blocks = columns * rows;
-    static constexpr int width = columns * market.width, height = rows * market.height;
+    // Keep the proven 5x5 Eixample campaign fixture intact and add a wide,
+    // traversable ring of wild land around it for exploration and scavenging.
+    static constexpr int margin = 32;
+    static constexpr int district_width = columns * market.width, district_height = rows * market.height;
+    static constexpr int width = district_width + 2 * margin, height = district_height + 2 * margin;
     static constexpr int cells = width * height;
-    static constexpr Tile home{width / 2, height / 2};
+    static constexpr Tile home{margin + district_width / 2, margin + district_height / 2};
     std::array<Building, blocks * market.buildings.size()> buildings{};
     std::array<int, cells> lots{};
     std::array<Tile, blocks * 2> supplies{};
 
     static constexpr Tile local(int block, Tile t) {
-        return {block % columns * market.width + t.x, block / columns * market.height + t.y};
+        return {margin + block % columns * market.width + t.x,
+                margin + block / columns * market.height + t.y};
+    }
+    static constexpr int block(Tile t) {
+        const int x = (t.x - margin) / market.width;
+        const int y = (t.y - margin) / market.height;
+        const int bx = x < 0 ? 0 : x >= columns ? columns - 1 : x;
+        const int by = y < 0 ? 0 : y >= rows ? rows - 1 : y;
+        return by * columns + bx;
+    }
+    static constexpr Tile local_position(Tile t) {
+        return {(t.x - margin) % market.width, (t.y - margin) % market.height};
     }
     static constexpr int index(Tile t) { return t.y * width + t.x; }
     static constexpr Tile tile(int i) { return {i % width, i / width}; }
@@ -45,6 +60,15 @@ struct City {
         return {b.x + b.w / 2, b.y + b.h - 1};
     }
     constexpr Tile destination(Tile t) const { return lot(t) < 0 ? t : room(lot(t)); }
+    constexpr int natural(Tile t) const {
+        if (!contains(t) || (t.x >= margin && t.x < margin + district_width &&
+                             t.y >= margin && t.y < margin + district_height)) return 0;
+        const unsigned hash = static_cast<unsigned>(t.x * 73856093u) ^
+                              static_cast<unsigned>(t.y * 19349663u);
+        return hash % 29u == 0u ? 2 : hash % 11u < 3u ? 1 : 0; // rock / tree / grass
+    }
+    // Natural props do not block movement yet; this preserves wide, connected
+    // wilderness routes while trees and rocks remain clear visual landmarks.
     constexpr bool open(Tile t) const { return contains(t) && destination(t) == t; }
     constexpr bool edge(Tile from, Tile to) const {
         if (!open(from) || !open(to)) return false;

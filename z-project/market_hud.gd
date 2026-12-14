@@ -963,7 +963,7 @@ func _next() -> void:
 
 func _find() -> void:
 	if inspected >= 0:
-		focus_block.emit(map.state.units[inspected].tile / map.state.block)
+		focus_block.emit(Vector2i((map.state.units[inspected].tile - Vector2i(32, 32)) / map.state.block))
 	else:
 		focus_block.emit(Vector2i(2, 2))
 
@@ -1164,7 +1164,7 @@ func refresh(s: Dictionary, selected: Array[int], camera: Camera3D) -> void:
 	_update_roster()
 	if base_panel.visible:
 		_base_status(s)
-	var show_character := inspected >= 0 and inspected < s.units.size() and s.units[inspected].hp > 0 \
+	var show_character: bool = inspected >= 0 and inspected < s.units.size() and s.units[inspected].hp > 0 \
 		and not stopped and not field.visible and not base_panel.visible and not crew_panel.visible and not territory_panel.visible
 	character_panel.visible = show_character
 	if show_character:
@@ -1217,7 +1217,7 @@ func refresh(s: Dictionary, selected: Array[int], camera: Camera3D) -> void:
 		if not person.hp:
 			continue
 		var at: Vector2i = person.tile
-		if int(at.x / s.block.x) == map.current.x and int(at.y / s.block.y) == map.current.y:
+		if int((at.x - 32) / s.block.x) == map.current.x and int((at.y - 32) / s.block.y) == map.current.y:
 			if not person.infected and person.group >= 0 and not person.active:
 				faction_occupants += 1
 	if owner == 0:
@@ -1298,7 +1298,7 @@ func refresh(s: Dictionary, selected: Array[int], camera: Camera3D) -> void:
 		var u: Dictionary = s.units[id]
 		if u.danger >= 0:
 			hint.text = "%s spotted %s in %s%d." % [
-				u.name, "infected" if s.units[u.danger].infected else "rivals", char(65 + int(u.tile.x / s.block.x)), 1 + int(u.tile.y / s.block.y)]
+				u.name, "infected" if s.units[u.danger].infected else "rivals", char(65 + int((u.tile.x - 32) / s.block.x)), 1 + int((u.tile.y - 32) / s.block.y)]
 		if u.turning:
 			hint.text = "%s will turn in %ds. Separate the group." % [u.name, u.turning]
 			break

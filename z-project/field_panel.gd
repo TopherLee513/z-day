@@ -114,7 +114,7 @@ func refresh(s: Dictionary) -> void:
 		var icon_key := "Doctor" if item == 8 else "Mechanic" if item == 9 else "Meals" if item == 1 else "Wood" if item == 2 else "Paperback" if item == 13 else "Battery" if item == 14 else "Handheld game" if item == 15 else "Music CD" if item == 16 else "Cards" if item == 17 else "Crew"
 		slots[i].icon = hud.symbols.get_icon(icon_key) if item else null
 		slots[i].tooltip_text = "Study this once to permanently improve medicine." if item == 8 else "Study this once to permanently improve carpentry." if item == 9 else "Read for a morale boost; consumed." if item == 13 else "Use one battery to play; the handheld is reusable." if item == 15 else "Listen for a morale and stress-relief boost; consumed." if item == 16 else "Play a quick game for a morale boost; consumed." if item == 17 else "Carry this to power a handheld game." if item == 14 else "Use item" if item else "Empty pack slot"
-		var leisure_ready := u.morale < 100 and (item in [13, 16, 17] or (item == 15 and u.pack.has(14)))
+		var leisure_ready: bool = u.morale < 100 and (item in [13, 16, 17] or (item == 15 and u.pack.has(14)))
 		slots[i].disabled = not ((item in [1,4] and u.fatigue > 0) or (item == 3 and u.hp < 100) or (item == 7 and u.weapon > 0 and u.weapon <= 3 and u.ammo < 48) or (item == 8 and u.medicine < 10) or (item == 9 and u.carpentry < 10) or leisure_ready)
 	road.text = "Return to home duties" if u.road else "Road Crew  /  %d of %d" % [s.road_crew_count, s.road_crew_limit]
 	road.disabled = not u.road and s.road_crew_count >= s.road_crew_limit

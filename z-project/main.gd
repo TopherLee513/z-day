@@ -181,7 +181,7 @@ func _jump(block: Vector2i) -> void:
 
 func _focus(block: Vector2i) -> void:
 	var size: Vector2i = simulation.status().block
-	_set_center((Vector2(block) + Vector2(0.5, 0.5)) * Vector2(size))
+	_set_center(Vector2(32, 32) + (Vector2(block) + Vector2(0.5, 0.5)) * Vector2(size))
 	_refresh()
 
 
@@ -192,7 +192,8 @@ func _set_center(point: Vector2, panel_bias := false) -> void:
 	center = aim.clamp(half_view, bounds - half_view)
 	var target := Vector3(center.x, 0, center.y)
 	camera.look_at_from_position(target + Vector3(0, 24, 4.5), target)
-	hud.map.current = Vector2i(center / (bounds / 5.0))
+	var city_size := bounds - Vector2(64, 64)
+	hud.map.current = Vector2i(((center - Vector2(32, 32)) / city_size * 5.0).floor()).clamp(Vector2i.ZERO, Vector2i(4, 4))
 	hud.map.view = Rect2((center - half_view) / bounds, 2 * half_view / bounds)
 
 
@@ -422,7 +423,7 @@ func _territory_blocker(state: Dictionary, block: int) -> String:
 	for person in state.units:
 		if not person.hp:
 			continue
-		if int(person.tile.x / state.block.x) != block % 5 or int(person.tile.y / state.block.y) != int(block / 5):
+		if int((person.tile.x - 32) / state.block.x) != block % 5 or int((person.tile.y - 32) / state.block.y) != int(block / 5):
 			continue
 		if person.infected:
 			infected += 1

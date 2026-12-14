@@ -5,11 +5,11 @@ Z-Day is shifting from an RTS-style settlement prototype toward a personal survi
 ## Current prototype
 
 - Godot 4.5 client with a portable deterministic C++ simulation.
-- A 5x5 Barcelona-inspired district with 175 buildings, 100 infected, named survivors, four rival groups, local saves, loot, combat, jobs, territory, and three input schemes.
+- A 144x124 traversable world centered on the original 5x5 Barcelona-inspired district with 175 buildings, 100 infected, named survivors, four rival groups, local saves, loot, combat, jobs, territory, and three input schemes. Version 4 saves migrate legacy actor and route coordinates into the expanded bounds.
 - A small home crew and a five-person Road Crew use RTS-style select and move controls. The player can inspect the wider roster; one-at-a-time survivor possession is the planned campaign model.
 - Food, timber, medicine, and equipment exist. The current timber stockpile is also the provisional winter fuel supply.
-- Gardens, clinics, workshops, and kitchens exist. Seasons and daily winter fuel pressure are being introduced; distinct firewood, woodland regrowth, park conversion, headquarters relocation, and larger terrain are not yet implemented.
-- Books, cards, CDs, batteries, and handheld games are planned as salvageable comforts; later settlement power may include generators and solar panels. Optional retro-game integration is a distant platform/content question, not a current dependency.
+- Gardens, clinics, workshops, and kitchens exist. Seasons and daily winter fuel pressure are being introduced; distinct firewood, woodland regrowth, park conversion, and headquarters relocation are not yet implemented. Outer grass, scrub, scattered trees, and rocks are presentation props for now; terrain collision and renewable harvesting must be added through the shared simulation contract.
+- Books, cards, CDs, batteries, and handheld games are salvageable comforts; later settlement power may include generators and solar panels. Optional retro-game integration is a distant platform/content question, not a current dependency.
 - Factions already scavenge, recruit within a territory-based cap, gain skills from work, build, and attempt expansion. Expansion ordering and the strength of their long-term plans need continued tuning.
 - Optional local-city data is cached, but it does not yet drive playable navigation. Online identity, multiplayer, and Play Store billing are not implemented.
 
@@ -35,8 +35,8 @@ Z-Day is shifting from an RTS-style settlement prototype toward a personal survi
 
 ### B. World ecology and settlement economy
 
-- Replace the fixed 5x5-only assumptions with versioned world dimensions, stable block IDs, terrain kind, walkable cells, zones, parks, and woodland patches. Keep a 5x5 synthetic fixture for routine tests.
-- Expand the bundled world to a connected urban core plus open grass and wooded edges. Preserve readable routes and enough traversable open ground for movement and combat.
+- Replace remaining fixed 5x5-only assumptions with versioned world dimensions, stable block IDs, terrain kind, walkable cells, zones, parks, and woodland patches. Keep the Ash Market 5x5 core as a synthetic compatibility fixture for routine tests.
+- Expand the current scenic wilderness ring into authoritative, connected terrain and resource nodes. Preserve readable routes and enough open ground for movement and combat.
 - Separate construction timber from firewood. Add trees as harvestable renewable resources with deterministic regrowth; cut, regrow, and seasonal production must persist in saves.
 - Turn residential parks into explicit farm sites. Conversion costs materials and labor, removes public green space, produces food by season, and can be contested or damaged.
 - Add weather and season visuals after the simulation rules are stable. Test that visual changes never alter deterministic pathfinding or collision.

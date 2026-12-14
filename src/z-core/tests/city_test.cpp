@@ -4,6 +4,17 @@
 using namespace zday;
 
 int main() {
+    if (City::width != 144 || City::height != 124 || City::block(City::home) != City::blocks / 2 ||
+        !(City::local(0, {0, 0}) == Tile{City::margin, City::margin})) return EXIT_FAILURE;
+    int grass = 0, trees = 0, rocks = 0;
+    for (int i = 0; i < City::cells; ++i) {
+        switch (city.natural(City::tile(i))) {
+            case 0: ++grass; break;
+            case 1: ++trees; break;
+            case 2: ++rocks; break;
+        }
+    }
+    if (grass == 0 || trees == 0 || rocks == 0) return EXIT_FAILURE;
     std::array<bool, City::cells> seen{};
     std::array<Tile, City::cells> queue{};
     queue[0] = City::home;

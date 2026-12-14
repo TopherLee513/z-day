@@ -55,18 +55,24 @@ func _batch(geometry: BoxMesh = cube) -> MultiMeshInstance3D:
 
 func build(size: Vector2i, lots: Array, block: Vector2i, types: Array) -> void:
 	building_types = types
+	var margin := Vector2i((size.x - block.x * 5) / 2, (size.y - block.y * 5) / 2)
 	var paint := StandardMaterial3D.new()
 	paint.vertex_color_use_as_albedo = true
 	paint.roughness = 0.91
 	cube.material = paint
+	# Continuous green wilderness makes the five by five Barcelona district read
+	# as the heart of a much larger city region, rather than the map boundary.
+	_box(Vector3(size.x * 0.5, -0.16, size.y * 0.5), Vector3(size.x, 0.3, size.y), "#536b4c")
+	_wild_land(size, margin)
 	var index := 0
-	for y in range(0, size.y, block.y):
-		for x in range(0, size.x, block.x):
-			_street(block, Vector3(x, 0, y))
+	for y in range(5):
+		for x in range(5):
+			var origin := Vector3(margin.x + x * block.x, 0, margin.y + y * block.y)
+			_street(block, origin)
 			for i in 7:
 				_building(lots[index], index)
 				index += 1
-			_eixample_details(Vector3(x, 0, y), int(x / block.x) + int(y / block.y) * 5)
+			_eixample_details(origin, x + y * 5)
 			_batch()
 	for kind in textured:
 		var geometry := BoxMesh.new()
@@ -76,6 +82,29 @@ func build(size: Vector2i, lots: Array, block: Vector2i, types: Array) -> void:
 		_batch(geometry)
 	textured.clear()
 	_init_territory_meshes()
+
+
+func _wild_land(size: Vector2i, margin: Vector2i) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 238119
+	# Scrub, clearings, rocky patches, and scattered trees are batched into a
+	# handful of meshes to keep the larger mobile map inexpensive to render.
+	for i in 380:
+		var x := rng.randf_range(0.0, size.x)
+		var z := rng.randf_range(0.0, size.y)
+		if x >= margin.x and x < size.x - margin.x and z >= margin.y and z < size.y - margin.y:
+			continue
+		var tint: String = ["#61764f", "#74835a", "#856f50", "#5b7254"][i % 4]
+		_box(Vector3(x, 0.005, z), Vector3(rng.randf_range(1.2, 4.2), 0.025, rng.randf_range(1.0, 3.8)), tint, rng.randf() * PI)
+		if i % 2 == 0:
+			var trunk := Vector3(x, 0.65, z)
+			_box(trunk, Vector3(0.18, 1.3, 0.18), "#584634")
+			for crown in 3:
+				_box(trunk + Vector3(0, 0.8 + crown * 0.23, 0), Vector3(0.9 - crown * 0.12, 0.56, 0.82 - crown * 0.10),
+					["#355b42", "#496c45", "#617d4b"][crown], crown * 0.43)
+		elif i % 7 == 0:
+			_box(Vector3(x, 0.18, z), Vector3(0.58, 0.34, 0.45), "#77796b", rng.randf() * PI)
+	_batch()
 
 
 func _new_territory_mesh(label: String, capacity: int, tintable := true) -> MultiMesh:
@@ -125,8 +154,8 @@ func _update_territory(state: Dictionary) -> void:
 		if level < 1:
 			continue
 		var tint: Color = Color("#a77a4d") if owner < 0 else Color("#64c895") if owner == 0 else [Color("#e69a55"), Color("#b998ed"), Color("#57cad5")][state.groups[owner - 1].relation + 1]
-		var bx := block % 5 * block_size.x
-		var bz := int(block / 5) * block_size.y
+		var bx := (block % 5) * block_size.x + 32
+		var bz := int(block / 5) * block_size.y + 32
 		var base := Vector3(bx, 0, bz)
 		var height := 0.55 + 0.15 * (level - 1)
 		var gap := 2.2
@@ -182,7 +211,7 @@ func _update_territory(state: Dictionary) -> void:
 
 func _street(size: Vector2i, offset: Vector3) -> void:
 	var center := offset + Vector3(size.x * 0.5, 0, size.y * 0.5)
-	var district := int(offset.x / size.x) + int(offset.z / size.y) * 5
+	var district := int((offset.x - 32) / size.x) + int((offset.z - 32) / size.y) * 5
 	var zone := _zone(district)
 	# One flat asphalt sheet joins adjacent streets. The former raised inset
 	# made every block look like a separate walled display plinth.
@@ -229,6 +258,16 @@ func _street(size: Vector2i, offset: Vector3) -> void:
 		for sign_x in [-1,1]:
 			for sign_z in [-1,1]:
 				_box(pos + Vector3(sign_x * 0.44, -0.06, sign_z * 0.3), Vector3(0.25, 0.2, 0.1), "#23292c")
+		if district == 12:
+			# A memorable emergency beacon in the street: a burned-out car still
+			# throwing orange light and smoke long after the city fell.
+			_box(pos + Vector3(0, 0.035, 0), Vector3(1.72, 0.035, 1.05), "#a94927")
+			for flame in 5:
+				var fx := -0.52 + flame * 0.25
+				_box(pos + Vector3(fx, 0.43 + (flame % 2) * 0.12, 0), Vector3(0.17, 0.72, 0.22), "#ef6a24", -0.15 + flame * 0.07)
+				_box(pos + Vector3(fx, 0.33 + (flame % 2) * 0.12, 0.015), Vector3(0.09, 0.48, 0.12), "#ffd05e", 0.12 - flame * 0.04)
+			for smoke in 4:
+				_box(pos + Vector3(-0.35 + smoke * 0.21, 1.15 + smoke * 0.23, 0), Vector3(0.34, 0.30, 0.30), "#555653")
 
 
 func _eixample_details(origin: Vector3, district: int) -> void:
@@ -369,7 +408,7 @@ func _outposts(state: Dictionary) -> void:
 			_box(pos + Vector3(x,0.21,0), Vector3(0.09,0.04,0.6),"#413125")
 		street_loot[tile] = _batch()
 	for group in state.groups:
-		var pos := Vector3(group.block % 5 * state.block.x + 8.5, 0, int(group.block / 5) * state.block.y + 6.5)
+		var pos := Vector3(group.block % 5 * state.block.x + 40.5, 0, int(group.block / 5) * state.block.y + 38.5)
 		var stages := []
 		for i in 3:
 			var post := pos + Vector3((i - 1) * 0.54, 0, -0.56)
