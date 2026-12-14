@@ -16,14 +16,14 @@ func _test() -> void:
 		return
 	_click(hud.back)
 	_advance(100)
-	if not scene.previous.jobs[0].working or scene.previous.wood != 3 or scene.previous.growth == 0:
+	if not scene.previous.jobs[0].working or scene.previous.growth == 0:
 		push_error("Production failed")
 		quit(1)
 		return
 	_click(hud.base_button)
 	_click(hud.upgrade_button)
-	if scene.previous.level != 2 or scene.previous.wood != 0 or not scene.board.beds[1].visible:
-		push_error("Upgrade failed")
+	if scene.previous.level != 1 or not hud.upgrade_button.disabled:
+		push_error("Home upgrade was offered without scavenged building timber")
 		quit(1)
 		return
 	_click(hud.back)

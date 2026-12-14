@@ -15,7 +15,7 @@ struct Building { int x, y, w, h; };
 enum class Zone : std::uint8_t { residential, commercial, industrial };
 
 constexpr Zone zone_for_block(int block) {
-    if (block == 12 || block == 7 || block == 11 || block == 13 || block == 17)
+    if (block == 7 || block == 11 || block == 13 || block == 17)
         return Zone::commercial;
     if (block == 0 || block == 4 || block == 20 || block == 24)
         return Zone::industrial;

@@ -31,6 +31,7 @@ Do not publish a release date or claim online/console support before its accepta
 ## 1. Survival essentials — current phase
 
 - [x] Provide food, medicine, timber, tools/gear, scavenging, treatment, combat, and settlement jobs in the prototype.
+- [x] Keep C3 as a residential home block and place specialty loot stores in commercial districts; verify block-zone and building-loot classifications.
 - [x] Make kitchen and clinic staffing precede optional jobs when safe workers are available; choose role fit and use deterministic tie-breaks.
 - [x] Let rival factions recruit, gain skill through work, and pursue expansion from controlled frontiers.
 - [x] Make factions attempt an affordable safe expansion before spending on extra fortification.
@@ -70,6 +71,7 @@ Do not publish a release date or claim online/console support before its accepta
 
 ## 5. Art, interface, and platform quality
 
+- [x] Replace raised block-by-block pavement plinths with connected low-profile streets; reduce repeated street clutter and add clearer home, storefront, warehouse, and courtyard cues.
 - [ ] Establish an original low-poly 3D asset style for people, buildings, vehicles, trees, parks, tools, weapons, walls, gates, weather, and seasonal ground cover.
 - [ ] Give survivors distinct body shapes, clothing, colors, and readable specialist markers; support a reduced-effects profile for lower-end phones.
 - [ ] Preserve a full-screen world view with compact status, accessible touch targets, contextual detail panels, PC keyboard/mouse support, and controller navigation.

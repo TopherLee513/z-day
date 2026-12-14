@@ -28,10 +28,6 @@ constexpr BuildingKind building_kind(int room) {
         if (building == 0) return BuildingKind::police_station;
         if (building == 1) return BuildingKind::hospital;
     }
-    if (block == 12) {
-        if (building == 0) return BuildingKind::hardware_store;
-        if (building == 1) return BuildingKind::grocery;
-    }
     if (block == 13) {
         if (building == 0) return BuildingKind::gas_station;
         if (building == 1) return BuildingKind::hospital;

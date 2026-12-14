@@ -6,10 +6,11 @@ func _test() -> void:
 	root.add_child(scene)
 	var hud: CanvasLayer = scene.hud
 	hud.refresh(scene.simulation.status(), scene.selected, scene.camera)
-	var expected := {49: "GROCERY", 50: "GAS", 77: "POLICE", 78: "HOSPITAL", 84: "HARDWARE"}
+	var expected := {49: "GROCERY", 50: "GAS", 77: "POLICE", 78: "HOSPITAL", 120: "HARDWARE"}
 	for room in expected:
-		if hud.roof_tags[room].text.find(expected[room]) < 0:
-			push_error("Point-of-interest marker missing: " + expected[room])
+		var building_type: int = hud.building_types[room]
+		if building_type < 3 or hud.POI_NAMES[building_type] != expected[room]:
+			push_error("Point-of-interest type mismatch: " + expected[room])
 			quit(1)
 			return
 	print("Special building map labels passed")

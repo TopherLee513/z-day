@@ -33,9 +33,12 @@ int main() {
     constexpr int gas = 7 * 7 + 1;
     constexpr int police = 11 * 7;
     constexpr int hospital = 11 * 7 + 1;
-    constexpr int hardware = 12 * 7;
+    constexpr int home = 12 * 7;
+    constexpr int hardware = 17 * 7 + 1;
     if (building_kind(-1) != BuildingKind::residence ||
         building_kind(static_cast<int>(city.buildings.size())) != BuildingKind::residence ||
+        zone_for_block(12) != Zone::residential ||
+        building_kind(home) != BuildingKind::residence ||
         building_kind(grocery) != BuildingKind::grocery ||
         building_kind(gas) != BuildingKind::gas_station ||
         building_kind(police) != BuildingKind::police_station ||

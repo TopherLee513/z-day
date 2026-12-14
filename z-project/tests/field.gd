@@ -15,12 +15,16 @@ func _test() -> void:
 		push_error("Road Crew not assigned")
 		quit(1)
 		return
-	scene._travel(Vector2i(40, 26))
-	_advance(85)
+	# Police station B3 (building 0) keeps armor in its third container.
 	_click(hud.field.close_button)
+	if not scene.simulation.order(0, Vector2i(28, 28)):
+		push_error("Manual Road Crew order failed")
+		quit(1)
+		return
+	_advance(110)
 	hud.open_crew_panel()
 	_click(hud.pack_button)
-	_click(hud.field.boxes[1])
+	_click(hud.field.boxes[2])
 	_advance(65)
 	if not scene.previous.units[0].armor or scene.previous.units[1].armor:
 		push_error("Armor search failed")

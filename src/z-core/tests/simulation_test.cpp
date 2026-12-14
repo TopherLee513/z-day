@@ -117,6 +117,9 @@ int main() {
     aid.food = 3;
     aid.groups[2].food = 4;
     aid.groups[2].relation = 1;
+    // Isolate the alliance transfer from C3's new residential food yield.
+    aid.claimed[12] = false;
+    aid.block_owner[12] = -1;
     aid.tick = day_ticks - 1;
     Simulation allied(aid, 3);
     allied.step();
@@ -143,8 +146,9 @@ int main() {
         infected_moved = infected_moved || world.units[id].distance > 0;
     check(infected_moved, "No wandering");
     auto duo = Simulation().snapshot();
-    for (int i = 50; i < 54; ++i) duo.units[i].hp = 0;
+    for (int i = 6; i < 54; ++i) duo.units[i].hp = 0;
     duo.food = 3;
+    duo.timber = 2; // Keep the job fixture independent from C3's residential loot.
     Simulation jobs(duo, 1);
     const auto &js = jobs.snapshot();
     advance(jobs, 190);
@@ -157,7 +161,19 @@ int main() {
     check(jobs.road_crew(1, false), "Return");
     advance(jobs, 500);
     check(!js.units[1].road, "Road crew member did not return to home duty");
-    Simulation base(duo, 1);
+    auto home_jobs = duo;
+    for (int i = 6; i < Snapshot::humans; ++i) home_jobs.units[i].hp = 0;
+    for (int i = Snapshot::humans; i < Snapshot::population; ++i) home_jobs.units[i].hp = 0;
+    for (int i = 2; i < 6; ++i) {
+        home_jobs.units[i].allied = true;
+        home_jobs.units[i].group = -1;
+        home_jobs.units[i].job = -1;
+        home_jobs.units[i].road = home_jobs.units[i].leisure = false;
+        home_jobs.units[i].tile = City::home;
+    }
+    home_jobs.units[Snapshot::humans].hp = 75;
+    home_jobs.units[Snapshot::humans].tile = city.room(0);
+    Simulation base(home_jobs, 1);
     const auto &bs = base.snapshot();
     check(!base.upgrade(), "Unaffordable action accepted");
     check(base.assign(0, garden) && base.assign(1, garden), "Two workers could not share a facility");
@@ -169,15 +185,22 @@ int main() {
     check(bs.growth == paused && bs.staffing(garden) == 0, "Unstaffed garden grew");
     check(base.assign(0, garden) && base.assign(1, kitchen), "Reassign crew");
     advance(base, 140);
-    check(bs.timber == 5 && base.upgrade() && bs.timber == 2 && bs.level == 2 &&
-          !base.upgrade(), "Upgrade transaction");
-    advance(base, 700);
+    check(bs.units[1].job == kitchen && !base.upgrade(), "Reassignment or unaffordable upgrade");
+    auto stocked_home = bs;
+    stocked_home.timber = 5;
+    Simulation upgrade_test(stocked_home, 2);
+    check(upgrade_test.upgrade() && upgrade_test.snapshot().timber == 2 &&
+          upgrade_test.snapshot().level == 2 && !upgrade_test.upgrade(), "Upgrade transaction");
+    advance(base, 1200);
     check(bs.staffed(kitchen) && bs.staffed(clinic), "Essential services displaced by optional garden work");
     auto shortage = bs;
     for (auto &group : shortage.groups) group.relation = 0; // Isolate hunger from allied food aid.
+    shortage.claimed[12] = false;
+    shortage.block_owner[12] = -1; // Isolate hunger from residential home-block income.
     shortage.tick = day_ticks - 1;
     shortage.food = 0;
     shortage.timber = 10;
+    shortage.level = 2;
     Simulation empty(shortage, 4);
     empty.step();
     check(empty.snapshot().missed >= 2 && empty.snapshot().units[0].hp == 80,

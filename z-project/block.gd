@@ -182,41 +182,47 @@ func _update_territory(state: Dictionary) -> void:
 
 func _street(size: Vector2i, offset: Vector3) -> void:
 	var center := offset + Vector3(size.x * 0.5, 0, size.y * 0.5)
-	_surface(0, center + Vector3.DOWN * 0.09, Vector3(size.x, 0.1, size.y), "#303c46")
-	_box(center + Vector3.DOWN * 0.04, Vector3(size.x - 2, 0.08, size.y - 2), "#696e6b")
 	var district := int(offset.x / size.x) + int(offset.z / size.y) * 5
-	_surface(1, center, Vector3(size.x - 4, 0.012, size.y - 4), PAVING[district % PAVING.size()])
+	var zone := _zone(district)
+	# One flat asphalt sheet joins adjacent streets. The former raised inset
+	# made every block look like a separate walled display plinth.
+	_surface(0, center + Vector3.DOWN * 0.045, Vector3(size.x, 0.1, size.y), "#303c46")
+	_surface(1, center + Vector3.UP * 0.008, Vector3(size.x - 3.4, 0.012, size.y - 3.0), PAVING[district % PAVING.size()])
 	_roadside(offset, district)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 541 + int(offset.x * 33 + offset.z)
 	for x in range(1, size.x - 1):
 		for z in [1, size.y - 2]:
-			_box(offset + Vector3(x + 0.5, 0, z + 0.5), Vector3(0.976, 0.04, 0.97), "#b4b09e")
+			_box(offset + Vector3(x + 0.5, 0.012, z + 0.5), Vector3(0.976, 0.018, 0.97), "#8e8b7f")
 		if x % 2:
-			_box(offset + Vector3(x, -0.03, 0.06), Vector3(0.86, 0.01, 0.06), "#ecb659")
+			_box(offset + Vector3(x, -0.02, 0.06), Vector3(0.86, 0.008, 0.06), "#b69452")
 	for z in range(2, size.y - 2):
 		for x in [1, size.x - 2]:
-			_box(offset + Vector3(x + 0.5, 0, z + 0.5), Vector3(0.976, 0.04, 0.97), "#b4b09e")
+			_box(offset + Vector3(x + 0.5, 0.012, z + 0.5), Vector3(0.976, 0.018, 0.97), "#8e8b7f")
 		if z % 2:
-			_box(offset + Vector3(0.06, -0.03, z), Vector3(0.06, 0.01, 0.75), "#ecb659")
+			_box(offset + Vector3(0.06, -0.02, z), Vector3(0.06, 0.008, 0.75), "#b69452")
 	for stripe in 6:
 		for x in [0.5, size.x - 0.5]:
-			_box(offset + Vector3(x, -0.02, 5.6 + stripe * 0.16), Vector3(0.9, 0.01, 0.08), "#ded7bf")
-	for i in 100:
+			_box(offset + Vector3(x, -0.012, 5.6 + stripe * 0.16), Vector3(0.9, 0.008, 0.08), "#c6bda6")
+	var debris_count := 14 if zone == 0 else 24 if zone == 1 else 42
+	for i in debris_count:
 		var p := offset + Vector3(rng.randf_range(2.2, 13.8), 0.015, rng.randf_range(2.2, 9.8))
 		_box(p, Vector3(0.07, 0.01, rng.randf_range(0.05, 0.22)), "#83816c" if i % 5 else "#cbc6ac", rng.randf() * PI)
-	for x in [2.1, 13.9]:
-		for z in [5.3, 6.7]:
-			var base := offset + Vector3(x, 0, z)
-			_box(base + Vector3.UP * 0.18, Vector3(0.12, 0.7, 0.12), "#644939")
-			for i in 6:
-				var branch := Vector3(sin(i * 1.7) * 0.2, 0.67 + i * 0.065, cos(i * 1.7) * 0.18)
-				_box(base + branch, Vector3(0.43, 0.34, 0.42), ["#335f53", "#547848", "#86a153"][i / 2], i * 0.4)
-	# Worn parking bays and abandoned compact cars.
-	for x in [3.5, 5.5, 7.5, 9.5, 11.5]:
-		_box(offset + Vector3(x, 0.02, 6.4), Vector3(0.05, 0.01, 0.85), "#c2bc9b")
-	for x in [4.4 + rng.randf_range(-0.6, 0.8), 10.6 + rng.randf_range(-0.6, 0.9)]:
-		var pos := offset + Vector3(x, 0.14, 6.18)
+	var tree_sites: Array[Vector2] = []
+	if zone == 0:
+		tree_sites = [Vector2(2.1, 5.3), Vector2(13.9, 6.7)]
+	elif zone == 1 and district % 2 == 0:
+		tree_sites = [Vector2(2.1, 5.3)]
+	for site in tree_sites:
+		var base := offset + Vector3(site.x, 0, site.y)
+		_box(base + Vector3.UP * 0.18, Vector3(0.12, 0.7, 0.12), "#644939")
+		for i in 6:
+			var branch := Vector3(sin(i * 1.7) * 0.2, 0.67 + i * 0.065, cos(i * 1.7) * 0.18)
+			_box(base + branch, Vector3(0.43, 0.34, 0.42), ["#335f53", "#547848", "#86a153"][i / 2], i * 0.4)
+	# Keep vehicles on the road edge and leave the shared courtyard readable.
+	if district % 3 != 1:
+		var x := 4.4 + rng.randf_range(-0.25, 0.25) if district % 2 == 0 else 10.6 + rng.randf_range(-0.25, 0.25)
+		var pos := offset + Vector3(x, 0.14, 0.72)
 		_box(pos, Vector3(1.32, 0.22, 0.59), "#9f513e" if x < 6 else "#647e8a")
 		_box(pos + Vector3.UP * 0.17, Vector3(0.83, 0.2, 0.53), "#27383c")
 		_box(pos + Vector3(0.06, 0.28, 0), Vector3(0.53, 0.06, 0.55), "#bd7257" if x < 6 else "#89a3a6")
@@ -235,17 +241,29 @@ func _eixample_details(origin: Vector3, district: int) -> void:
 	]
 	for cut in chamfers:
 		_box(origin + cut[0], Vector3(1.15, 0.02, 0.22), "#303c46", cut[1])
-	# A planted interior courtyard sits behind the perimeter buildings.
+	# Courtyards identify the district's role without boxing every block in.
+	var zone := _zone(district)
 	var garden := origin + Vector3(8, 0.025, 6)
-	_box(garden, Vector3(2.8, 0.05, 2.2), "#53644d")
-	for side in [-1, 1]:
-		_box(garden + Vector3(side * 1.5, 0.08, 0), Vector3(0.12, 0.14, 2.5), "#aa9a79")
-		_box(garden + Vector3(0, 0.08, side * 1.3), Vector3(2.9, 0.14, 0.12), "#aa9a79")
-	for point in [Vector3(-0.8,0.16,-0.5), Vector3(0.8,0.16,0.5)]:
-		_box(garden + point, Vector3(0.65, 0.28, 0.55), "#728b51")
-		_box(garden + point + Vector3.UP * 0.24, Vector3(0.16, 0.35, 0.16), "#6a5038")
-	if district % 5 == 2:
-		_box(garden + Vector3(0, 0.12, 0), Vector3(0.8, 0.22, 0.8), "#608b86")
+	if zone == 0:
+		_box(garden, Vector3(4.2, 0.05, 3.2), "#536f50")
+		for row in 2:
+			var bed := garden + Vector3(-0.9 + row * 1.8, 0.07, -0.35)
+			_box(bed, Vector3(0.88, 0.10, 1.55), "#775d42")
+			_box(bed + Vector3.UP * 0.06, Vector3(0.72, 0.04, 1.38), "#71904f")
+		_box(garden + Vector3(1.25, 0.12, 0.7), Vector3(0.55, 0.22, 0.52), "#b59b6b")
+		_box(garden + Vector3(1.25, 0.25, 0.7), Vector3(0.62, 0.06, 0.58), "#784d36")
+	elif zone == 1:
+		_box(garden, Vector3(4.2, 0.035, 3.2), "#77756b")
+		_box(garden + Vector3(0, 0.18, -0.65), Vector3(2.4, 0.34, 0.48), "#77543d")
+		for stripe in 5:
+			_box(garden + Vector3(-0.88 + stripe * 0.44, 0.38, -0.65), Vector3(0.39, 0.06, 0.58), "#c17850" if stripe % 2 else "#d6b66d")
+		_box(garden + Vector3(0.35, 0.09, 0.85), Vector3(1.1, 0.18, 0.36), "#735f49")
+	else:
+		_box(garden, Vector3(4.2, 0.035, 3.2), "#5b5b52")
+		for stack in 3:
+			var pallet := garden + Vector3(-1.2 + stack * 1.15, 0.08, -0.45)
+			_box(pallet, Vector3(0.85, 0.14, 0.72), "#806244")
+			_box(pallet + Vector3.UP * 0.16, Vector3(0.72, 0.12, 0.58), "#a85e3e" if stack == 2 else "#936c49")
 
 func _roadside(origin: Vector3, district: int) -> void:
 	# Street furniture stays at curb edges, leaving unit silhouettes readable.
@@ -305,7 +323,7 @@ func _roadside(origin: Vector3, district: int) -> void:
 
 
 func _zone(block: int) -> int:
-	if block in [12, 7, 11, 13, 17]:
+	if block in [7, 11, 13, 17]:
 		return 1
 	if block in [0, 4, 20, 24]:
 		return 2
@@ -388,6 +406,7 @@ func _building(lot: Rect2i, i: int) -> void:
 	if building_type >= 3:
 		_special_building(roof, mid, extent, front, building_type)
 		return
+	_district_facade(mid, extent, front, building_type)
 	if _landmark(roof, district, kind):
 		return
 	if kind == 2:
@@ -412,6 +431,33 @@ func _building(lot: Rect2i, i: int) -> void:
 		for step in 4:
 			_box(roof + Vector3(-1.2 + 0.7 * step, 0.09, 0.35), Vector3(0.6, 0.1, 0.75), "#415867")
 			_box(roof + Vector3(-1.2 + 0.7 * step, 0.16, 0.35), Vector3(0.54, 0.04, 0.035), "#92afbd")
+
+
+func _district_facade(facade: Vector3, extent: Vector3, front: float, building_type: int) -> void:
+	if building_type == 0:
+		# Homes get recognizable windows, a porch roof and a small stoop.
+		_box(Vector3(facade.x, 0.10, front + 0.24), Vector3(1.38, 0.12, 0.62), "#8d765d")
+		_box(Vector3(facade.x, 1.26, front + 0.19), Vector3(1.02, 0.08, 0.46), "#7a5140")
+		for side in [-1, 1]:
+			_box(Vector3(facade.x + side * 0.46, 0.72, front + 0.24), Vector3(0.07, 0.55, 0.07), "#594a3b")
+			var window := Vector3(facade.x + side * minf(extent.x * 0.27, 1.0), 1.02, front + 0.035)
+			_box(window, Vector3(0.58, 0.44, 0.045), "#31434a")
+			_box(window + Vector3(0, 0, 0.03), Vector3(0.43, 0.30, 0.025), "#9db6b3")
+			_box(window + Vector3(0, -0.24, 0.025), Vector3(0.67, 0.06, 0.10), "#c8b99d")
+	elif building_type == 1:
+		# General shops have an obvious street-facing striped awning.
+		var awning_width := maxf(1.0, extent.x - 0.35)
+		_box(Vector3(facade.x, 1.38, front + 0.24), Vector3(awning_width, 0.12, 0.66), "#c98756")
+		for stripe in range(4):
+			var x := facade.x - awning_width * 0.375 + stripe * awning_width * 0.25
+			_box(Vector3(x, 1.45, front + 0.24), Vector3(awning_width * 0.11, 0.035, 0.68), "#ead29d" if stripe % 2 else "#a84f3e")
+		_box(Vector3(facade.x, 0.56, front + 0.035), Vector3(minf(extent.x - 0.5, 1.8), 0.68, 0.045), "#3a5860")
+	else:
+		# Industrial buildings use a wide roll-up loading door and visible stock.
+		_box(Vector3(facade.x, 0.76, front + 0.04), Vector3(minf(extent.x - 0.45, 2.4), 1.18, 0.08), "#53636a")
+		for stripe in 5:
+			_box(Vector3(facade.x, 0.31 + stripe * 0.20, front + 0.09), Vector3(minf(extent.x - 0.58, 2.25), 0.035, 0.025), "#9aa49c")
+		_box(Vector3(facade.x + minf(extent.x * 0.28, 1.0), 0.20, front + 0.5), Vector3(0.75, 0.32, 0.36), "#806244")
 
 
 func _special_building(roof: Vector3, facade: Vector3, extent: Vector3, front: float, type: int) -> void:
