@@ -67,7 +67,7 @@ Each of 175 buildings holds three individually depleted containers. A question m
 - Six slots per person hold rations, water, timber and bandages. Tap a usable slot to consume it. Water or rations remove 40 fatigue. Bandages restore up to 30 HP.
 - Separate fictional weapon and armor slots upgrade automatically to tier three. Armor reduces incoming damage. Shooting contributes to the Road Crew combat bonus when equipped.
 - Armed survivors carry a limited magazine. Tap a visible infected within weapon range to order the selected shooters to fire; loot firearm caches to upgrade weapons and collect ammunition, then reload from Pack & jobs.
-- Green and amber street crates contain food and timber. Delivering a food item earns meals according to foraging. Carpentry sets wood yield and each timber item also repairs one wall point.
+- Green and amber street crates are world pickups, not floating action buttons. Road Crew survivors automatically collect them during their block sweep; a selected survivor can collect one by moving over it. Gardening produces settlement food, while containers and street salvage supply food and timber. Delivering food earns meals according to foraging. Carpentry sets wood yield and each timber item also repairs one wall point.
 - Rare commercial cabinets can hold a medical manual; industrial toolboxes can hold a repair manual. Studying them permanently raises Medicine or Carpentry by one, up to the skill cap. A manual brought home is studied by its carrier.
 - Injured crew resting at home can spend one meal every two seconds to regain up to 15 HP. Each wall point halves one incoming hit at home.
 
