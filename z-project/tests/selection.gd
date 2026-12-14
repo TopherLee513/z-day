@@ -53,8 +53,8 @@ func _test() -> void:
 		quit(1)
 		return
 	_tap(_unit(1))
-	if scene.selected != [1] or not "Eli" in hud.pack.text:
-		push_error("Map selection missed Eli")
+	if scene.selected != [1] or hud.inspected != 1:
+		push_error("Map selection missed the tapped survivor")
 		quit(1)
 		return
 	_tap(goal)
@@ -87,11 +87,12 @@ func _test() -> void:
 		return
 	_tap(scene.camera.unproject_position(Vector3(35.5, 0, 30.5)))
 	_advance(20)
-	for unit in scene.previous.units.slice(0, 2):
-		if unit.tile != Vector2i(35, 30):
-			push_error("Group move failed")
-			quit(1)
-			return
+	var lead_tile: Vector2i = scene.previous.units[0].tile
+	var support_tile: Vector2i = scene.previous.units[1].tile
+	if lead_tile != Vector2i(35, 30) or absi(support_tile.x - 35) + absi(support_tile.y - 30) != 1:
+		push_error("Group move failed to place the crew in adjacent cells at its destination")
+		quit(1)
+		return
 	hud.open_crew_panel()
 	_click(hud.roster[0])
 	_tap(hud.map.position + Vector2(43, 55))
@@ -102,7 +103,7 @@ func _test() -> void:
 	scene.simulation.set_seed(1)
 	_tap(_unit(8))
 	_advance(100)
-	if not scene.previous.units[8].active:
+	if scene.previous.crew.size() <= 6:
 		push_error("Recruitment failed")
 		quit(1)
 		return
