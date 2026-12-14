@@ -100,8 +100,10 @@ func _set_music_mode(mode: String) -> void:
 	var next := 0 if mode == "menu" else 1
 	var target := music_players[next]
 	if target == music_player:
-		if music_enabled and not target.playing:
-			target.play()
+		if music_enabled:
+			target.volume_db = _music_db()
+			if not target.playing:
+				target.play()
 		return
 	if music_tween and music_tween.is_running():
 		music_tween.kill()

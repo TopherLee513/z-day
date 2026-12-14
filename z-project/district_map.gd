@@ -9,7 +9,10 @@ var state := {}
 
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		focus_block.emit(Vector2i(event.position / size * 5.0))
+		if size.x <= 0.0 or size.y <= 0.0:
+			return
+		var cell := Vector2i((event.position / size * 5.0).floor()).clamp(Vector2i.ZERO, Vector2i(4, 4))
+		focus_block.emit(cell)
 		accept_event()
 
 
@@ -66,4 +69,6 @@ func _draw() -> void:
 			color = Color("#82ffd1")
 		var at := (Vector2(u.tile) + Vector2(0.5, 0.5)) / Vector2(state.block) * cell
 		draw_circle(at, 3 if u.active else 2, color)
+	if not view.has_area():
+		return
 	draw_rect(Rect2(view.position * size, view.size * size), Color("#fff2cc"), false, 2)

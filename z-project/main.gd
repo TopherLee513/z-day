@@ -78,6 +78,7 @@ func _ready() -> void:
 	hud.set_audio_settings(audio.music_enabled, audio.effects_enabled, audio.music_volume,
 		audio.effects_volume, audio.control_scheme)
 	_restart()
+	audio.play_menu()
 
 
 func _field_action(kind: String, index: int) -> void:
@@ -229,7 +230,8 @@ func _set_center(point: Vector2, panel_bias := false) -> void:
 	camera.look_at_from_position(target + Vector3(0, 24, 4.5), target)
 	var city_size := bounds - Vector2(64, 64)
 	hud.map.current = Vector2i(((center - Vector2(32, 32)) / city_size * 5.0).floor()).clamp(Vector2i.ZERO, Vector2i(4, 4))
-	hud.map.view = Rect2((center - half_view) / bounds, 2 * half_view / bounds)
+	var district_view := Rect2((center - half_view - Vector2(32, 32)) / city_size, 2 * half_view / city_size)
+	hud.map.view = district_view.intersection(Rect2(Vector2.ZERO, Vector2.ONE))
 
 
 func _zoom(factor: float) -> void:
