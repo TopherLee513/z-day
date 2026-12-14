@@ -4,7 +4,7 @@ A 3D zombie survival campaign with a portable C++ simulation and a Godot client.
 
 See the [Barcelona-inspired district notes](docs/barcelona-eixample.md), [location-aware world design](docs/location-aware-world.md), [horde infestation plan](docs/zombie-infestation-plan.md), [optional AR plan](docs/ar-mode-plan.md), [implementation roadmap](ROADMAP.md), and [AGENTS.md](AGENTS.md) for contributor instructions.
 
-The illustrated seven-panel campaign opening, with dialogue, location labels, panel camera moves, skip, and replay, is documented in [INTRO.md](INTRO.md). **Story recap** is available from the title screen.
+The illustrated eight-panel campaign opening, with dialogue lettered in speech balloons, Barcelona location labels, panel camera moves, skip, and replay, is documented in [INTRO.md](INTRO.md). **Story recap** is available from the title screen.
 
 ## Play Ash Market
 

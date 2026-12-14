@@ -80,7 +80,7 @@ Do not publish a release date or claim online/console support before its accepta
 - [x] Award persistent, skill-specific XP for relevant jobs and actions; show progress to the next skill rank on each survivor dossier.
 - [x] Add common melee scavenging (knife, machete, baseball bat) and reserve firearms for specialist loot caches.
 - [x] Add deterministic morale loot: books, cards, CDs, and battery-powered reusable handheld games with small morale/fatigue effects and location-specific caches.
-- [x] Add the illustrated seven-panel Ash Market opening with subtitled dialogue, location labels, camera pans, skip, first-run playback, and title-screen replay.
+- [x] Add the illustrated eight-panel Ash Market opening with in-balloon dialogue, Barcelona location labels, full-screen camera pans, skip, first-run playback, and title-screen replay.
 - [x] Put Box Select on the persistent main HUD and clarify selection, movement, and scavenging hints.
 - [ ] Establish an original low-poly 3D asset style for people, buildings, vehicles, trees, parks, tools, weapons, walls, gates, weather, and seasonal ground cover.
 - [ ] Give survivors distinct body shapes, clothing, colors, and readable specialist markers; support a reduced-effects profile for lower-end phones.

@@ -14,28 +14,29 @@ Give her a recognizable silhouette: a weathered courier jacket with a faded oran
 
 ## The opening page
 
-Target length: **35–45 seconds**, with tap-to-advance, keyboard advance, and a visible **Skip** button. The game pans and zooms over the seven panels of one portrait page, in story order. Captions and dialogue are subtitled in a high-contrast lower band; the header names the location and panel. The world stays still, and the simulation clock starts on the first playable frame.
+Target length: **35–45 seconds**, with tap-to-advance, keyboard advance, and a visible **Skip** button. The game pans and zooms over eight panels of one portrait page, in story order. Dialogue is lettered in the speech balloons and each location is printed in its panel caption; the UI shows only a small progress marker and controls. It does not repeat the dialogue as subtitles. The world stays still, and the simulation clock starts on the first playable frame.
 
 | Panel | Picture and camera | Caption, dialogue, and sound |
 |---|---|---|
-| **1. The grid** | A high view over the Barcelona-inspired blocks at blue hour. Apartment windows are dark. A traffic light blinks over an empty intersection; smoke hangs low beyond the rooftops. Slowly descend toward street level. | Caption: **“When the lights went out, the city didn't go quiet. It stopped pretending everything was fine.”** Sound: distant siren, wind, then the soft rattle of a loose sign. |
-| **2. The run** | Find Mara moving fast through a narrow side street, one hand holding her bag closed. She glances over her shoulder. Behind her, infected drift out from a bus stop and turn at a sudden crash offscreen. Track beside her like a long horizontal comic panel. | Mara, under her breath: **“Come on. Just one more block.”** Sound: shoes on pavement, strained breathing, a short distant impact. |
-| **3. A bad crossing** | Mara reaches a cross street. An infected shape passes behind frosted glass at the corner shop. She waits, watches its shadow cross the wall, then slips through a delivery passage instead of fighting. Push in on her hand finding the gate latch. | Caption: **“The streets she knew were still there. The safe ones weren't.”** Sound: metal latch, held breath, footsteps fading behind her. |
-| **4. C3** | The passage opens into the home courtyard. The camera reveals C3 as a modest residential block being turned into a refuge: a half-built gate, a cookfire under a vent, water containers, and a small garden that needs tending. Warm light against the cool street. | Eli, at the barricade: **“Mara!”** Mara: **“The avenue's gone. We need another way out.”** Sound: hammering stops; a pot simmers. |
-| **5. The people inside** | Pan across the crew in linked comic panels: Jo bandages a forearm beside a lamp; Eli tests a timber brace; Nina sorts a small pile of food; Cal stirs a thin meal; Vic watches the street from a stair landing. Let each face and action read clearly before moving on. These are snapshots of capable people, not fixed job assignments. | Jo: **“Sit down before you fall down.”** Cal, looking into the pot: **“It's not much. It's hot.”** Sound: cloth tearing, a tool scrape, a quiet spoon against a pot. |
-| **6. The gate** | A noise from the street. Everyone looks toward the same entrance. A hand presses against the far side of the gate; the brace shifts but holds. Eli and Mara shoulder it back into place while Vic calls down from the landing. No heroic gunfire: the crew uses leverage, tools, and each other. | Vic: **“Something's at the gate!”** Eli: **“Then help me finish it!”** Mara: **“On three.”** Sound: one heavy impact, timber creak, then the group pushing together. |
-| **7. The city ahead** | The gate settles. The camera rises above the courtyard, past roof gardens and chimneys, to reveal several blocks: dark homes, lit shops, distant infected, and other small fires that might belong to survivors. Slowly pull back until the view matches the playable world camera. Fade in the HUD only after the image settles. | Caption: **“No one could make the city safe tonight. They could make this block safer.”** Title: **“Z-DAY — ASH MARKET”** Prompt: **“The gate will need work by morning. Choose who goes out.”** Sound: the score rises, then hands off smoothly to the gameplay track. |
+| **1. Barcelona** | Blue-hour view over the city grid and Sagrada Família skyline. | Location caption: **BARCELONA**. |
+| **2. L'Eixample** | Mara runs through a narrow street, glancing behind her. | Mara: **“One more block.”** |
+| **3. Carrer de Provença** | Mara spots infected through a shop window and turns toward an alley. | Mara: **“Not that way.”** |
+| **4. C3 / Ash Market** | Mara reaches the refuge gate from the street. | Location caption only. |
+| **5. C3 courtyard** | Warm garden courtyard, water, and cookfire. | Location caption only. |
+| **6. The crew** | The survivors tend wounds, brace timber, and make a meal together. | Eli: **“Mara!”** Mara: **“The avenue's gone.”** Jo: **“Sit down.”** Cal: **“It's hot.”** |
+| **7. C3 gate** | An infected presses the barricade while Mara, Eli, and Vic brace it. | Vic: **“At the gate!”** Eli: **“Hold it!”** Mara: **“On three.”** |
+| **8. Barcelona / dawn** | Pull out over the courtyard to the city skyline and distant fires. | Location caption only. |
 
 ## Concept artwork
 
-These images establish the visual direction. The page keeps its caption boxes and speech balloons clear; the opening overlays the final dialogue as subtitles so it stays legible at phone scale. Treat fine details and character continuity as concept art to review against the in-game cast before shipping.
+These images establish the visual direction. The page's dialogue and locations are lettered directly into its speech balloons and caption boxes; the intro does not overlay duplicate dialogue. Treat fine details and character continuity as concept art to review against the in-game cast before shipping.
 
 - Story page: [INTRO_PAGE_0.png](z-project/story/INTRO_PAGE_0.png), 1024 × 1536 portrait, the same resolution as the cover.
 - Cover: [Z_DAY_COMIC_COVER.png](z-project/story/Z_DAY_COMIC_COVER.png), 1024 × 1536 portrait.
 
 ![Z-Day: Ash Market comic cover](z-project/story/Z_DAY_COMIC_COVER.png)
 
-![Seven-panel campaign opening page](z-project/story/INTRO_PAGE_0.png)
+![Eight-panel campaign opening page](z-project/story/INTRO_PAGE_0.png)
 
 ## Hand-off to play
 
@@ -58,14 +59,14 @@ Present later pages as short, skippable event cards or an optional **Story Recap
 - Keep character clothing, hair, skin tone, and carried tools consistent from panel to panel and with their in-game models. Draw the starting crew as individuals rather than six identical survivors.
 - Use comic gutters, inked shadows, and a small amount of paper grain as framing. Keep the game world itself readable and avoid a heavy filter over gameplay.
 - Favor slow camera drifts and short holds. Reserve the only abrupt camera move for the impact at the gate. No flashing lights or rapid cuts.
-- Dialogue is subtitled. Keep the sequence understandable with sound muted, and provide skip and replay controls that work with touch, keyboard, and controller.
+- Letter dialogue directly in the speech balloons and keep it readable with sound muted. Provide skip and replay controls that work with touch, keyboard, and controller.
 
 ## Production checklist
 
 - [ ] Finalize the opening illustration style and Mara's model reference.
-- [ ] Draw the seven panels, including a wide establishing image that can bridge into the playable camera.
+- [x] Draw the eight panels, including a wide establishing image that can bridge into the playable camera.
 - [ ] Create consistent poses and outfit sheets for Mara, Eli, Jo, Vic, Nina, and Cal.
-- [x] Add camera interpolation, panel timing, captions, subtitles, skip, and replay.
+- [x] Add full-screen camera interpolation, panel timing, skip, and replay without duplicate subtitles.
 - [ ] Mix a short gate-impact cue and music transition without replacing or interrupting the existing menu/gameplay tracks.
 - [ ] Verify the sequence at phone safe areas and desktop aspect ratios; verify skip and replay on touch, keyboard, and controller.
 - [ ] Confirm watched, skipped, and replayed intros all start from the same saved-world state and simulation tick.

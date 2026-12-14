@@ -13,7 +13,9 @@ config/features=PackedStringArray("4.5", "GL Compatibility")
 [display]
 window/size/viewport_width=960
 window/size/viewport_height=600
-window/stretch/mode="viewport"
+window/size/mode=3
+window/stretch/mode="canvas_items"
+window/stretch/aspect="ignore"
 
 [physics]
 common/physics_ticks_per_second=20

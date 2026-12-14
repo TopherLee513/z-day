@@ -4,31 +4,22 @@ signal finished
 
 const PAGE := preload("res://story/INTRO_PAGE_0.png")
 const PANELS := [
-	Rect2(20, 30, 984, 235),
-	Rect2(15, 280, 520, 312),
-	Rect2(553, 280, 456, 312),
-	Rect2(15, 595, 994, 310),
-	Rect2(15, 910, 994, 308),
-	Rect2(15, 1228, 468, 292),
-	Rect2(491, 1228, 518, 292),
+	Rect2(14, 35, 996, 238),
+	Rect2(12, 282, 490, 306),
+	Rect2(518, 282, 492, 306),
+	Rect2(10, 594, 490, 312),
+	Rect2(514, 594, 498, 312),
+	Rect2(10, 916, 1004, 284),
+	Rect2(10, 1208, 484, 318),
+	Rect2(500, 1208, 514, 318),
 ]
-const COPY := [
-	["BARCELONA  /  ASH MARKET", "When the lights went out, the city didn't go quiet. It stopped pretending everything was fine."],
-	["THE RUN  /  MARA", "Come on. Just one more block."],
-	["A BAD CROSSING", "The streets she knew were still there. The safe ones weren't."],
-	["C3  /  HOME BLOCK", "Eli: Mara!\nMara: The avenue's gone. We need another way out."],
-	["THE PEOPLE INSIDE", "Jo: Sit down before you fall down.\nCal: It's not much. It's hot."],
-	["THE GATE", "Vic: Something's at the gate!\nEli: Then help me finish it!\nMara: On three."],
-	["BARCELONA  /  ASH MARKET", "No one could make the city safe tonight. They could make this block safer."],
-]
-
 var panel_index := 0
 var advancing := false
+var root_control: Control
 var stage: Control
 var page_image: TextureRect
-var panel_count: Label
-var location: Label
-var subtitle: Label
+var bottom_bar: ColorRect
+var progress_label: Label
 var skip_button: Button
 var next_button: Button
 var black: ColorRect
@@ -37,15 +28,13 @@ var active_tween: Tween
 
 func _ready() -> void:
 	layer = 30
-	var root := Control.new()
-	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	root.mouse_filter = Control.MOUSE_FILTER_STOP
-	add_child(root)
+	root_control = Control.new()
+	root_control.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root_control.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(root_control)
 	stage = Control.new()
-	stage.position = Vector2(0, 42)
-	stage.size = Vector2(960, 438)
 	stage.clip_contents = true
-	root.add_child(stage)
+	root_control.add_child(stage)
 	var backdrop := ColorRect.new()
 	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	backdrop.color = Color("#101e24")
@@ -68,37 +57,40 @@ func _ready() -> void:
 	tap_area.add_theme_stylebox_override("pressed", _clear_style())
 	tap_area.pressed.connect(_advance)
 	stage.add_child(tap_area)
-	var top := ColorRect.new()
-	top.position = Vector2(0, 0)
-	top.size = Vector2(960, 42)
-	top.color = Color("#101e24")
-	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(top)
-	location = _label(root, Rect2(18, 5, 650, 32), 15, Color("#ffd273"))
-	panel_count = _label(root, Rect2(846, 5, 92, 32), 14, Color("#f5f0de"))
-	panel_count.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	var caption_back := ColorRect.new()
-	caption_back.position = Vector2(0, 480)
-	caption_back.size = Vector2(960, 120)
-	caption_back.color = Color("#101e24")
-	caption_back.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(caption_back)
-	subtitle = _label(root, Rect2(24, 482, 912, 72), 17, Color("#f5f0de"))
-	subtitle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	var controls := _label(root, Rect2(24, 556, 620, 28), 12, Color("#a9bbb7"))
-	controls.text = "TAP TO CONTINUE  ·  SPACE / ENTER TO ADVANCE"
-	skip_button = _button(root, Rect2(694, 548, 112, 42), "Skip", Color("#f5f0de"))
+	bottom_bar = ColorRect.new()
+	bottom_bar.color = Color("#101e24", 0.78)
+	bottom_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root_control.add_child(bottom_bar)
+	progress_label = _label(root_control, Rect2(24, 0, 150, 48), 13, Color("#f5f0de"))
+	progress_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	skip_button = _button(root_control, Rect2(0, 0, 112, 42), "Skip", Color("#f5f0de"))
 	skip_button.pressed.connect(_finish)
-	next_button = _button(root, Rect2(816, 548, 128, 42), "Next  ›", Color("#7fe4bc"))
+	next_button = _button(root_control, Rect2(0, 0, 128, 42), "Next  ›", Color("#7fe4bc"))
 	next_button.pressed.connect(_advance)
+	get_viewport().size_changed.connect(_layout)
+	_layout()
 	black = ColorRect.new()
 	black.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	black.color = Color(0, 0, 0, 1)
 	black.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(black)
+	root_control.add_child(black)
 	var opening := create_tween()
 	opening.tween_property(black, "color:a", 0.0, 0.65)
 	opening.tween_callback(_show_panel)
+
+
+func _layout() -> void:
+	if not is_instance_valid(root_control):
+		return
+	var viewport_size := get_viewport().get_visible_rect().size
+	root_control.size = viewport_size
+	stage.position = Vector2.ZERO
+	stage.size = viewport_size
+	bottom_bar.position = Vector2(0, viewport_size.y - 56)
+	bottom_bar.size = Vector2(viewport_size.x, 56)
+	progress_label.position = Vector2(20, viewport_size.y - 50)
+	skip_button.position = Vector2(viewport_size.x - 276, viewport_size.y - 49)
+	next_button.position = Vector2(viewport_size.x - 150, viewport_size.y - 49)
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
@@ -124,9 +116,7 @@ func _show_panel() -> void:
 		scale_factor = maxf(stage.size.x / panel.size.x, stage.size.y / panel.size.y)
 	var target_scale := Vector2.ONE * scale_factor
 	var target_position := stage.size * 0.5 - panel.get_center() * scale_factor
-	location.text = COPY[panel_index][0]
-	panel_count.text = "%02d / %02d" % [panel_index + 1, PANELS.size()]
-	subtitle.text = COPY[panel_index][1]
+	progress_label.text = "STORY  %02d / %02d" % [panel_index + 1, PANELS.size()]
 	next_button.text = "Begin  ›" if panel_index == PANELS.size() - 1 else "Next  ›"
 	if active_tween and active_tween.is_running():
 		active_tween.kill()
