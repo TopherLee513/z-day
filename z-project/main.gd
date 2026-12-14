@@ -12,6 +12,7 @@ const GROUND := Plane(Vector3.UP, 0.0)
 var simulation := ZSimulation.new()
 var previous := {}
 var selected: Array[int] = []
+var follow_unit_id := -1
 var models: Array[MeshInstance3D] = []
 var rings: Array[MeshInstance3D] = []
 var drag_start := Vector2.ZERO
@@ -57,6 +58,7 @@ func _ready() -> void:
 	hud.effects_volume_changed.connect(audio.set_effects_volume)
 	hud.music_mode_changed.connect(_set_music_mode)
 	hud.control_scheme_changed.connect(audio.set_control_scheme)
+	hud.inspector_dismissed.connect(_dismiss_inspector)
 	hud.build_city_from_location.connect(location_city.request_city)
 	hud.build_city_from_coordinates.connect(location_city.request_coordinates)
 	location_city.map_ready.connect(hud.show_local_map_preview)
@@ -171,6 +173,7 @@ func _confirm_delete_slot() -> void:
 
 
 func _jump(block: Vector2i) -> void:
+	_clear_inspection()
 	camera.size = 15
 	_focus(block)
 
@@ -181,10 +184,11 @@ func _focus(block: Vector2i) -> void:
 	_refresh()
 
 
-func _set_center(point: Vector2) -> void:
+func _set_center(point: Vector2, panel_bias := false) -> void:
 	var bounds := Vector2(simulation.get_grid_size())
 	var half_view := Vector2(camera.size * 640.0 / 1200.0, camera.size * 0.4)
-	center = point.clamp(half_view, bounds - half_view)
+	var aim := point + (Vector2(camera.size * 0.135, 0) if panel_bias else Vector2.ZERO)
+	center = aim.clamp(half_view, bounds - half_view)
 	var target := Vector3(center.x, 0, center.y)
 	camera.look_at_from_position(target + Vector3(0, 24, 4.5), target)
 	hud.map.current = Vector2i(center / (bounds / 5.0))
@@ -200,6 +204,7 @@ func _zoom(factor: float) -> void:
 
 
 func _pan(point: Vector2) -> void:
+	_clear_inspection()
 	var delta := (point - drag_start) * camera.size / 600
 	delta.y *= 1.0174
 	_set_center(drag_center - delta)
@@ -365,6 +370,20 @@ func _choose(id: int) -> void:
 	else:
 		selected.assign([id])
 	hud.inspected = selected[0] if selected.size() == 1 else -1
+	follow_unit_id = selected[0] if selected.size() == 1 else -1
+	_refresh()
+
+
+func _clear_inspection() -> void:
+	var old_id := follow_unit_id
+	follow_unit_id = -1
+	hud.inspected = -1
+	if old_id >= 0 and old_id < previous.units.size() and previous.units[old_id].hp > 0:
+		_set_center(Vector2(previous.units[old_id].tile) + Vector2(0.5, 0.5))
+
+
+func _dismiss_inspector() -> void:
+	_clear_inspection()
 	_refresh()
 
 
@@ -420,6 +439,7 @@ func _territory_blocker(state: Dictionary, block: int) -> String:
 func _travel(tile: Vector2i) -> void:
 	if hud.stopped:
 		return
+	_clear_inspection()
 	for id in selected:
 		simulation.order(id, tile)
 	_refresh()
@@ -433,7 +453,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			JOY_BUTTON_A: _tap(controller_cursor)
 			JOY_BUTTON_B:
 				selected.clear()
-				hud.inspected = -1
+				_clear_inspection()
 				_refresh()
 			JOY_BUTTON_X:
 				hud.multi.button_pressed = not hud.multi.button_pressed
@@ -513,6 +533,7 @@ func _box_select(box: Rect2) -> void:
 		if models[id].visible and id not in selected and box.has_point(camera.unproject_position(models[id].position)):
 			selected.append(id)
 	hud.inspected = selected[0] if selected.size() == 1 else -1
+	follow_unit_id = selected[0] if selected.size() == 1 else -1
 	_refresh()
 
 
@@ -540,6 +561,9 @@ func _tap(point: Vector2) -> void:
 		else:
 			hud.inspected = target
 			_travel(previous.units[target].tile)
+			hud.inspected = target
+			follow_unit_id = target
+			_refresh()
 		return
 	var origin := camera.project_ray_origin(point)
 	var direction := camera.project_ray_normal(point)
@@ -565,6 +589,13 @@ func _refresh() -> void:
 	for id in selected.duplicate():
 		if not state.units[id].active:
 			selected.erase(id)
+	if follow_unit_id >= 0:
+		if follow_unit_id >= state.units.size() or state.units[follow_unit_id].hp <= 0:
+			follow_unit_id = -1
+			hud.inspected = -1
+		else:
+			var followed: Dictionary = state.units[follow_unit_id]
+			_set_center(Vector2(followed.tile) + Vector2(0.5, 0.5), true)
 	_present(state)
 	if not previous.is_empty():
 		if state.outcome != previous.outcome and state.outcome != 0:

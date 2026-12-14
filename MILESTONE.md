@@ -74,6 +74,7 @@ Do not publish a release date or claim online/console support before its accepta
 - [x] Replace raised block-by-block pavement plinths with connected low-profile streets; reduce repeated street clutter and add clearer home, storefront, warehouse, and courtyard cues.
 - [x] Rework the campaign HUD into an icon-led status and resource bar, larger tap targets, and survivor cards with live health, fatigue, and morale.
 - [x] Move input scheme selection into a dedicated Options panel; add saved music/effects volume controls, distinct menu/gameplay scores, and a 1×–10× time selector defaulting to 1×.
+- [x] Add a detailed survivor dossier that opens on single selection, keeps the survivor left of the remaining viewport, follows them, and recenters when dismissed or the player gives another order.
 - [ ] Establish an original low-poly 3D asset style for people, buildings, vehicles, trees, parks, tools, weapons, walls, gates, weather, and seasonal ground cover.
 - [ ] Give survivors distinct body shapes, clothing, colors, and readable specialist markers; support a reduced-effects profile for lower-end phones.
 - [ ] Preserve a full-screen world view with compact status, accessible touch targets, contextual detail panels, PC keyboard/mouse support, and controller navigation.

@@ -57,6 +57,20 @@ func _test() -> void:
 		push_error("Map selection missed the tapped survivor")
 		quit(1)
 		return
+	if not hud.character_panel.visible or scene.follow_unit_id != 1:
+		push_error("Selecting one survivor did not open their dossier and camera follow")
+		quit(1)
+		return
+	var focused_tile: Vector2 = Vector2(scene.previous.units[1].tile) + Vector2(0.5, 0.5)
+	if scene.center.x <= focused_tile.x:
+		push_error("Dossier camera did not shift the survivor left of screen center")
+		quit(1)
+		return
+	hud.inspector_dismissed.emit()
+	if hud.character_panel.visible or scene.follow_unit_id != -1 or not scene.center.is_equal_approx(focused_tile):
+		push_error("Closing the dossier did not return to the centered camera")
+		quit(1)
+		return
 	_tap(goal)
 	_advance(10)
 	if scene.previous.units[1].tile != Vector2i(38, 29) or scene.previous.units[0].tile != scene.previous.home:

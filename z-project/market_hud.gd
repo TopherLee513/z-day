@@ -19,6 +19,7 @@ signal effects_volume_changed(value: float)
 signal music_mode_changed(mode: String)
 signal time_scale_changed(scale: int)
 signal control_scheme_changed(scheme: int)
+signal inspector_dismissed
 signal sound_effect(kind: String)
 signal build_city_from_location
 signal build_city_from_coordinates(latitude: float, longitude: float)
@@ -83,6 +84,13 @@ var effects_volume_label: Label
 var control_scheme := 0
 var time_scale := 1
 var time_scale_button: OptionButton
+var character_panel: Panel
+var character_name: Label
+var character_role: Label
+var character_detail: Label
+var character_health_fill: ColorRect
+var character_health_track: ColorRect
+var character_icon: TextureRect
 var city_button: Button
 var city_status: Label
 var city_setup_panel: Panel
@@ -397,6 +405,7 @@ func build(state: Dictionary, buildings: Array, types: Array) -> void:
 	time_scale_button.item_selected.connect(_select_time_scale)
 	add_child(time_scale_button)
 	_build_territory_panel(state)
+	_build_character_panel()
 	for tile in state.sites:
 		var food: bool = state.sites[tile] == 1
 		markers[tile] = _button(self, Rect2(0,0,56,36), "FOOD" if food else "WOOD",
@@ -483,6 +492,81 @@ func _build_territory_panel(state: Dictionary) -> void:
 	claim_button = _button(territory_panel, Rect2(20, 220, 210, 56), "Settle block", GOLD, func(): choose.emit(-3))
 	link_button = _button(territory_panel, Rect2(240, 220, 116, 56), "Link", MINT, func(): choose.emit(-4))
 	territory_detail.text = "Tap a block on the minimap to inspect control, threats, and requirements."
+
+
+func _build_character_panel() -> void:
+	character_panel = Panel.new()
+	character_panel.position = Vector2(704, 72)
+	character_panel.size = Vector2(244, 458)
+	character_panel.z_index = 4
+	character_panel.add_theme_stylebox_override("panel", _style(Color("#0a171d", 0.965)))
+	add_child(character_panel)
+	character_panel.hide()
+	character_icon = TextureRect.new()
+	character_icon.position = Vector2(13, 14)
+	character_icon.size = Vector2(30, 30)
+	character_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	character_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	character_panel.add_child(character_icon)
+	character_name = _label(character_panel, Rect2(50, 10, 144, 32), 18, GOLD)
+	character_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	var close := _button(character_panel, Rect2(200, 9, 32, 34), "Close", PAPER, func(): inspector_dismissed.emit())
+	close.tooltip_text = "Close survivor details and recenter the camera."
+	character_role = _label(character_panel, Rect2(14, 48, 216, 31), 13, MINT)
+	character_role.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	character_health_track = ColorRect.new()
+	character_health_track.position = Vector2(14, 87)
+	character_health_track.size = Vector2(216, 9)
+	character_health_track.color = Color("#273941")
+	character_health_track.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	character_panel.add_child(character_health_track)
+	character_health_fill = ColorRect.new()
+	character_health_fill.position = character_health_track.position
+	character_health_fill.size = character_health_track.size
+	character_health_fill.color = MINT
+	character_health_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	character_panel.add_child(character_health_fill)
+	character_detail = _label(character_panel, Rect2(14, 105, 216, 340), 13, PAPER)
+	character_detail.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	character_detail.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	character_detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	character_detail.add_theme_constant_override("line_spacing", 3)
+
+
+func _refresh_character(u: Dictionary) -> void:
+	character_name.text = u.name
+	character_role.text = _character_role(u)
+	character_icon.texture = symbols.get_icon("Fighter" if u.infected else _specialist(u))
+	character_health_fill.size.x = 216.0 * clampf(float(u.hp) / 100.0, 0.0, 1.0)
+	character_health_fill.color = RED if u.hp < 40 or u.turning else MINT
+	var gender := "Infected" if u.infected else str(u.gender)
+	var location := "Street"
+	if u.room >= 0 and int(u.building_type) >= 0 and int(u.building_type) < field.BUILDINGS.size():
+		location = field.BUILDINGS[int(u.building_type)]
+	var contents := PackedStringArray()
+	for item in u.pack:
+		if int(item) > 0:
+			contents.append(LOADS[int(item)])
+	var pack_text := ", ".join(contents) if not contents.is_empty() else "Empty"
+	var text := "%s  •  %s\nLEVEL %d   /   XP %d\nHP %d / 100   •   FATIGUE %d%%\nMORALE %d   •   %s\n\nSKILLS\nFight %d   /   Perception %d\nForaging %d   /   Carpentry %d\nCooking %d   /   Medicine %d\nShooting %d" % [
+		gender, location, u.level, u.experience, u.hp, u.fatigue, u.morale,
+		"Turning in %ds" % u.turning if u.turning else ("Exhausted" if u.tired else "Stable"),
+		u.fighting, u.perception, u.foraging, u.carpentry, u.cooking, u.medicine, u.shooting]
+	text += "\n\nEQUIPMENT\nWeapon %s   /   Armor %d/3\nAmmo %d   /   Load %s /6" % [GEAR[int(u.weapon)], u.armor, u.ammo, 6 - u.pack.count(0)]
+	text += "\nPack: " + pack_text
+	character_detail.text = text
+
+
+func _character_role(u: Dictionary) -> String:
+	if u.infected:
+		return "INFECTED  /  WANDERING"
+	if u.group >= 0:
+		return "%s  /  FACTION" % field.GROUPS[u.group].to_upper()
+	if u.job >= 0 and not u.leisure:
+		return "%s  /  HOME STAFF" % WORK[u.job].to_upper()
+	if u.road:
+		return "ROAD CREW" if not u.road_returning else "ROAD CREW  /  RETURNING"
+	return "RESTING  /  HOME" if u.leisure else "HOME  /  AVAILABLE"
 
 
 func open_crew_panel() -> void:
@@ -1076,6 +1160,11 @@ func refresh(s: Dictionary, selected: Array[int], camera: Camera3D) -> void:
 	_update_roster()
 	if base_panel.visible:
 		_base_status(s)
+	var show_character := inspected >= 0 and inspected < s.units.size() and s.units[inspected].hp > 0 \
+		and not stopped and not field.visible and not base_panel.visible and not crew_panel.visible and not territory_panel.visible
+	character_panel.visible = show_character
+	if show_character:
+		_refresh_character(s.units[inspected])
 	heading.text = "%s%d  •  DAY %d\n%s  •  %ds  •  INF %d" % [
 		char(65 + map.current.x), map.current.y + 1, s.day, s.season.to_upper(), s.time, s.infected]
 	heading.tooltip_text = "Winter fuel need: %d wood per day" % s.winter_fuel if s.winter_fuel else "Seasonal gardens yield more in summer and rest in winter."
