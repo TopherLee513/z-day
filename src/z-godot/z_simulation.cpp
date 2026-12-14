@@ -38,6 +38,7 @@ godot::Dictionary ZSimulation::status() const {
     result["block_links"] = links;
     result["connected_blocks"] = connected;
     godot::PackedInt32Array block_infected;
+    godot::PackedByteArray zombie_strongholds;
     for (int block = 0; block < City::blocks; ++block) {
         int count = 0;
         for (int id = Snapshot::humans; id < Snapshot::population; ++id) {
@@ -46,8 +47,10 @@ godot::Dictionary ZSimulation::status() const {
                 ++count;
         }
         block_infected.push_back(count);
+        zombie_strongholds.push_back(count >= zombie_stronghold_threshold ? 1 : 0);
     }
     result["block_infected"] = block_infected;
+    result["zombie_strongholds"] = zombie_strongholds;
     result["expansions"] = s.expansions;
     result["crew_required"] = 5 + s.expansions;
     result["claim_food"] = 10;

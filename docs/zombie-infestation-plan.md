@@ -1,6 +1,6 @@
 # Zombie block infestation plan
 
-The current minimap colors a block red when it contains at least five infected, and settlement is blocked until all infected in the target block are cleared. This is an occupancy warning, not yet autonomous zombie territory. Keep the player, factions, and infected competing over the same block graph as the world expands.
+The minimap and territory panel now identify a **zombie stronghold** when a block contains at least five infected; the blocker message recommends weapons, ammunition, medical support, and a retreat route. Settlement is blocked until all infected in the target block are cleared. This is a visible occupancy/assault state, not yet autonomous zombie territory. Keep the player, factions, and infected competing over the same block graph as the world expands.
 
 ## Proposed horde loop
 

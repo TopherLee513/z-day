@@ -391,6 +391,8 @@ func _territory_blocker(state: Dictionary, block: int) -> String:
 		elif person.group >= 0 and not person.active:
 			defenders += 1
 	if infected > 0:
+		if state.zombie_strongholds[block]:
+			return "%s is a zombie stronghold with %d infected. Bring weapons, ammunition, medical support, and a retreat route; clear it before settling." % [block_name, infected]
 		return "%s has %d infected. Clear them before settlement." % [block_name, infected]
 	if defenders > 0:
 		return "%s has %d rival defenders. Defeat them before taking it." % [block_name, defenders]

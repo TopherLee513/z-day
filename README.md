@@ -177,4 +177,5 @@ godot --headless --path _build/z-godot --script res://tests/field.gd
 godot --headless --path _build/z-godot --script res://tests/poi.gd
 godot --headless --path _build/z-godot --script res://tests/menu.gd
 godot --headless --path _build/z-godot --script res://tests/map_thinning.gd
+godot --headless --path _build/z-godot --script res://tests/zombie_strongholds.gd
 ```

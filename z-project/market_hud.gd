@@ -485,6 +485,8 @@ func _update_territory_detail(s: Dictionary, details := "") -> void:
 		status = "Your territory  •  Outpost %d/3" % s.block_fortification[block]
 	elif owner > 0:
 		status = "%s territory  •  %d survivors" % [field.GROUPS[owner - 1], s.groups[owner - 1].count]
+	if s.zombie_strongholds[block]:
+		status += "  •  ZOMBIE STRONGHOLD"
 	var bonus: String = ["Gardens and better indoor rest", "Medical and equipment loot", "Timber and ammunition production"][type]
 	var requirements := ""
 	if owner != 0:
@@ -914,6 +916,7 @@ func refresh(s: Dictionary, selected: Array[int], camera: Camera3D) -> void:
 	var linkable := false
 	var faction_occupants := 0
 	var infected_in_block: int = s.block_infected[target]
+	var zombie_stronghold: bool = s.zombie_strongholds[target]
 	var block_name := "%s%d" % [char(65 + map.current.x), map.current.y + 1]
 	var territory_hint := ""
 	for n in 25:
@@ -939,6 +942,8 @@ func refresh(s: Dictionary, selected: Array[int], camera: Camera3D) -> void:
 		var type: int = s.specialty[target]
 		territory_hint = "Your %s block • Outpost %d/3 • %s" % [["residential", "commercial", "industrial"][type], fort, "Home network shares zone resources." if connected else "Link an adjacent block to share its zone yield."]
 		territory_hint += " " + ["Gardens, chickens, and better indoor rest.", "Better food, medicine, and equipment loot.", "Timber and ammunition production."][type]
+		if zombie_stronghold:
+			territory_hint += " ⚠ Zombie stronghold: %d infected are inside your territory." % infected_in_block
 	elif owner > 0:
 		var group: Dictionary = s.groups[owner - 1]
 		claim_button.text = "Take %s" % block_name
@@ -946,6 +951,8 @@ func refresh(s: Dictionary, selected: Array[int], camera: Camera3D) -> void:
 		claim_button.disabled = false
 		claim_button.tooltip_text = "Take %s for 10 food and 10 wood after clearing infected and rival defenders." % block_name
 		territory_hint = "%s territory • %d survivors. Clear infected and defenders, then spend 10 food + 10 wood." % [field.GROUPS[owner - 1], group.count]
+		if zombie_stronghold:
+			territory_hint += " ⚠ Zombie stronghold: %d infected contest this block." % infected_in_block
 	else:
 		claim_button.text = "Settle %s" % block_name
 		claim_button.icon = symbols.get_icon("Settle block")
@@ -953,7 +960,9 @@ func refresh(s: Dictionary, selected: Array[int], camera: Camera3D) -> void:
 		claim_button.tooltip_text = "Claim %s: needs a connected frontier, %d survivors, 10 food, 10 wood, and a cleared block." % [block_name, s.crew_required]
 		var type: int = s.specialty[target]
 		territory_hint = ["Residential: +10 food, with gardens, chickens, and better indoor rest.", "Commercial: +1 medicine and ammunition.", "Industrial: +10 wood and +4 wall points."][type]
-		if infected_in_block > 0:
+		if zombie_stronghold:
+			territory_hint = "%s is a zombie stronghold with %d infected. Scout first, bring weapons, ammunition, medical support, and a retreat route. Clear it before settling." % [block_name, infected_in_block]
+		elif infected_in_block > 0:
 			territory_hint = "%s has %d infected. Clear the buildings and streets before settling." % [block_name, infected_in_block]
 		elif faction_occupants > 0:
 			territory_hint = "%s has %d rival defenders. Defeat them before taking the block." % [block_name, faction_occupants]
