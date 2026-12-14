@@ -78,6 +78,27 @@ int weapon_damage(const Unit &unit) {
     }
     return unit.weapon * 4;
 }
+bool can_engage_horde(const Snapshot &state, int fighter_id, int infected_id) {
+    const auto &fighter = state.units[fighter_id];
+    const auto &target = state.units[infected_id];
+    int survivor_power = 0;
+    for (int id = 0; id < Snapshot::humans; ++id) {
+        const auto &member = state.units[id];
+        const bool same_side = fighter.group >= 0
+            ? member.hp > 0 && !member.infected && member.group == fighter.group
+            : member.active() && member.group < 0;
+        if (!same_side || distance(member.tile, target.tile) > 4 ||
+            !Simulation::visible(member.tile, target.tile)) continue;
+        survivor_power += std::max(1, 3 + member.hp / 20 + member.skills.fighting * 2 +
+            weapon_damage(member) * 2 + member.armor * 2 - member.fatigue / 25);
+    }
+    int infected_count = 0;
+    for (const auto &member : state.units)
+        if (member.hp && member.infected && distance(member.tile, target.tile) <= 4) ++infected_count;
+    infected_count = std::max(1, infected_count);
+    const int horde_power = infected_count * 8 + (infected_count - 1) * 4;
+    return survivor_power * 100 >= horde_power * 85;
+}
 }
 
 std::vector<std::uint8_t> Simulation::save_bytes() const {
@@ -292,6 +313,7 @@ void Simulation::turn(Unit &u) {
     u.infected = true;
     u.group = -1;
     u.road = u.leisure = false;
+    u.road_returning = u.road_finished = false;
     u.morale = 0;
     u.allied = false;
     u.skills = {};
@@ -564,6 +586,10 @@ void Simulation::strike(int attacker, int defender) {
     a.recovery = a.tired() ? 30 : 18;
     int damage = 12;
     if (a.infected) {
+        int nearby_infected = 0;
+        for (const auto &unit : state_.units)
+            if (unit.hp && unit.infected && distance(unit.tile, a.tile) <= 4) ++nearby_infected;
+        damage += std::min(18, std::max(0, nearby_infected - 1) * 3);
         random_ = random_ * 1664525u + 1013904223u;
         if (!b.incubation && (random_ >> 8) % 100 < 3) b.incubation = 15 * ticks_per_second;
     } else {
@@ -591,6 +617,57 @@ void Simulation::strike(int attacker, int defender) {
     if (!b.hp) b.steps = b.incubation = 0;
 }
 
+void Simulation::start_wandering_horde() {
+    constexpr int check_period = 20 * ticks_per_second;
+    if (state_.tick % check_period != 0) return;
+    roam_ = roam_ * 1664525u + 1013904223u;
+    if (roam_ % 24 != 0) return;
+
+    std::array<int, Snapshot::population> infected_ids{};
+    int count = 0;
+    for (int id = 0; id < Snapshot::population; ++id)
+        if (state_.units[id].hp && state_.units[id].infected) infected_ids[count++] = id;
+    if (count < 3) return;
+
+    roam_ = roam_ * 1664525u + 1013904223u;
+    const int leader = infected_ids[roam_ % count];
+    const Tile origin = state_.units[leader].tile;
+    Tile destination{};
+    bool found_destination = false;
+    for (int attempt = 0; attempt < 12; ++attempt) {
+        roam_ = roam_ * 1664525u + 1013904223u;
+        const int x = static_cast<int>(roam_ % City::width);
+        roam_ = roam_ * 1664525u + 1013904223u;
+        const int y = static_cast<int>(roam_ % City::height);
+        destination = city.destination({x, y});
+        if (distance(origin, destination) >= std::max(City::width, City::height) / 2 &&
+            city.open(destination)) {
+            found_destination = true;
+            break;
+        }
+    }
+    if (!found_destination) {
+        destination = {origin.x < City::width / 2 ? City::width - 1 : 0,
+                       origin.y < City::height / 2 ? City::height - 1 : 0};
+    }
+
+    std::array<int, Snapshot::population> marchers{};
+    int marcher_count = 0;
+    for (int index = 0; index < count; ++index) {
+        const int id = infected_ids[index];
+        if (distance(state_.units[id].tile, origin) <= 6) marchers[marcher_count++] = id;
+    }
+    if (marcher_count < 3) return;
+    for (int n = 0; n < marcher_count; ++n) {
+        const int id = marchers[n];
+        auto &zombie = state_.units[id];
+        zombie.road_finished = true;
+        zombie.target_slot = -1;
+        zombie.search = 0;
+        if (!route(id, destination)) zombie.road_finished = false;
+    }
+}
+
 void Simulation::encounter(int id) {
     auto &a = state_.units[id];
     if (a.active() && a.road && !a.recovery) {
@@ -611,6 +688,37 @@ void Simulation::encounter(int id) {
         const int aimed_at = a.shoot_target;
         if (aimed_at >= Snapshot::humans && aimed_at < Snapshot::population) {
             auto &target = state_.units[aimed_at];
+            if (target.hp && target.infected) {
+                const int separation = distance(a.tile, target.tile);
+                const int fire_range = std::min(12, 4 + a.weapon * 2 + a.skills.shooting / 2);
+                a.danger = aimed_at;
+                if (has_firearm(a) && a.ammo && separation <= fire_range &&
+                    visible(a.tile, target.tile)) {
+                    if (!a.fire_cooldown) {
+                        target.hp = std::max(0, target.hp - 5 - a.weapon * 5 - a.skills.shooting * 2);
+                        --a.ammo;
+                        ++a.shots;
+                        a.last_shot_target = aimed_at;
+                        a.fire_cooldown = std::max(5, 14 - a.skills.shooting);
+                        a.fatigue = std::min(100, a.fatigue + 2);
+                        earn(state_, id, Skill::shooting, 8);
+                        if (!target.hp) {
+                            target.steps = target.incubation = 0;
+                            a.shoot_target = -1;
+                        }
+                        if (!a.ammo) a.shoot_target = -1;
+                    }
+                    return;
+                }
+                if (separation <= 1) {
+                    if (!a.recovery) strike(id, aimed_at);
+                    if (!target.hp) a.shoot_target = -1;
+                } else if (!a.recovery && !a.cooldown && !route(id, target.tile)) {
+                    a.shoot_target = -1;
+                    a.danger = -1;
+                }
+                return;
+            }
             const bool hostile = target.group >= 0 && state_.groups[target.group].relation < 0;
             const int fire_range = std::min(12, 4 + a.weapon * 2 + a.skills.shooting / 2);
             if (target.hp && (target.infected || hostile) && has_firearm(a) && a.ammo &&
@@ -675,7 +783,7 @@ void Simulation::encounter(int id) {
           factions_at_war(state_, a.group, b.group)));
     if (hostile_survivor) {
         const int separation = distance(a.tile, b.tile);
-        const int fire_range = std::min(12, 4 + a.weapon * 2 + a.skills.shooting / 2);
+        const int fire_range = tower ? 9 : std::min(12, 4 + a.weapon * 2 + a.skills.shooting / 2);
         if (has_firearm(a) && a.ammo && separation <= fire_range && visible(a.tile, b.tile)) {
             if (!a.fire_cooldown) {
                 b.hp = std::max(0, b.hp - 5 - a.weapon * 5 - a.skills.shooting * 2);
@@ -710,9 +818,9 @@ void Simulation::encounter(int id) {
         }
         return;
     }
-    if (a.active() && b.infected) {
+    if (!a.infected && b.infected && (a.active() || a.group >= 0)) {
         const int separation = distance(a.tile, b.tile);
-        const int fire_range = std::min(12, 4 + a.weapon * 2 + a.skills.shooting / 2);
+        const int fire_range = tower ? 9 : std::min(12, 4 + a.weapon * 2 + a.skills.shooting / 2);
         if (has_firearm(a) && a.ammo && separation <= fire_range && visible(a.tile, b.tile)) {
             if (!a.fire_cooldown) {
                 b.hp = std::max(0, b.hp - 5 - a.weapon * 5 - a.skills.shooting * 2);
@@ -726,34 +834,17 @@ void Simulation::encounter(int id) {
             }
             return;
         }
-        if (separation <= 1 && !a.recovery) {
-            strike(id, target);
+        if (separation <= 1) {
+            if (!a.recovery) strike(id, target);
             return;
         }
-        const int nearby_crew = std::count_if(state_.units.begin(), state_.units.begin() + Snapshot::humans,
-            [&](const Unit &member) { return member.active() && member.road && distance(member.tile, b.tile) <= 3; });
-        if (a.road && separation <= 3 && a.hp > 55 && a.fatigue < 80 && nearby_crew >= 2) {
+        if (can_engage_horde(state_, id, target)) {
             a.search = 0;
             a.target_slot = -1;
-            route(id, b.tile);
-            return;
-        }
-        retreat(id);
-        return;
-    }
-    if (a.group >= 0 && b.infected && distance(a.tile, b.tile) <= 3) {
-        int nearby = 0;
-        for (const auto &member : state_.units)
-            if (member.hp && member.group == a.group && distance(member.tile, b.tile) <= 3) ++nearby;
-        if (a.hp <= 55 || a.fatigue >= 85 || nearby < 2) {
+            if (!a.cooldown) route(id, b.tile);
+        } else {
             retreat(id);
-            return;
         }
-        if (distance(a.tile, b.tile) <= 1) {
-            strike(id, target);
-            return;
-        }
-        if (!a.cooldown) route(id, b.tile);
         return;
     }
     if (tower && b.infected && distance(a.tile, b.tile) > 1) {
@@ -1126,6 +1217,23 @@ bool Simulation::shoot(int id, int target) {
     shooter.leisure = false;
     shooter.road = true;
     shooter.shoot_target = target;
+    return true;
+}
+
+bool Simulation::attack(int id, int target) {
+    if (state_.outcome != Outcome::playing || id < 0 || id >= Snapshot::humans ||
+        target < Snapshot::humans || target >= Snapshot::population) return false;
+    auto &attacker = state_.units[id];
+    const auto &victim = state_.units[target];
+    if (!attacker.active() || !victim.hp || !victim.infected ||
+        (!attacker.road && road_crew_count() >= road_crew_limit)) return false;
+    attacker.job = -1;
+    attacker.leisure = false;
+    attacker.road = true;
+    attacker.road_returning = attacker.road_finished = false;
+    attacker.search = 0;
+    attacker.target_slot = -1;
+    attacker.shoot_target = target;
     return true;
 }
 
@@ -1548,7 +1656,17 @@ void Simulation::neighbors(int id) {
             return;
         }
     }
-    if (!u.hp || u.recovery || u.steps || u.danger >= 0) return;
+    if (!u.hp || u.recovery) return;
+    if (u.infected && u.road_finished) {
+        if (u.steps || u.danger >= 0) return;
+        if (u.tile == u.goal) {
+            u.road_finished = false;
+            return;
+        }
+        if (!route(id, u.goal)) u.road_finished = false;
+        return;
+    }
+    if (u.steps || u.danger >= 0) return;
     if (u.infected) {
         // Small seeded walks are independent of the infection dice.
         if (state_.tick < 120 || (state_.tick + 17 * id) % 130) return;
@@ -1654,6 +1772,7 @@ void Simulation::step() {
         if (u.fire_cooldown) --u.fire_cooldown;
         if (u.recovery) --u.recovery;
     }
+    start_wandering_horde();
     for (int i = 0; i < Snapshot::population; ++i) {
         auto &u = state_.units[i];
         if (!u.hp) continue;

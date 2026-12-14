@@ -521,8 +521,7 @@ func _order_at(point: Vector2) -> void:
 	var direction := camera.project_ray_normal(point)
 	for id in models.size():
 		if models[id].visible and previous.units[id].infected and point.distance_to(camera.unproject_position(models[id].position)) < clampf(285.0 / camera.size, 8, 22):
-			for member in selected:
-				simulation.shoot(member, id)
+			_attack_target(id)
 			_refresh()
 			return
 	var room := board.roof_at(origin, direction)
@@ -578,6 +577,20 @@ func _box_select(box: Rect2) -> void:
 	_refresh()
 
 
+func _attack_target(target: int) -> bool:
+	var ordered := 0
+	for member in selected:
+		if previous.units[target].infected:
+			if simulation.attack(member, target):
+				ordered += 1
+		elif simulation.shoot(member, target):
+			ordered += 1
+	if ordered > 0:
+		hud.show_feedback("%d survivor%s engaging the target." % [ordered, "" if ordered == 1 else "s"], true)
+		return true
+	return false
+
+
 func _tap(point: Vector2) -> void:
 	var closest := clampf(285.0 / camera.size, 8, 22)
 	var target := -1
@@ -589,12 +602,12 @@ func _tap(point: Vector2) -> void:
 			closest = distance
 			target = id
 	if target >= 0:
-		if previous.units[target].infected or previous.units[target].group >= 0:
-			var ordered := false
-			for id in selected:
-				if simulation.shoot(id, target):
-					ordered = true
-			if ordered:
+		if previous.units[target].infected and not selected.is_empty():
+			if _attack_target(target):
+				_refresh()
+				return
+		elif previous.units[target].group >= 0:
+			if _attack_target(target):
 				_refresh()
 				return
 		if previous.units[target].active:

@@ -214,6 +214,7 @@ void ZSimulation::_bind_methods() {
     godot::ClassDB::bind_method(godot::D_METHOD("set_seed", "seed"), &ZSimulation::set_seed);
     godot::ClassDB::bind_method(godot::D_METHOD("order", "id", "tile"), &ZSimulation::order);
     godot::ClassDB::bind_method(godot::D_METHOD("shoot", "id", "target"), &ZSimulation::shoot);
+    godot::ClassDB::bind_method(godot::D_METHOD("attack", "id", "target"), &ZSimulation::attack);
     godot::ClassDB::bind_method(godot::D_METHOD("status"), &ZSimulation::status);
     godot::ClassDB::bind_method(godot::D_METHOD("get_buildings"), &ZSimulation::get_buildings);
     godot::ClassDB::bind_method(godot::D_METHOD("get_building_types"), &ZSimulation::get_building_types);

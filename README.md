@@ -96,7 +96,7 @@ Dinner is every 90 seconds. Each crew member needs one meal. Missing dinner cost
 
 ### Encounters
 
-Infected wander between encounters. They detect people within five cardinal steps of clear sight, pursue the last observed position and attack on contact. Buildings block vision. Occupants see each other and the cell outside the door. Crew members automatically fight at close range. Fighting increases damage and perception extends warning range.
+Infected wander between encounters in small groups and move at about one-third the pace of a rested survivor. They detect people within five cardinal steps of clear sight, pursue the last observed position and attack on contact. Buildings block vision. Occupants see each other and the cell outside the door. Select survivors and tap/right-click an infected to order a direct attack; armed crew shoot when they have ammunition and range, while unarmed crew close for melee. Assigned fighters judge the nearby numbers before engaging automatically, and nearby survivors improve the odds. Infected deal more damage when supported by a larger horde. A rare, seeded roaming horde can cross a large part of the map; it pauses its march to pursue visible survivors. Fighting increases damage and perception extends warning range.
 
 Survivors start at 100 HP. Moving and fighting raise fatigue. At 75% they move and fight more slowly. Stop to recover, preferably indoors or at home. Infected have 75 HP, no skills and no exhaustion penalty.
 

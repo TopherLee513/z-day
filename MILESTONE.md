@@ -37,6 +37,7 @@ Do not publish a release date or claim online/console support before its accepta
 - [x] Make factions attempt an affordable safe expansion before spending on extra fortification.
 - [x] Require a Workshop survivor with Carpentry 2+ for player strong-perimeter upgrades; report the unmet requirement in the UI.
 - [x] Add a deterministic 40-day seasonal cycle: ten days per season, seasonal garden growth/yield, winter wood heating, and morale/fatigue costs when fuel is short.
+- [x] Add direct tap/right-click infected attack orders, strength-aware autonomous engagement, horde-scaled infected damage, slower infected movement, and rare seeded cross-map horde marches.
 - [ ] Add tests for absent specialists, blocked jobs, assigning a worker away from an essential role, faction recruitment after expansion, carpenter loss, winter stockpile exhaustion, and repeated save/replay.
 - **Exit:** An unattended but viable settlement keeps food and care staffed; rivals can grow; walls and seasons create legible resource choices.
 
@@ -67,7 +68,7 @@ Do not publish a release date or claim online/console support before its accepta
 - [ ] Simulate faction growth away from the player with deterministic bounded updates. Prevent resource deadlocks, suicidal expansion, and indefinite idle factions.
 - [ ] Add trade, treaty, alliance, war, defections, leadership, and faction memory in dependency order.
 - [ ] Add a campaign chronicle for rescues, deaths, outbreaks, discoveries, captures, relocations, treaties, and raids.
-- [ ] Model infection pressure and horde migration through local noise, population, weather, and clearing; do not respawn fixed attack waves. Five infected currently mark a red, uncleared block; implement autonomous stronghold formation and contested zombie occupation per [the infestation plan](docs/zombie-infestation-plan.md).
+- [ ] Model infection pressure and horde migration through local noise, population, weather, and clearing; do not respawn fixed attack waves. Five infected currently mark a red, uncleared block; autonomous stronghold formation, migration responses to noise/weather, and contested zombie occupation remain future work per [the infestation plan](docs/zombie-infestation-plan.md).
 - **Exit:** Seeded long runs show varied, explainable faction and outbreak outcomes without player intervention.
 
 ## 5. Art, interface, and platform quality
