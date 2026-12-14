@@ -23,7 +23,9 @@ var center := Vector2.ZERO
 var drag_center := Vector2.ZERO
 var camera_follow_mode := false
 var overhead_zoom := 15.0
-var follow_distance := 10.5
+var perspective_camera := true
+var pinch_points: Dictionary = {}
+var pinch_distance := -1.0
 var box_mode := false
 var moved := false
 var audio := AudioManager.new()
@@ -67,6 +69,7 @@ func _ready() -> void:
 	hud.effects_volume_changed.connect(audio.set_effects_volume)
 	hud.music_mode_changed.connect(_set_music_mode)
 	hud.control_scheme_changed.connect(audio.set_control_scheme)
+	hud.camera_view_changed.connect(_set_camera_view)
 	hud.inspector_dismissed.connect(_dismiss_inspector)
 	hud.build_city_from_location.connect(location_city.request_city)
 	hud.build_city_from_coordinates.connect(location_city.request_coordinates)
@@ -80,6 +83,8 @@ func _ready() -> void:
 	hud.sound_effect.connect(audio.play_effect)
 	hud.set_audio_settings(audio.music_enabled, audio.effects_enabled, audio.music_volume,
 		audio.effects_volume, audio.control_scheme)
+	perspective_camera = audio.perspective_camera
+	hud.set_camera_view(perspective_camera)
 	_restart()
 	audio.play_menu()
 
@@ -230,16 +235,23 @@ func _focus(block: Vector2i) -> void:
 
 func _set_center(point: Vector2, panel_bias := false) -> void:
 	var bounds := Vector2(simulation.get_grid_size())
-	var half_view := Vector2(8.7, 5.45) if camera_follow_mode else Vector2(camera.size * 640.0 / 1200.0, camera.size * 0.4)
-	var panel_offset := Vector2(1.5, 0) if camera_follow_mode else Vector2(camera.size * 0.135, 0)
+	if perspective_camera:
+		camera.fov = 55.0
+	var half_view: Vector2
+	half_view = Vector2(camera.size * 640.0 / 1200.0, camera.size * 0.4)
+	var panel_offset := Vector2(maxf(1.5, half_view.x * 0.22), 0) if panel_bias else Vector2.ZERO
 	var aim := point + (panel_offset if panel_bias else Vector2.ZERO)
 	center = aim.clamp(half_view, bounds - half_view)
 	var target := Vector3(center.x, 0, center.y)
-	if camera_follow_mode:
-		var focus := target + Vector3(0, 1.2, 0)
-		var offset := Vector3(0, follow_distance * 0.66, follow_distance * 0.75)
+	if perspective_camera:
+		var pitch := deg_to_rad(_perspective_pitch())
+		var distance := _perspective_distance()
+		var focus := target + Vector3(0, 1.2 if camera_follow_mode else 0.0, 0)
+		var offset := Vector3(0, sin(pitch) * distance, cos(pitch) * distance)
+		camera.projection = Camera3D.PROJECTION_PERSPECTIVE
 		camera.look_at_from_position(focus + offset, focus)
 	else:
+		camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 		camera.look_at_from_position(target + Vector3(0, 24, 4.5), target)
 	var city_size := bounds - Vector2(64, 64)
 	hud.map.current = Vector2i(((center - Vector2(32, 32)) / city_size * 5.0).floor()).clamp(Vector2i.ZERO, Vector2i(4, 4))
@@ -250,11 +262,24 @@ func _set_center(point: Vector2, panel_bias := false) -> void:
 func _zoom(factor: float) -> void:
 	if hud.stopped:
 		return
-	if camera_follow_mode:
-		follow_distance = clampf(follow_distance * factor, 8.0, 16.0)
-	else:
-		camera.size = clampf(camera.size * factor, 9, 75)
+	camera.size = clampf(camera.size * factor, 9, 75)
 	_set_center(center)
+	_present(previous)
+
+
+func _perspective_distance() -> float:
+	return maxf(10.5, camera.size * 0.95)
+
+
+func _perspective_pitch() -> float:
+	var zoom_out := inverse_lerp(9.0, 75.0, camera.size)
+	return lerpf(48.0, 88.0, pow(zoom_out, 0.32))
+
+
+func _set_camera_view(enabled: bool) -> void:
+	perspective_camera = enabled
+	audio.set_perspective_camera(enabled)
+	_set_center(center, follow_unit_id >= 0)
 	_present(previous)
 
 
@@ -263,16 +288,13 @@ func _enter_follow_view() -> void:
 		return
 	overhead_zoom = camera.size
 	camera_follow_mode = true
-	camera.projection = Camera3D.PROJECTION_PERSPECTIVE
-	camera.fov = 55.0
+	camera.size = 9.0
 
 
 func _leave_follow_view() -> void:
 	if not camera_follow_mode:
-		camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 		return
 	camera_follow_mode = false
-	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 	camera.size = overhead_zoom
 
 
@@ -295,6 +317,12 @@ func _process(delta: float) -> void:
 		var pan := Vector2(Input.get_joy_axis(joy, JOY_AXIS_LEFT_X), Input.get_joy_axis(joy, JOY_AXIS_LEFT_Y))
 		if pan.length() > 0.18:
 			motion += pan
+		var zoom_in := maxf(0.0, Input.get_joy_axis(joy, JOY_AXIS_TRIGGER_RIGHT))
+		var zoom_out := maxf(0.0, Input.get_joy_axis(joy, JOY_AXIS_TRIGGER_LEFT))
+		if zoom_in > 0.1:
+			_zoom(pow(0.55, delta * zoom_in))
+		elif zoom_out > 0.1:
+			_zoom(pow(1.0 / 0.55, delta * zoom_out))
 		var pointer := Vector2(Input.get_joy_axis(joy, JOY_AXIS_RIGHT_X), Input.get_joy_axis(joy, JOY_AXIS_RIGHT_Y))
 		if pointer.length() > 0.2:
 			controller_cursor = (controller_cursor + pointer * delta * 900.0).clamp(Vector2(160, 60), Vector2(800, 540))
@@ -453,7 +481,8 @@ func _clear_inspection() -> void:
 	hud.inspected = -1
 	_leave_follow_view()
 	if old_id >= 0 and old_id < previous.units.size() and previous.units[old_id].hp > 0:
-		_set_center(Vector2(previous.units[old_id].tile) + Vector2(0.5, 0.5))
+		center = Vector2(previous.units[old_id].tile) + Vector2(0.5, 0.5)
+	_set_center(center)
 
 
 func _dismiss_inspector() -> void:
@@ -521,6 +550,42 @@ func _travel(tile: Vector2i) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if hud.stopped:
+		return
+	if event is InputEventKey and event.pressed and not event.echo:
+		match event.keycode:
+			KEY_EQUAL, KEY_KP_ADD: _zoom(0.8)
+			KEY_MINUS, KEY_KP_SUBTRACT: _zoom(1.25)
+			_: return
+		return
+	if event is InputEventMagnifyGesture:
+		_zoom(1.0 / maxf(event.factor, 0.1))
+		return
+	if event is InputEventScreenTouch:
+		if event.pressed:
+			pinch_points[event.index] = event.position
+			if pinch_points.size() == 2:
+				var points: Array = pinch_points.values()
+				var first_point: Vector2 = points[0]
+				var second_point: Vector2 = points[1]
+				pinch_distance = first_point.distance_to(second_point)
+				dragging = false
+				hud.marquee.hide()
+		else:
+			pinch_points.erase(event.index)
+			if pinch_points.size() < 2:
+				pinch_distance = -1.0
+		return
+	if event is InputEventScreenDrag and pinch_points.has(event.index):
+		var old_distance := pinch_distance
+		pinch_points[event.index] = event.position
+		if pinch_points.size() >= 2:
+			var points: Array = pinch_points.values()
+			var first_point: Vector2 = points[0]
+			var second_point: Vector2 = points[1]
+			var new_distance := first_point.distance_to(second_point)
+			if old_distance > 1.0 and new_distance > 1.0:
+				_zoom(clampf(old_distance / new_distance, 0.7, 1.4))
+			pinch_distance = new_distance
 		return
 	if event is InputEventJoypadButton and event.pressed:
 		match event.button_index:
@@ -685,6 +750,8 @@ func _refresh() -> void:
 		if follow_unit_id >= state.units.size() or state.units[follow_unit_id].hp <= 0:
 			follow_unit_id = -1
 			hud.inspected = -1
+			_leave_follow_view()
+			_set_center(center)
 		else:
 			var followed: Dictionary = state.units[follow_unit_id]
 			_enter_follow_view()
