@@ -34,7 +34,7 @@ The startup menu uses original Ash Market key art. Open **Options** for the touc
 
 The campaign clock advances at 20 deterministic simulation ticks per second at 1×, independent of rendering cadence. Options can accelerate it through 10×.
 
-Single-selecting a survivor opens their dossier and follows them with the camera; closing it or issuing another world order recenters the camera. Relevant work and actions award persistent, individual skill XP. Knives, machetes, and baseball bats are common scavenged weapons; firearms are concentrated in police and fuel-station caches.
+Single-selecting a survivor opens their dossier and switches to a close perspective follow camera. Closing the dossier or issuing another world order restores the overhead orthographic view and its previous zoom. Relevant work and actions award persistent, individual skill XP. Knives, machetes, and baseball bats are common scavenged weapons; firearms are concentrated in police and fuel-station caches.
 
 ### Explore and command
 
