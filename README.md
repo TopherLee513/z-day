@@ -4,6 +4,8 @@ A 3D zombie survival campaign with a portable C++ simulation and a Godot client.
 
 See the [Barcelona-inspired district notes](docs/barcelona-eixample.md), [location-aware world design](docs/location-aware-world.md), [horde infestation plan](docs/zombie-infestation-plan.md), [optional AR plan](docs/ar-mode-plan.md), [implementation roadmap](ROADMAP.md), and [AGENTS.md](AGENTS.md) for contributor instructions.
 
+The proposed comic-book campaign opening is documented in [INTRO.md](INTRO.md).
+
 ## Play Ash Market
 
 Lead six named survivors through 25 connected fictional blocks. Fifty-four survivors and 100 infected start in small groups across 175 buildings and surrounding streets. Clear every infected and pending infection to win. Losing the entire controlled crew ends the run. There is no deadline.
