@@ -872,13 +872,52 @@ bool Simulation::upgrade() {
 }
 
 int Unit::preference(int role) const {
+    const int aptitude[] = {skills.foraging, skills.carpentry, skills.medicine,
+                            skills.cooking, skills.perception};
+    if (role < 0 || role >= job_count) return -1;
+    const int strongest = *std::max_element(std::begin(aptitude), std::end(aptitude));
     switch (role) {
-    case garden: return skills.foraging;
-    case workshop: return skills.carpentry;
-    case clinic: return skills.medicine;
-    case kitchen: return skills.cooking;
-    case lookout: return skills.perception;
+    case garden: return skills.foraging + (skills.foraging == strongest ? 3 : 0);
+    case workshop: return skills.carpentry + (skills.carpentry == strongest ? 3 : 0);
+    case clinic: return skills.medicine + (skills.medicine == strongest ? 3 : 0);
+    case kitchen: return skills.cooking + (skills.cooking == strongest ? 3 : 0);
+    case lookout: return skills.perception + (skills.perception == strongest ? 3 : 0);
     default: return -1;
+    }
+}
+
+void Simulation::assign_home_jobs() {
+    if (state_.tick < 200) return;
+    std::array<int, Snapshot::humans> candidates{};
+    int count = 0;
+    for (int id = 0; id < Snapshot::humans; ++id) {
+        const auto &u = state_.units[id];
+        const int phase = (state_.tick + id * 137) % 1800;
+        if (!u.active() || !u.allied || u.group >= 0 || u.road || u.job >= 0 || u.incubation || u.recovery ||
+            u.search || u.steps || (phase >= 1250 && phase < 1500)) continue;
+        candidates[count++] = id;
+    }
+    // Stronger role fits claim vacancies first. Equal fits resolve by stable roster ID.
+    std::sort(candidates.begin(), candidates.begin() + count, [this](int a, int b) {
+        int score_a = -1, score_b = -1;
+        for (int role = 0; role < job_count; ++role) {
+            score_a = std::max(score_a, state_.units[a].preference(role));
+            score_b = std::max(score_b, state_.units[b].preference(role));
+        }
+        return score_a == score_b ? a < b : score_a > score_b;
+    });
+    for (int i = 0; i < count; ++i) {
+        const int id = candidates[i];
+        int best = -1;
+        for (int role = 0; role < job_count; ++role) {
+            if (state_.worker_count(role) >= 2 || state_.units[id].preference(role) <= state_.units[id].preference(best)) continue;
+            bool safe = true;
+            const Tile room = city.room(first_home_room + role);
+            for (const auto &other : state_.units)
+                if (other.hp && other.infected && other.tile == room) safe = false;
+            if (safe) best = role;
+        }
+        if (best >= 0) (void)assign(id, best);
     }
 }
 
@@ -1019,18 +1058,6 @@ void Simulation::routine(int id) {
             route(id, city.room(first_home_room + u.job));
         }
         return;
-    }
-    if (u.job < 0 && (phase < 1250 || phase >= 1500) && state_.tick >= 200) {
-        int best = -1;
-        for (int j = 0; j < job_count; ++j) {
-        if (state_.worker_count(j) >= 2 || u.preference(j) <= u.preference(best)) continue;
-            bool safe = true;
-            for (const auto &other : state_.units)
-                if (other.hp && other.infected && other.tile == city.room(first_home_room + j))
-                    safe = false;
-            if (safe) best = j;
-        }
-        if (best >= 0 && assign(id, best)) return;
     }
     u.leisure = true;
     if (state_.tick % 40 == 0) u.morale = std::min(100, u.morale + 3);
@@ -1450,8 +1477,10 @@ void Simulation::step() {
     }
     // Resolve searches after all movement and contact, in roster order.
     for (auto &u : state_.units) scavenge(u);
-    if (state_.tick % 20 == 0)
+    if (state_.tick % 20 == 0) {
+        assign_home_jobs();
         for (int i = 0; i < Snapshot::humans; ++i) routine(i);
+    }
     settlement();
     int crew = 0, threats = 0;
     for (const auto &u : state_.units) {

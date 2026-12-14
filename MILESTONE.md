@@ -82,6 +82,7 @@ For Web, validate whether the pinned extension and template work together in the
 - [x] Pan and zoom across the full district. Keep orders and group selection across block boundaries.
 - [x] Give each person a six-slot inventory and separate armor and weapon tiers. Test consumption, search contention and full packs.
 - [x] Assign jobs by skill with scheduled breaks, morale and explicit Road Crew orders.
+- [x] Prioritize automatic staffing by each survivor's strongest job skill, show the best-fit role during manual assignment, and keep right-edge HUD controls and full-screen panels inside mobile safe margins.
 - [x] Allow two survivors per home job and scale garden, workshop, clinic, and kitchen output with staffing.
 - [x] Automate block-by-block Road Crew sweeps across buildings and roadside supplies, with return trips to unload and recover.
 - [x] Simulate wandering infected and four neighboring factions with shared loot, construction, hostility, truces and food aid.

@@ -120,26 +120,27 @@ signal upgrade_block
 
 func _build_base() -> void:
 	base_panel = Panel.new()
-	base_panel.size = Vector2(960, 600)
+	base_panel.position = Vector2(20, 0)
+	base_panel.size = Vector2(920, 600)
 	base_panel.add_theme_stylebox_override("panel", _style(Color("#0d1c23")))
 	add_child(base_panel)
 	base_panel.hide()
-	_label(base_panel, Rect2(30, 12, 900, 43), 26, GOLD).text = "C3    /    HOME BLOCK"
-	resources = _label(base_panel, Rect2(20, 58, 920, 32), 18, PAPER)
-	instructions = _label(base_panel, Rect2(20, 93, 920, 35), 17, MINT)
+	_label(base_panel, Rect2(20, 12, 880, 43), 26, GOLD).text = "C3    /    HOME BLOCK"
+	resources = _label(base_panel, Rect2(20, 58, 880, 32), 18, PAPER)
+	instructions = _label(base_panel, Rect2(20, 93, 880, 35), 17, MINT)
 	for i in WORK.size():
 		var y := 142 + i * 66
 		var row := ColorRect.new()
 		row.position = Vector2(40, y)
-		row.size = Vector2(880, 59)
+		row.size = Vector2(840, 59)
 		row.color = Color("#172e34")
 		base_panel.add_child(row)
 		_label(base_panel, Rect2(43, y, 150, 59), 19, GOLD).text = WORK[i]
-		job_labels.append(_label(base_panel, Rect2(195, y, 490, 59), 17, PAPER))
-		jobs.append(_button(base_panel, Rect2(700, y + 6, 200, 47), "", MINT, _staff.bind(i)))
-	upgrade_button = _button(base_panel, Rect2(40, 480, 450, 54), "", GOLD, _upgrade)
-	back = _button(base_panel, Rect2(640, 480, 280, 54), "Return to streets", PAPER, _close_base)
-	_label(base_panel, Rect2(25, 546, 910, 35), 16, PAPER).text = "Upgrades add a garden plot and 4 wall points. Each plot yields 2 meals."
+		job_labels.append(_label(base_panel, Rect2(195, y, 470, 59), 17, PAPER))
+		jobs.append(_button(base_panel, Rect2(680, y + 6, 200, 47), "", MINT, _staff.bind(i)))
+	upgrade_button = _button(base_panel, Rect2(40, 480, 440, 54), "", GOLD, _upgrade)
+	back = _button(base_panel, Rect2(620, 480, 280, 54), "Return to streets", PAPER, _close_base)
+	_label(base_panel, Rect2(25, 546, 870, 35), 16, PAPER).text = "Upgrades add a garden plot and 4 wall points. Each plot yields 2 meals."
 
 
 func _open_base() -> void:
@@ -171,7 +172,8 @@ func _base_status(s: Dictionary) -> void:
 	var id := highlighted[0] if highlighted.size() == 1 else -1
 	instructions.text = "Select one survivor on the street before assigning a job."
 	if id >= 0:
-		instructions.text = "Assign %s to one building. A new movement order ends the assignment." % s.units[id].name
+		var person: Dictionary = s.units[id]
+		instructions.text = "Assign %s  •  Best fit: %s. A new movement order ends the assignment." % [person.name, WORK[_favored_job(person)]]
 	for i in WORK.size():
 		var job: Dictionary = s.jobs[i]
 		var assigned_names := PackedStringArray()
@@ -281,8 +283,8 @@ func build(state: Dictionary, buildings: Array, types: Array) -> void:
 	world_button = _button(self, Rect2(10, 6, 88, 40), "Overview", GOLD, func(): zoom.emit(10.0))
 	_image(self, preload("res://icon.svg"), Rect2(108, 6, 40, 40))
 	heading = _label(self, Rect2(150, 5, 320, 42), 16, PAPER)
-	base_button = _button(self, Rect2(784, 6, 105, 40), "Home", GOLD, _open_base)
-	pause_button = _button(self, Rect2(896, 6, 56, 40), "Pause", PAPER, pause_game)
+	base_button = _button(self, Rect2(754, 6, 96, 40), "Home", GOLD, _open_base)
+	pause_button = _button(self, Rect2(830, 6, 90, 40), "Pause", PAPER, pause_game)
 	for i in lots.size():
 		var tag := _label(self, Rect2(0, 0, 120, 23), 13, PAPER)
 		tag.add_theme_color_override("font_outline_color", INK)
@@ -334,8 +336,8 @@ func build(state: Dictionary, buildings: Array, types: Array) -> void:
 	pack = _label(crew_panel, Rect2(20, 354, 606, 48), 13, MINT)
 	crew_button = _button(self, Rect2(12, 553, 104, 40), "Crew", MINT, open_crew_panel)
 	territory_button = _button(self, Rect2(126, 553, 116, 40), "Block info", GOLD, open_territory_panel)
-	minus_button = _button(self, Rect2(836, 553, 48, 40), "–", PAPER, func(): zoom.emit(1.25))
-	plus_button = _button(self, Rect2(890, 553, 48, 40), "+", PAPER, func(): zoom.emit(0.8))
+	minus_button = _button(self, Rect2(816, 553, 48, 40), "–", PAPER, func(): zoom.emit(1.25))
+	plus_button = _button(self, Rect2(870, 553, 48, 40), "+", PAPER, func(): zoom.emit(0.8))
 	hint = _label(self, Rect2(256, 550, 566, 46), 13, PAPER)
 	_build_territory_panel(state)
 	for tile in state.sites:
@@ -828,6 +830,15 @@ func _specialist(u: Dictionary) -> String:
 			best_name = str(score[0])
 			best_score = int(score[1])
 	return best_name
+
+
+func _favored_job(u: Dictionary) -> int:
+	var scores := [int(u.foraging), int(u.carpentry), int(u.medicine), int(u.cooking), int(u.perception)]
+	var best := 0
+	for i in range(1, scores.size()):
+		if scores[i] > scores[best]:
+			best = i
+	return best
 
 
 func _profile(u: Dictionary) -> String:

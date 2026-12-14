@@ -44,7 +44,7 @@ Blocks now have residential, commercial, or industrial identities. Residential b
 
 The Road Crew is capped at five. Direct movement orders away from home put the selected people on Road Crew duty. Use **Pack & jobs** to switch one person explicitly. They sweep block by block, loot buildings, roadside supplies, and nearby infected remains, then return when their packs fill, health falls, or fatigue rises. Crew members automatically engage nearby infected, use carried medicine on wounded Road Crew members beside them, and retreat to safety when isolated or hurt. Food and timber go to settlement resources; medicine and water go into the home stockpile. **Go home** recalls them to C3.
 
-After the opening ten seconds, available residents choose a safe vacancy according to their skills. Occupied jobs remain reserved during staggered breaks. Free time lets residents wander around C3 and restores morale. Taking damage and missing meals hurt morale. Below 30 morale, movement costs extra fatigue. A manual job assignment overrides the automatic choice.
+After the opening ten seconds, available residents are matched to safe vacancies by job aptitude. A survivor's strongest work skill gets priority when several people want the same position; ties resolve by roster order. Pack & jobs shows the selected survivor's best-fit role before you assign them. Occupied jobs remain reserved during staggered breaks. Free time lets residents wander around C3 and restores morale. Taking damage and missing meals hurt morale. Below 30 morale, movement costs extra fatigue. A manual job assignment overrides the automatic choice.
 
 ### Scavenging and personal equipment
 

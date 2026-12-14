@@ -26,7 +26,8 @@ var location_icon: TextureRect
 
 func build(owner_hud: CanvasLayer) -> void:
 	hud = owner_hud
-	size = Vector2(960, 600)
+	position = Vector2(20, 0)
+	size = Vector2(920, 600)
 	add_theme_stylebox_override("panel", hud._style(Color("#10222a")))
 	location_icon = TextureRect.new()
 	location_icon.position = Vector2(18, 17)
@@ -34,25 +35,25 @@ func build(owner_hud: CanvasLayer) -> void:
 	location_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	location_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(location_icon)
-	heading = hud._label(self, Rect2(56, 11, 888, 42), 24, hud.GOLD)
-	detail = hud._label(self, Rect2(10, 56, 940, 62), 17, hud.PAPER)
-	info = hud._label(self, Rect2(10, 445, 940, 58), 16, hud.MINT)
+	heading = hud._label(self, Rect2(56, 11, 844, 42), 24, hud.GOLD)
+	detail = hud._label(self, Rect2(10, 56, 900, 62), 17, hud.PAPER)
+	info = hud._label(self, Rect2(10, 445, 900, 58), 16, hud.MINT)
 	for i in 6:
-		var slot: Button = hud._button(self, Rect2(36 + i * 150, 128, 138, 54), "", hud.MINT, _command.bind("use", i))
+		var slot: Button = hud._button(self, Rect2(28 + i * 144, 128, 132, 54), "", hud.MINT, _command.bind("use", i))
 		slot.add_theme_font_size_override("font_size", 13)
 		slots.append(slot)
 	for i in 3:
 		var image := Art.new()
-		image.position = Vector2(116 + i * 300, 205)
+		image.position = Vector2(96 + i * 296, 205)
 		image.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(image)
 		drawings.append(image)
-		boxes.append(hud._button(self, Rect2(43 + i * 300, 353, 274, 66), "", hud.GOLD, _command.bind("search", i)))
+		boxes.append(hud._button(self, Rect2(28 + i * 296, 353, 270, 66), "", hud.GOLD, _command.bind("search", i)))
 	for i in 4:
-		factions.append(hud._label(self, Rect2(24, 122 + i * 79, 680, 68), 18, hud.PAPER))
-		offers.append(hud._button(self, Rect2(713, 129 + i * 79, 211, 54), "Send 2 meals", hud.MINT, _command.bind("offer", i)))
-	road = hud._button(self, Rect2(42, 515, 360, 56), "", hud.GOLD, _command.bind("road", 0))
-	close_button = hud._button(self, Rect2(578, 515, 340, 56), "Back to world", hud.PAPER, dismiss)
+		factions.append(hud._label(self, Rect2(20, 122 + i * 79, 650, 68), 18, hud.PAPER))
+		offers.append(hud._button(self, Rect2(690, 129 + i * 79, 200, 54), "Send 2 meals", hud.MINT, _command.bind("offer", i)))
+	road = hud._button(self, Rect2(24, 515, 340, 56), "", hud.GOLD, _command.bind("road", 0))
+	close_button = hud._button(self, Rect2(552, 515, 340, 56), "Back to world", hud.PAPER, dismiss)
 	hide()
 
 

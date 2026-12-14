@@ -211,6 +211,7 @@ private:
     bool route(int id, Tile goal);
     void routine(int id);
     void independent_routine(int id);
+    void assign_home_jobs();
     void settlement();
     void deliver(Unit &unit);
     void arrive(Unit &unit);

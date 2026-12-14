@@ -48,6 +48,21 @@ func _test() -> void:
 	if not hud.overlay.visible or not hud.action.visible:
 		_fail("Closing saves did not restore the main menu")
 		return
+	if hud.pause_button.position.x + hud.pause_button.size.x > 940:
+		_fail("Pause control crosses the right safe margin")
+		return
+	if hud.plus_button.position.x + hud.plus_button.size.x > 940:
+		_fail("Zoom control crosses the right safe margin")
+		return
+	if hud.base_panel.position.x + hud.base_panel.size.x > 940:
+		_fail("Home block panel crosses the right safe margin")
+		return
+	if hud.field.position.x + hud.field.size.x > 940:
+		_fail("Field panel crosses the right safe margin")
+		return
+	if hud._favored_job({"foraging": 1, "carpentry": 4, "medicine": 7, "cooking": 2, "perception": 3}) != 2:
+		_fail("Best-fit job did not match the survivor's strongest work skill")
+		return
 	print("Startup, pause, return-to-menu, and save-menu flow passed")
 	scene.queue_free()
 	await process_frame
