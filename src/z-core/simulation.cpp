@@ -11,7 +11,9 @@ namespace zday {
 
 namespace {
 constexpr std::uint32_t save_magic = 0x5A445331; // ZDS1
-constexpr std::uint32_t save_version = 3;
+constexpr std::uint32_t save_version = 4;
+constexpr int legacy_width = City::district_width, legacy_height = City::district_height;
+constexpr std::size_t legacy_cells = legacy_width * legacy_height;
 struct LegacySnapshotV2 {
     std::array<bool, City::blocks> claimed{};
     std::array<std::int8_t, City::blocks> block_owner{};
@@ -111,10 +113,12 @@ bool Simulation::load_bytes(const std::vector<std::uint8_t> &bytes) {
         !read(bytes, offset, random) || !read(bytes, offset, roam)) return false;
     const bool legacy = version == 1;
     const bool version_two = version == 2;
+    const bool old_world = version < save_version;
     const auto expected_snapshot_size = legacy ? sizeof(LegacySnapshotV1) :
         version_two ? sizeof(LegacySnapshotV2) : sizeof(Snapshot);
-    const std::size_t expected = header + expected_snapshot_size + paths_.size() * sizeof(Path) + trailer;
-    if (magic != save_magic || (version != 1 && version != 2 && version != save_version) || snapshot_size != expected_snapshot_size ||
+    const std::size_t saved_path_cells = old_world ? legacy_cells : City::cells;
+    const std::size_t expected = header + expected_snapshot_size + paths_.size() * saved_path_cells * sizeof(std::uint16_t) + trailer;
+    if (magic != save_magic || (version < 1 || version > save_version) || snapshot_size != expected_snapshot_size ||
         path_count != paths_.size() || bytes.size() != expected) return false;
     std::uint64_t stored = 0;
     std::memcpy(&stored, bytes.data() + bytes.size() - trailer, trailer);
@@ -152,6 +156,14 @@ bool Simulation::load_bytes(const std::vector<std::uint8_t> &bytes) {
         offset += sizeof(Snapshot);
     }
     if (static_cast<unsigned>(next.outcome) > static_cast<unsigned>(Outcome::lost)) return false;
+    if (old_world) for (auto &u : next.units) {
+        if (u.tile.x < 0 || u.tile.x >= legacy_width || u.tile.y < 0 || u.tile.y >= legacy_height ||
+            u.goal.x < 0 || u.goal.x >= legacy_width || u.goal.y < 0 || u.goal.y >= legacy_height) return false;
+        u.tile.x += City::margin;
+        u.tile.y += City::margin;
+        u.goal.x += City::margin;
+        u.goal.y += City::margin;
+    }
     for (const auto &u : next.units) {
         if (u.hp < 0 || u.hp > 100 || u.fatigue < 0 || u.fatigue > 100 ||
             u.tile.x < 0 || u.tile.x >= City::width || u.tile.y < 0 || u.tile.y >= City::height ||
@@ -159,9 +171,18 @@ bool Simulation::load_bytes(const std::vector<std::uint8_t> &bytes) {
     }
     std::vector<Path> next_paths(paths_.size());
     for (auto &path : next_paths) {
-        std::memcpy(path.data(), bytes.data() + offset, sizeof(Path));
-        offset += sizeof(Path);
-        for (auto cell : path) if (cell >= City::cells) return false;
+        if (!old_world) {
+            std::memcpy(path.data(), bytes.data() + offset, sizeof(Path));
+            offset += sizeof(Path);
+            for (auto cell : path) if (cell >= City::cells) return false;
+        } else {
+            for (std::size_t i = 0; i < legacy_cells; ++i) {
+                std::uint16_t cell = 0;
+                if (!read(bytes, offset, cell) || cell >= legacy_cells) return false;
+                const Tile old = {static_cast<int>(cell % legacy_width), static_cast<int>(cell / legacy_width)};
+                path[i] = static_cast<std::uint16_t>(City::index({old.x + City::margin, old.y + City::margin}));
+            }
+        }
     }
     state_ = next;
     paths_ = std::move(next_paths);
@@ -317,7 +338,7 @@ bool Simulation::move_to(Tile destination, int id) {
     state_.units[id].road = !(destination == City::home);
     if (state_.units[id].road && state_.units[id].group < 0) {
         auto &u = state_.units[id];
-        const int block = destination.y / market.height * City::columns + destination.x / market.width;
+        const int block = City::block(destination);
         for (int i = 0; i < City::blocks; ++i) {
             const int row = i / City::columns;
             const int x = (row % 2) ? City::columns - 1 - (i % City::columns) : i % City::columns;
@@ -551,19 +572,18 @@ void Simulation::strike(int attacker, int defender) {
 		earn(state_, attacker, Skill::fighting, 8);
         a.fatigue = std::min(100, a.fatigue + 8);
     }
-    const bool protected_block = b.tile.x / market.width == City::columns / 2 &&
-        b.tile.y / market.height == City::rows / 2 && state_.staffed(lookout);
+    const bool protected_block = City::block(b.tile) == City::blocks / 2 && state_.staffed(lookout);
     if ((b.tile == City::home || protected_block) && b.active() && state_.walls > 0) {
         --state_.walls;
         damage /= 2;
     }
     if (b.group >= 0) {
         const auto &g = state_.groups[b.group];
-        if (b.tile.y / market.height * City::columns + b.tile.x / market.width == g.block)
+        if (City::block(b.tile) == g.block)
             damage -= 2 * (g.level - 1);
     }
     if (!b.infected && city.contains(b.tile)) {
-        const int block = b.tile.y / market.height * City::columns + b.tile.x / market.width;
+        const int block = City::block(b.tile);
         damage -= 2 * state_.block_fortification[block];
     }
     if (!b.infected) b.morale = std::max(0, b.morale - 3);
@@ -757,7 +777,7 @@ void Simulation::encounter(int id) {
         if (!a.recovery) strike(id, target);
     } else if (a.group >= 0 && !a.cooldown && b.active() &&
                City::local(state_.groups[a.group].block,
-                           {b.tile.x % market.width, b.tile.y % market.height}) == b.tile) {
+                           City::local_position(b.tile)) == b.tile) {
         a.target_slot = -1;
         a.search = 0;
         route(id, b.tile);
@@ -778,7 +798,7 @@ void Simulation::retreat(int id) {
         return;
     }
     if (!u.infected && !u.active() && city.contains(u.tile)) {
-        const int block = u.tile.y / market.height * City::columns + u.tile.x / market.width;
+        const int block = City::block(u.tile);
         Tile safest = city.room(block * int(market.buildings.size()));
         int best_score = -100000;
         for (int room = block * int(market.buildings.size());
@@ -895,10 +915,10 @@ bool Simulation::claim_block(int block) {
     if (crew_count() < required || state_.timber < 10 || state_.food < 10) return false;
     for (const auto &u : state_.units)
         if (city.contains(u.tile) && u.hp && u.infected &&
-            u.tile.x / market.width == x && u.tile.y / market.height == y) return false;
+            City::block(u.tile) == block) return false;
     for (const auto &u : state_.units)
         if (u.hp && !u.infected && !u.active() && u.group >= 0 && city.contains(u.tile) &&
-            u.tile.x / market.width == x && u.tile.y / market.height == y) return false;
+            City::block(u.tile) == block) return false;
     state_.timber -= 10;
     state_.food -= 10;
     state_.claimed[block] = true;
@@ -1116,7 +1136,7 @@ void Simulation::road_expedition(int id) {
     if (u.road_cursor < 0) {
         constexpr int route[] = {0,1,2,3,4,9,8,7,6,5,10,11,12,13,14,19,18,17,16,15,20,21,22,23,24};
         u.road_cursor = 0;
-        const int block = u.tile.y / market.height * City::columns + u.tile.x / market.width;
+        const int block = City::block(u.tile);
         for (int i = 0; i < int(std::size(route)); ++i)
             if (route[i] == block) u.road_cursor = i;
     }
@@ -1221,7 +1241,7 @@ void Simulation::routine(int id) {
 void Simulation::independent_routine(int id) {
     auto &u = state_.units[id];
     if (!city.contains(u.tile)) return;
-    const int block = u.tile.y / market.height * City::columns + u.tile.x / market.width;
+    const int block = City::block(u.tile);
     const Tile refuge = City::local(block, market.shelter);
     for (auto &item : u.pack) {
         if (item == Item::medicine && u.hp <= 75) {
@@ -1333,8 +1353,7 @@ void Simulation::settlement() {
             if (u.active() && u.job == clinic && !u.leisure && !u.steps && !u.recovery && u.tile == room)
                 medicine_skill = std::max(medicine_skill, u.skills.medicine);
         for (auto &u : s.units)
-            if (u.active() && !u.recovery && u.tile.x / market.width == City::columns / 2 &&
-                u.tile.y / market.height == City::rows / 2)
+            if (u.active() && !u.recovery && City::block(u.tile) == City::blocks / 2)
                 u.hp = std::min(100, u.hp + 3 + medicine_skill + 2 * (s.staffing(clinic) - 1));
     }
     // A crew has to bring timber home before starting each timed build.
@@ -1376,7 +1395,7 @@ void Simulation::settlement() {
         for (auto &u : s.units) if (u.hp && u.group == i) {
             ++alive;
             if (u.hp < 85) ++wounded;
-            const int block = u.tile.y / market.height * City::columns + u.tile.x / market.width;
+            const int block = City::block(u.tile);
             if (city.contains(u.tile) && s.block_owner[block] == i + 1 && u.tile == City::local(g.block, market.shelter))
                 u.hp = std::min(100, u.hp + 1);
         }
@@ -1413,7 +1432,7 @@ void Simulation::settlement() {
                 if (rival_block) {
                     for (const auto &u : s.units) {
                         if (!u.hp || u.infected || u.group != owner - 1 || !city.contains(u.tile)) continue;
-                        if (u.tile.y / market.height * City::columns + u.tile.x / market.width == b)
+                        if (City::block(u.tile) == b)
                             defenders_remain = true;
                     }
                 }
@@ -1440,7 +1459,7 @@ void Simulation::settlement() {
             for (int id = 0; id < Snapshot::humans; ++id) {
                 auto &u = s.units[id];
                 if (!u.hp || u.infected || u.allied || u.group >= 0 || !city.contains(u.tile)) continue;
-                const int block = u.tile.y / market.height * City::columns + u.tile.x / market.width;
+                const int block = City::block(u.tile);
                 if (s.block_owner[block] != i + 1) continue;
                 u.group = i;
                 u.job = -1;
@@ -1551,7 +1570,7 @@ void Simulation::neighbors(int id) {
     }
     if (u.group < 0 || u.search || (state_.tick + id * 7) % 40) return;
     auto &g = state_.groups[u.group];
-    const int current_block = u.tile.y / market.height * City::columns + u.tile.x / market.width;
+    const int current_block = City::block(u.tile);
     const int owner = state_.block_owner[current_block];
     if (owner > 0 && owner != u.group + 1 && factions_at_war(state_, u.group, owner - 1)) {
         const Tile rally = City::local(current_block, market.shelter);
@@ -1651,7 +1670,7 @@ void Simulation::step() {
             const bool resting = city.lot(u.tile) >= 0 || u.tile == City::home;
             int recovery = resting ? 6 : 2;
             if (resting && city.contains(u.tile)) {
-                const int block = u.tile.y / market.height * City::columns + u.tile.x / market.width;
+                const int block = City::block(u.tile);
                 if (zone_for_block(block) == Zone::residential) recovery += 2;
             }
             u.fatigue = std::max(0, u.fatigue - recovery);

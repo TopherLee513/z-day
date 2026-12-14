@@ -10,6 +10,8 @@ The proposed comic-book campaign opening is documented in [INTRO.md](INTRO.md).
 
 Lead six named survivors through 25 connected fictional blocks. Fifty-four survivors and 100 infected start in small groups across 175 buildings and surrounding streets. Clear every infected and pending infection to win. Losing the entire controlled crew ends the run. There is no deadline.
 
+The 5x5 Barcelona-inspired district is now centered in a much larger 144x124 world, with 32 cells of grassland, scrub, woodland, and rocky clearings on every side. Existing territory and building IDs stay tied to the original 25 blocks. Save version 4 shifts older unit and route coordinates into the expanded world. Natural props are currently visual scenery; shared terrain collision and renewable woodland harvesting remain future work.
+
 Four rival factions begin with five people each. They scavenge supplies across territory they control, recruit when their food and health can support it, retreat hurt members, use medicine, slowly reinforce outposts, and avoid expanding into blocks with nearby infected. Their groups have independent territory, resources, building levels, and survivor progression. Groups at war raid and capture one another's blocks after defenders are eliminated, while neutral and allied relations remain non-hostile.
 
 Unaffiliated survivors are active too: they search nearby buildings for supplies, use food and medicine, retreat into safe buildings, and barricade a refuge with scavenged timber. Their appearance and skills persist as they survive and gain experience.
@@ -18,7 +20,7 @@ Unaffiliated survivors are active too: they search nearby buildings for supplies
 
 **Default scenario:** Barcelona-inspired Ash Market. It stays bundled and playable offline. The optional local-city flow uses selected nearby map data; the current prototype downloads and caches that data, while connecting imported streets and buildings to playable navigation remains in progress.
 
-**Campaign direction:** The target is a one-time paid offline campaign with one active survivor, a small autonomous field party, territory-limited community growth, seasonal food and heating pressure, renewable woodland resources, convertible residential parks, and headquarters relocation. Those systems are being introduced in stages; Ash Market's current map is still 5x5 blocks and the current interface can directly select multiple survivors. Online co-op and optional Google sign-in come after the offline save and campaign foundations. Login will not gate local play.
+**Campaign direction:** The target is a one-time paid offline campaign with one active survivor, a small autonomous field party, territory-limited community growth, seasonal food and heating pressure, renewable woodland resources, convertible residential parks, and headquarters relocation. Those systems are being introduced in stages; the current interface can directly select multiple survivors. Online co-op and optional Google sign-in come after the offline save and campaign foundations. Login will not gate local play.
 
 **First run** — Select Mara and tap a house in C3. C3 is a residential home block: survivors work and rest in its houses. Open **Pack & jobs** at her house to search its containers. For high-value store loot, head into the neighboring commercial blocks. While Mara scavenges, Eli can tend the rooftop garden. Send Mara home to deliver the materials she collects and resume automatic work.
 

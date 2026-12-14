@@ -21,10 +21,15 @@ std::uint64_t checksum(const std::uint8_t *data, std::size_t size) {
 }
 Snapshot pair_at(Tile a, Tile b) {
     Snapshot state = Simulation().snapshot();
+    auto world_tile = [](Tile t) {
+        if (t.x >= City::margin && t.x < City::margin + City::district_width &&
+            t.y >= City::margin && t.y < City::margin + City::district_height) return t;
+        return Tile{t.x + City::margin, t.y + City::margin};
+    };
     for (auto &u : state.units) u.hp = 0;
     state.units[0].hp = state.units[Snapshot::humans].hp = 100;
-    state.units[0].tile = a;
-    state.units[Snapshot::humans].tile = b;
+    state.units[0].tile = world_tile(a);
+    state.units[Snapshot::humans].tile = world_tile(b);
     return state;
 }
 
@@ -106,17 +111,40 @@ int main() {
     legacy_v2.assign(skill_save.begin(), skill_save.begin() + save_header);
     std::memcpy(legacy_v2.data() + sizeof(std::uint32_t), &version_two, sizeof(version_two));
     std::memcpy(legacy_v2.data() + sizeof(std::uint32_t) * 2, &legacy_size, sizeof(legacy_size));
-    legacy_v2.insert(legacy_v2.end(), skill_save.begin() + save_header,
-                     skill_save.begin() + save_header + legacy_snapshot);
-    const std::size_t path_bytes = std::size_t(path_count) * City::cells * sizeof(std::uint16_t);
+    Snapshot old_world_state = cooking_practice.snapshot();
+    for (auto &unit : old_world_state.units) {
+        unit.tile.x -= City::margin;
+        unit.tile.y -= City::margin;
+        if (unit.goal.x >= City::margin && unit.goal.y >= City::margin) {
+            unit.goal.x -= City::margin;
+            unit.goal.y -= City::margin;
+        }
+    }
+    const auto *old_snapshot_data = reinterpret_cast<const std::uint8_t *>(&old_world_state);
+    legacy_v2.insert(legacy_v2.end(), old_snapshot_data, old_snapshot_data + legacy_snapshot);
+    constexpr int old_width = City::district_width, old_height = City::district_height;
+    constexpr std::size_t old_cells = old_width * old_height;
+    std::vector<std::uint16_t> old_paths(std::size_t(path_count) * old_cells);
     const std::size_t current_path_offset = save_header + sizeof(Snapshot);
-    legacy_v2.insert(legacy_v2.end(), skill_save.begin() + current_path_offset,
-                     skill_save.begin() + current_path_offset + path_bytes);
+    for (std::size_t path = 0; path < path_count; ++path) {
+        for (std::size_t i = 0; i < old_cells; ++i) {
+            std::uint16_t current_cell = 0;
+            std::memcpy(&current_cell, skill_save.data() + current_path_offset +
+                (path * City::cells + i) * sizeof(current_cell), sizeof(current_cell));
+            const Tile t = City::tile(current_cell);
+            const int x = t.x - City::margin, y = t.y - City::margin;
+            old_paths[path * old_cells + i] = (x >= 0 && x < old_width && y >= 0 && y < old_height)
+                ? static_cast<std::uint16_t>(y * old_width + x) : 0;
+        }
+    }
+    const auto *old_path_data = reinterpret_cast<const std::uint8_t *>(old_paths.data());
+    legacy_v2.insert(legacy_v2.end(), old_path_data, old_path_data + old_paths.size() * sizeof(old_paths[0]));
     const auto old_checksum = checksum(legacy_v2.data(), legacy_v2.size());
     const auto *checksum_bytes = reinterpret_cast<const std::uint8_t *>(&old_checksum);
     legacy_v2.insert(legacy_v2.end(), checksum_bytes, checksum_bytes + sizeof(old_checksum));
     Simulation migrated(21);
     check(migrated.load_bytes(legacy_v2) && migrated.snapshot().units[0].skills.cooking == 1 &&
+          migrated.snapshot().units[0].tile == cooking_practice.snapshot().units[0].tile &&
           migrated.snapshot().skill_xp[0].cooking == 0,
           "Version 2 save was not migrated while preserving old survivor data");
 
@@ -206,7 +234,7 @@ int main() {
           "Ally should supply one dinner");
     auto conflict = pair_at({33, 6}, {0,0});
     conflict.units[6].hp = 100;
-    conflict.units[6].tile = {34,6};
+    conflict.units[6].tile = {34 + City::margin, 6 + City::margin};
     Simulation rival(conflict, 5);
     rival.step();
     check(rival.snapshot().units[0].hp < 100, "Hostile encounter ignored");
@@ -309,7 +337,7 @@ int main() {
     check(s.outcome == Outcome::playing && s.units[0].hp == 100 && s.walls == 3,
           "Unexpected timed attack");
     check(!game.move_to({-1, 0}) && !game.move_to({0, 0}, Snapshot::humans), "Invalid order");
-    check(game.move_to({34, 26}), "Enter room");
+    check(game.move_to({34 + City::margin, 26 + City::margin}), "Enter room");
     advance(game, 60);
     check(s.units[0].tile == city.room(first_home_room) && s.units[1].tile == City::home,
           "Wrong occupant");
@@ -358,7 +386,7 @@ int main() {
     check(hidden.snapshot().units[Snapshot::humans].distance == 0, "Saw through wall");
     Simulation sight(pair_at({1, 6}, {6, 6}), 2);
     sight.step();
-    check(sight.snapshot().units[Snapshot::humans].tile == Tile{5,6}, "No pursuit");
+    check(sight.snapshot().units[Snapshot::humans].tile == Tile{5 + City::margin,6 + City::margin}, "No pursuit");
     Simulation doorway(pair_at(city.room(0), {4,5}), 2);
     doorway.step();
     check(doorway.snapshot().units[Snapshot::humans].tile == city.room(0), "Infected did not enter");
@@ -376,27 +404,27 @@ int main() {
         trial.step();
         if (trial.snapshot().units[0].incubation) {
             ++cases;
-            check(trial.move_to({1, 11}), "Incubation order");
+            check(trial.move_to({1 + City::margin, 11 + City::margin}), "Incubation order");
             advance(trial, 300);
             const auto &u = trial.snapshot().units[0];
             check(u.infected && !u.active() && !u.skills.fighting && !u.skills.perception &&
-                  !u.skills.foraging && !u.skills.carpentry && !trial.move_to({0,0}),
+                  !u.skills.foraging && !u.skills.carpentry && !trial.move_to({City::margin,City::margin}),
                   "Conversion kept skills or control");
         }
     }
     check(cases > 15 && cases < 45, "Unexpected infection sample");
     initial.units[0].fatigue = initial.units[Snapshot::humans].fatigue = 100;
     check(initial.units[0].tired() && !initial.units[Snapshot::humans].tired(), "Fatigue rules");
-    initial.units[Snapshot::humans].tile = {14,11};
+    initial.units[Snapshot::humans].tile = {14 + City::margin,11 + City::margin};
     Simulation resting(initial, 1);
     advance(resting, 150);
     check(!resting.snapshot().units[0].tired(), "Rest did not recover fatigue");
     initial.units[2].hp = 100;
     initial.units[2].group = -1;
-    initial.units[2].tile = {1, 7};
+    initial.units[2].tile = {1 + City::margin, 7 + City::margin};
     Simulation rescue(initial, 2);
     rescue.step();
-    check(rescue.move_to({0, 0}, 2), "Nearby survivor not recruited");
+    check(rescue.move_to({City::margin, City::margin}, 2), "Nearby survivor not recruited");
     auto outcome = pair_at({1,6}, {2,6});
     outcome.units[Snapshot::humans].hp = 1;
     Simulation clear(outcome, 1);
