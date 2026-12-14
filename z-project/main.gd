@@ -7,6 +7,7 @@ const AudioManager = preload("res://audio_manager.gd")
 const CombatFX = preload("res://combat_fx.gd")
 const LocationCity = preload("res://location_city.gd")
 const SaveSlots = preload("res://save_slots.gd")
+const StoryIntro = preload("res://story_intro.gd")
 const GROUND := Plane(Vector3.UP, 0.0)
 
 var simulation := ZSimulation.new()
@@ -29,6 +30,8 @@ var save_slots := SaveSlots.new()
 var controller_cursor := Vector2(480, 300)
 var pending_delete_slot := -1
 var delete_confirmation := ConfirmationDialog.new()
+var active_intro
+var intro_starts_campaign := false
 
 @onready var camera: Camera3D = $Camera3D
 @onready var board: Block = $Board
@@ -52,6 +55,8 @@ func _ready() -> void:
 	hud.focus_block.connect(_jump)
 	hud.zoom.connect(_zoom)
 	hud.restart.connect(_restart)
+	hud.start_campaign.connect(_start_campaign_intro)
+	hud.replay_story.connect(_replay_intro)
 	hud.field.action.connect(_field_action)
 	hud.toggle_music.connect(_toggle_music)
 	hud.toggle_effects.connect(_toggle_effects)
@@ -135,6 +140,36 @@ func _restart() -> void:
 	simulation = ZSimulation.new()
 	simulation.set_seed(randi_range(1, 2147483646))
 	_focus(Vector2i(2, 2))
+
+
+func _start_campaign_intro() -> void:
+	intro_starts_campaign = true
+	_play_intro()
+
+
+func _replay_intro() -> void:
+	intro_starts_campaign = false
+	_play_intro()
+
+
+func _play_intro() -> void:
+	if is_instance_valid(active_intro):
+		return
+	active_intro = StoryIntro.new()
+	active_intro.finished.connect(_intro_finished)
+	add_child(active_intro)
+
+
+func _intro_finished() -> void:
+	if intro_starts_campaign:
+		hud.resume_game()
+	if is_instance_valid(active_intro):
+		active_intro.tree_exited.connect(_clear_active_intro)
+		active_intro.reveal_game()
+
+
+func _clear_active_intro() -> void:
+	active_intro = null
 
 
 func _save_slot_action(slot: int, action: String) -> void:
@@ -502,6 +537,8 @@ func _order_at(point: Vector2) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if is_instance_valid(active_intro):
+		return
 	if not dragging:
 		return
 	if event is InputEventMouseMotion:
