@@ -53,6 +53,10 @@ func _ready() -> void:
 	hud.field.action.connect(_field_action)
 	hud.toggle_music.connect(_toggle_music)
 	hud.toggle_effects.connect(_toggle_effects)
+	hud.music_volume_changed.connect(audio.set_music_volume)
+	hud.effects_volume_changed.connect(audio.set_effects_volume)
+	hud.music_mode_changed.connect(_set_music_mode)
+	hud.control_scheme_changed.connect(audio.set_control_scheme)
 	hud.build_city_from_location.connect(location_city.request_city)
 	hud.build_city_from_coordinates.connect(location_city.request_coordinates)
 	location_city.map_ready.connect(hud.show_local_map_preview)
@@ -63,10 +67,9 @@ func _ready() -> void:
 	add_child(delete_confirmation)
 	location_city.status_changed.connect(hud.set_city_status)
 	hud.sound_effect.connect(audio.play_effect)
-	hud.set_audio_settings(audio.music_enabled, audio.effects_enabled)
+	hud.set_audio_settings(audio.music_enabled, audio.effects_enabled, audio.music_volume,
+		audio.effects_volume, audio.control_scheme)
 	_restart()
-	if OS.has_feature("mobile"):
-		hud.menu_option.text = "Touch controls"
 
 
 func _field_action(kind: String, index: int) -> void:
@@ -99,11 +102,25 @@ func _upgrade() -> void:
 
 
 func _toggle_music() -> void:
-	hud.set_audio_settings(audio.toggle_music(), audio.effects_enabled)
+	audio.toggle_music()
+	_update_audio_controls()
 
 
 func _toggle_effects() -> void:
-	hud.set_audio_settings(audio.music_enabled, audio.toggle_effects())
+	audio.toggle_effects()
+	_update_audio_controls()
+
+
+func _set_music_mode(mode: String) -> void:
+	if mode == "gameplay":
+		audio.play_gameplay()
+	else:
+		audio.play_menu()
+
+
+func _update_audio_controls() -> void:
+	hud.set_audio_settings(audio.music_enabled, audio.effects_enabled, audio.music_volume,
+		audio.effects_volume, audio.control_scheme)
 
 
 func _restart() -> void:
@@ -538,7 +555,8 @@ func _tap(point: Vector2) -> void:
 
 func _physics_process(_delta: float) -> void:
 	if not hud.stopped:
-		simulation.step()
+		for _tick in hud.time_scale:
+			simulation.step()
 		_refresh()
 
 

@@ -1,32 +1,46 @@
 extends Node
 
 const RATE := 22050
-const MUSIC := preload("res://audio/last-light.wav")
+const MENU_MUSIC := preload("res://audio/main-menu.wav")
+const GAME_MUSIC := preload("res://audio/gameplay-ambience.wav")
 const EFFECTS := ["ui", "gunshot", "hit", "pickup", "recruit", "loss", "victory", "defeat"]
+const SETTINGS_PATH := "user://settings.cfg"
 
 var music_enabled := true
 var effects_enabled := true
+var music_volume := 0.72
+var effects_volume := 0.72
+var control_scheme := 0
 var music_player: AudioStreamPlayer
+var music_players: Array[AudioStreamPlayer] = []
+var music_mode := "menu"
+var music_tween: Tween
 var players: Array[AudioStreamPlayer] = []
 var sounds: Dictionary = {}
 var next_player := 0
 
 
 func _ready() -> void:
-	music_player = AudioStreamPlayer.new()
-	music_player.stream = MUSIC
-	music_player.volume_db = -12.0
-	var score := MUSIC as AudioStreamWAV
-	score.loop_mode = AudioStreamWAV.LOOP_FORWARD
-	add_child(music_player)
+	_load_settings()
+	for stream in [MENU_MUSIC, GAME_MUSIC]:
+		var player := AudioStreamPlayer.new()
+		player.stream = stream
+		player.volume_db = -80.0
+		var score := stream as AudioStreamWAV
+		score.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		add_child(player)
+		music_players.append(player)
+	music_player = music_players[0]
 	for kind in EFFECTS:
 		sounds[kind] = _make_effect(kind)
 	for i in 8:
 		var player := AudioStreamPlayer.new()
-		player.volume_db = -3.0
+		player.volume_db = linear_to_db(effects_volume) if effects_volume > 0.0 else -80.0
 		add_child(player)
 		players.append(player)
-	music_player.play()
+	if music_enabled:
+		music_player.volume_db = _music_db()
+		music_player.play()
 
 
 func toggle_music() -> bool:
@@ -34,14 +48,107 @@ func toggle_music() -> bool:
 	if music_enabled:
 		if not music_player.playing:
 			music_player.play()
+		music_player.volume_db = _music_db()
 	else:
-		music_player.stop()
+		for player in music_players:
+			player.stop()
+	_save_settings()
 	return music_enabled
 
 
 func toggle_effects() -> bool:
 	effects_enabled = not effects_enabled
+	_save_settings()
 	return effects_enabled
+
+
+func play_menu() -> void:
+	_set_music_mode("menu")
+
+
+func play_gameplay() -> void:
+	_set_music_mode("gameplay")
+
+
+func set_music_volume(value: float) -> void:
+	music_volume = clampf(value, 0.0, 1.0)
+	if music_enabled:
+		music_player.volume_db = _music_db()
+	_save_settings()
+
+
+func set_effects_volume(value: float) -> void:
+	effects_volume = clampf(value, 0.0, 1.0)
+	for player in players:
+		player.volume_db = linear_to_db(effects_volume) if effects_volume > 0.0 else -80.0
+	_save_settings()
+
+
+func set_control_scheme(value: int) -> void:
+	control_scheme = clampi(value, 0, 2)
+	_save_settings()
+
+
+func _music_db() -> float:
+	return linear_to_db(music_volume) - 8.0 if music_volume > 0.0 else -80.0
+
+
+func _set_music_mode(mode: String) -> void:
+	if mode != "menu" and mode != "gameplay":
+		return
+	music_mode = mode
+	var next := 0 if mode == "menu" else 1
+	var target := music_players[next]
+	if target == music_player:
+		if music_enabled and not target.playing:
+			target.play()
+		return
+	if music_tween and music_tween.is_running():
+		music_tween.kill()
+	if not music_enabled:
+		for player in music_players:
+			player.stop()
+		music_player = target
+		return
+	if not target.playing:
+		target.volume_db = -80.0
+		target.play()
+	music_player = target
+	music_tween = create_tween().set_parallel(true)
+	for player in music_players:
+		if player == target:
+			music_tween.tween_property(player, "volume_db", _music_db(), 1.25)
+		elif player.playing:
+			music_tween.tween_property(player, "volume_db", -80.0, 1.25)
+			get_tree().create_timer(1.3).timeout.connect(_stop_if_inactive.bind(player))
+
+
+func _stop_if_inactive(player: AudioStreamPlayer) -> void:
+	if player != music_player:
+		player.stop()
+
+
+func _load_settings() -> void:
+	var config := ConfigFile.new()
+	if config.load(SETTINGS_PATH) != OK:
+		control_scheme = 0 if OS.has_feature("mobile") else 1
+		return
+	music_enabled = bool(config.get_value("audio", "music_enabled", true))
+	effects_enabled = bool(config.get_value("audio", "effects_enabled", true))
+	music_volume = clampf(float(config.get_value("audio", "music_volume", 0.72)), 0.0, 1.0)
+	effects_volume = clampf(float(config.get_value("audio", "effects_volume", 0.72)), 0.0, 1.0)
+	control_scheme = clampi(int(config.get_value("input", "control_scheme", 0 if OS.has_feature("mobile") else 1)), 0, 2)
+
+
+func _save_settings() -> void:
+	var config := ConfigFile.new()
+	config.load(SETTINGS_PATH)
+	config.set_value("audio", "music_enabled", music_enabled)
+	config.set_value("audio", "effects_enabled", effects_enabled)
+	config.set_value("audio", "music_volume", music_volume)
+	config.set_value("audio", "effects_volume", effects_volume)
+	config.set_value("input", "control_scheme", control_scheme)
+	config.save(SETTINGS_PATH)
 
 
 func play_effect(kind: String) -> void:

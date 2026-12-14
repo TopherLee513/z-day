@@ -14,6 +14,11 @@ signal restart
 signal focus_block(block: Vector2i)
 signal toggle_music
 signal toggle_effects
+signal music_volume_changed(value: float)
+signal effects_volume_changed(value: float)
+signal music_mode_changed(mode: String)
+signal time_scale_changed(scale: int)
+signal control_scheme_changed(scheme: int)
 signal sound_effect(kind: String)
 signal build_city_from_location
 signal build_city_from_coordinates(latitude: float, longitude: float)
@@ -66,6 +71,18 @@ var menu_option: Button
 var exit_button: Button
 var music_button: Button
 var effects_button: Button
+var options_panel: Panel
+var options_backdrop: ColorRect
+var options_close_button: Button
+var controls_button: Button
+var controls_info: Label
+var music_volume_slider: HSlider
+var effects_volume_slider: HSlider
+var music_volume_label: Label
+var effects_volume_label: Label
+var control_scheme := 0
+var time_scale := 1
+var time_scale_button: OptionButton
 var city_button: Button
 var city_status: Label
 var city_setup_panel: Panel
@@ -367,7 +384,18 @@ func build(state: Dictionary, buildings: Array, types: Array) -> void:
 	territory_button.icon = symbols.get_icon("Settle block")
 	minus_button = _button(self, Rect2(812, 548, 48, 44), "–", PAPER, func(): zoom.emit(1.25))
 	plus_button = _button(self, Rect2(868, 548, 48, 44), "+", PAPER, func(): zoom.emit(0.8))
-	hint = _label(self, Rect2(272, 545, 520, 48), 14, PAPER)
+	hint = _label(self, Rect2(272, 545, 358, 48), 14, PAPER)
+	time_scale_button = OptionButton.new()
+	time_scale_button.position = Vector2(642, 548)
+	time_scale_button.size = Vector2(150, 44)
+	time_scale_button.focus_mode = Control.FOCUS_ALL
+	time_scale_button.add_theme_font_size_override("font_size", 16)
+	time_scale_button.tooltip_text = "Simulation speed. Normal time is 1×."
+	for speed in range(1, 11):
+		time_scale_button.add_item("Time  %d×" % speed, speed)
+	time_scale_button.select(0)
+	time_scale_button.item_selected.connect(_select_time_scale)
+	add_child(time_scale_button)
 	_build_territory_panel(state)
 	for tile in state.sites:
 		var food: bool = state.sites[tile] == 1
@@ -422,16 +450,16 @@ func build(state: Dictionary, buildings: Array, types: Array) -> void:
 	action = _button(overlay, Rect2(660, 105, 230, 54), "Start patrol", MINT, resume_game)
 	city_button = _button(overlay, Rect2(660, 169, 230, 52), "Build current city", GOLD, _open_city_setup)
 	_button(overlay, Rect2(660, 224, 230, 46), "Save slots", GOLD, open_save_menu)
-	menu_option = _button(overlay, Rect2(660, 278, 230, 42), "Touch controls", PAPER, _menu_option_pressed)
-	music_button = _button(overlay, Rect2(660, 326, 230, 40), "Music: On", PAPER, func(): toggle_music.emit())
-	effects_button = _button(overlay, Rect2(660, 372, 230, 40), "Sound FX: On", PAPER, func(): toggle_effects.emit())
-	city_status = _label(overlay, Rect2(652, 418, 246, 62), 12, MINT)
+	menu_option = _button(overlay, Rect2(660, 280, 230, 48), "Options", PAPER, _menu_option_pressed)
+	menu_option.icon = symbols.get_icon("Options")
+	city_status = _label(overlay, Rect2(652, 350, 246, 70), 12, MINT)
 	city_status.text = "Sends one bounded approximate-area query to OpenStreetMap. No background tracking. Ash Market stays playable if you skip or decline."
 	city_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_build_city_setup()
 	_build_city_preview()
-	exit_button = _button(overlay, Rect2(660, 490, 230, 42), "Exit game", GOLD, func(): get_tree().quit())
+	exit_button = _button(overlay, Rect2(660, 482, 230, 46), "Exit game", GOLD, func(): get_tree().quit())
 	_build_save_menu()
+	_build_options_panel()
 	_build_toast()
 	controller_cursor.color = GOLD
 	controller_cursor.size = Vector2(22, 22)
@@ -651,6 +679,116 @@ func _build_save_menu() -> void:
 	_button(save_menu, Rect2(482, 425, 144, 48), "Return", PAPER, close_save_menu)
 
 
+func _build_options_panel() -> void:
+	options_backdrop = ColorRect.new()
+	options_backdrop.color = Color(0.015, 0.025, 0.03, 0.84)
+	options_backdrop.size = Vector2(960, 600)
+	options_backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
+	options_backdrop.z_index = 20
+	overlay.add_child(options_backdrop)
+	options_backdrop.hide()
+	options_panel = Panel.new()
+	options_panel.position = Vector2(180, 64)
+	options_panel.size = Vector2(600, 472)
+	options_panel.z_index = 21
+	options_panel.add_theme_stylebox_override("panel", _style(Color("#0a171d", 0.995)))
+	overlay.add_child(options_panel)
+	options_panel.hide()
+	_label(options_panel, Rect2(24, 14, 420, 42), 25, GOLD).text = "OPTIONS"
+	options_close_button = _button(options_panel, Rect2(530, 12, 48, 42), "Close", PAPER, _close_options_panel)
+	_label(options_panel, Rect2(24, 63, 200, 28), 15, MINT).text = "CONTROL SCHEME"
+	controls_button = _button(options_panel, Rect2(24, 94, 198, 48), "", BLUE, _cycle_control_scheme)
+	controls_button.icon = symbols.get_icon("Touch controls")
+	controls_info = _label(options_panel, Rect2(240, 91, 338, 58), 13, PAPER)
+	controls_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	controls_info.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_label(options_panel, Rect2(24, 164, 300, 28), 15, MINT).text = "AUDIO MIXER"
+	_label(options_panel, Rect2(24, 200, 120, 42), 15, PAPER).text = "Music"
+	music_volume_slider = HSlider.new()
+	music_volume_slider.position = Vector2(142, 200)
+	music_volume_slider.size = Vector2(326, 42)
+	music_volume_slider.min_value = 0.0
+	music_volume_slider.max_value = 1.0
+	music_volume_slider.step = 0.05
+	music_volume_slider.focus_mode = Control.FOCUS_ALL
+	music_volume_slider.value = 0.72
+	music_volume_slider.value_changed.connect(_set_music_volume)
+	options_panel.add_child(music_volume_slider)
+	music_volume_label = _label(options_panel, Rect2(478, 200, 86, 42), 15, GOLD)
+	_label(options_panel, Rect2(24, 258, 120, 42), 15, PAPER).text = "Sound effects"
+	effects_volume_slider = HSlider.new()
+	effects_volume_slider.position = Vector2(142, 258)
+	effects_volume_slider.size = Vector2(326, 42)
+	effects_volume_slider.min_value = 0.0
+	effects_volume_slider.max_value = 1.0
+	effects_volume_slider.step = 0.05
+	effects_volume_slider.focus_mode = Control.FOCUS_ALL
+	effects_volume_slider.value = 0.72
+	effects_volume_slider.value_changed.connect(_set_effects_volume)
+	options_panel.add_child(effects_volume_slider)
+	effects_volume_label = _label(options_panel, Rect2(478, 258, 86, 42), 15, GOLD)
+	music_button = _button(options_panel, Rect2(24, 328, 260, 48), "Music: On", GOLD, func(): toggle_music.emit())
+	effects_button = _button(options_panel, Rect2(296, 328, 282, 48), "Sound FX: On", BLUE, func(): toggle_effects.emit())
+	var note_label := _label(options_panel, Rect2(24, 393, 548, 48), 13, PAPER)
+	note_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	note_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	note_label.text = "Music plays continuously, with separate menu and gameplay scores. Settings are saved on this device."
+
+
+func _open_options_panel() -> void:
+	options_backdrop.show()
+	options_panel.show()
+	options_close_button.grab_focus()
+
+
+func _close_options_panel() -> void:
+	options_panel.hide()
+	options_backdrop.hide()
+	menu_option.grab_focus()
+
+
+func _cycle_control_scheme() -> void:
+	control_scheme = (control_scheme + 1) % 3
+	_update_control_scheme()
+	control_scheme_changed.emit(control_scheme)
+
+
+func _update_control_scheme() -> void:
+	var names := ["Touch controls", "PC controls", "Controller controls"]
+	var icons := ["Touch controls", "PC controls", "Controller"]
+	var help := [
+		"Tap a survivor to inspect. Tap the world to issue an order; drag to pan.",
+		"Left click selects; right click orders. Shift adds people; wheel zooms.",
+		"Left stick pans; right stick points. A selects, B backs out, X toggles groups."
+	]
+	controls_button.text = names[control_scheme]
+	controls_button.icon = symbols.get_icon(icons[control_scheme])
+	controls_info.text = help[control_scheme]
+
+
+func _set_music_volume(value: float) -> void:
+	music_volume_label.text = "%d%%" % roundi(value * 100.0)
+	music_volume_changed.emit(value)
+
+
+func _set_effects_volume(value: float) -> void:
+	effects_volume_label.text = "%d%%" % roundi(value * 100.0)
+	effects_volume_changed.emit(value)
+
+
+func _select_time_scale(index: int) -> void:
+	set_time_scale(time_scale_button.get_item_id(index))
+
+
+func set_time_scale(value: int) -> void:
+	time_scale = clampi(value, 1, 10)
+	for index in time_scale_button.item_count:
+		if time_scale_button.get_item_id(index) == time_scale:
+			time_scale_button.select(index)
+			break
+	time_scale_changed.emit(time_scale)
+
+
 func _build_toast() -> void:
 	toast_backing = ColorRect.new()
 	toast_backing.position = Vector2(220, 64)
@@ -700,7 +838,9 @@ func close_save_menu() -> void:
 func _unhandled_key_input(event: InputEvent) -> void:
 	if not event.is_action_pressed("ui_cancel"):
 		return
-	if save_menu.visible:
+	if options_panel.visible:
+		_close_options_panel()
+	elif save_menu.visible:
 		close_save_menu()
 	elif city_setup_panel.visible:
 		_close_city_setup()
@@ -767,9 +907,11 @@ func resume_game() -> void:
 	ended = false
 	started = true
 	in_main_menu = false
+	_close_options_panel()
 	city_button.hide()
 	stopped = false
 	overlay.hide()
+	music_mode_changed.emit("gameplay")
 
 
 func resume_loaded_game() -> void:
@@ -778,6 +920,7 @@ func resume_loaded_game() -> void:
 	in_main_menu = false
 	stopped = false
 	overlay.hide()
+	music_mode_changed.emit("gameplay")
 
 
 func pause_game() -> void:
@@ -785,7 +928,7 @@ func pause_game() -> void:
 		return
 	stopped = true
 	title.text = "Patrol paused"
-	note.text = "Game paused. Open Controls for the input layout on your device, or Save slots to preserve this run."
+	note.text = "Game paused. Return to the title for Options, or open Save slots to preserve this run."
 	action.text = "Resume patrol"
 	menu_option.text = "Main menu"
 	exit_button.text = "Exit game"
@@ -794,41 +937,31 @@ func pause_game() -> void:
 	in_main_menu = false
 
 
-func set_audio_settings(music: bool, effects: bool) -> void:
+func set_audio_settings(music: bool, effects: bool, music_level: float, effects_level: float, scheme: int) -> void:
 	music_button.text = "Music: On" if music else "Music: Off"
 	effects_button.text = "Sound FX: On" if effects else "Sound FX: Off"
+	music_volume_slider.set_value_no_signal(music_level)
+	effects_volume_slider.set_value_no_signal(effects_level)
+	music_volume_label.text = "%d%%" % roundi(music_level * 100.0)
+	effects_volume_label.text = "%d%%" % roundi(effects_level * 100.0)
+	control_scheme = clampi(scheme, 0, 2)
+	_update_control_scheme()
 
 
 func _menu_option_pressed() -> void:
-	if menu_option.text == "Touch controls":
-		note.text = "TOUCH\nTap a survivor to select. Tap a street or roof to move. Use Multi or Box for group commands. Drag to pan; + and − zoom."
-		menu_option.text = "PC controls"
-		menu_option.icon = symbols.get_icon("PC controls")
-	elif menu_option.text == "PC controls":
-		note.text = "PC  /  MOUSE + KEYBOARD\nLeft click selects. Right click moves. Hold Shift to add units. Drag to pan; mouse wheel zooms. WASD or arrow keys pan the camera."
-		menu_option.text = "Controller controls"
-		menu_option.icon = symbols.get_icon("Controller")
-	elif menu_option.text == "Controller controls":
-		note.text = "CONTROLLER\nLeft stick pans; right stick moves the pointer. A selects or orders, B clears selection, X toggles group selection, and LB/RB zoom."
-		menu_option.text = "Touch controls"
-		menu_option.icon = symbols.get_icon("Touch controls")
-	elif menu_option.text == "Main menu":
-		title.text = "Z–DAY\nFRONTIER"
-		note.text = "Build a refuge. Bring people home.\nEvery street is already occupied."
-		action.text = "Resume patrol" if started else "Start patrol"
-		menu_option.text = "Touch controls"
-		menu_option.icon = symbols.get_icon("Touch controls")
-		exit_button.text = "Exit game"
-		in_main_menu = true
-		city_button.show()
-	else:
-		title.text = "Z–DAY\nFRONTIER"
-		note.text = "Build a refuge. Bring people home.\nEvery street is already occupied."
-		action.text = "Resume patrol" if started else "Start patrol"
-		menu_option.text = "Touch controls"
-		menu_option.icon = symbols.get_icon("Touch controls")
-		in_main_menu = true
-		city_button.show()
+	if in_main_menu:
+		_open_options_panel()
+		return
+	_close_options_panel()
+	title.text = "Z–DAY\nFRONTIER"
+	note.text = "Build a refuge. Bring people home.\nEvery street is already occupied."
+	action.text = "Resume patrol" if started else "Start patrol"
+	menu_option.text = "Options"
+	menu_option.icon = symbols.get_icon("Options")
+	exit_button.text = "Exit game"
+	in_main_menu = true
+	city_button.show()
+	music_mode_changed.emit("menu")
 
 
 func set_city_status(message: String, good := false) -> void:

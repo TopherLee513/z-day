@@ -29,7 +29,7 @@ func _test() -> void:
 		_fail("Startup menu did not open with its start action")
 		return
 	_tap(hud.action)
-	if hud.overlay.visible or hud.stopped:
+	if hud.overlay.visible or hud.stopped or scene.audio.music_mode != "gameplay":
 		_fail("Start patrol did not enter the game")
 		return
 	hud.pause_game()
@@ -37,15 +37,33 @@ func _test() -> void:
 		_fail("Pause menu did not offer resume")
 		return
 	_tap(hud.menu_option)
-	if not hud.in_main_menu or not hud.city_button.visible or hud.action.text != "Resume patrol":
+	if not hud.in_main_menu or not hud.city_button.visible or hud.action.text != "Resume patrol" or hud.menu_option.text != "Options":
 		_fail("Main menu option did not restore menu actions")
+		return
+	if not hud.options_panel.visible:
+		_tap(hud.menu_option)
+	if not hud.options_panel.visible or hud.controls_button == null or hud.time_scale != 1 or scene.audio.music_players.size() != 2:
+		_fail("Options did not contain controls or normal-speed defaults")
+		return
+	hud.music_volume_slider.value = 0.45
+	if absf(scene.audio.music_volume - 0.45) > 0.001 or scene.audio.music_mode != "menu":
+		_fail("Music slider did not update the saved menu mix")
+		return
+	hud.set_time_scale(10)
+	if hud.time_scale != 10 or hud.time_scale_button.selected != 9:
+		_fail("Time-scale selector did not offer 10×")
+		return
+	hud.set_time_scale(1)
+	hud._close_options_panel()
+	if scene.audio.music_mode != "menu":
+		_fail("Music did not return to its menu track")
 		return
 	hud.open_save_menu()
 	if not hud.save_menu.visible:
 		_fail("Save menu did not open from the main menu")
 		return
 	hud.close_save_menu()
-	if not hud.overlay.visible or not hud.action.visible:
+	if not hud.overlay.visible or not hud.action.visible or scene.audio.music_mode != "menu":
 		_fail("Closing saves did not restore the main menu")
 		return
 	if hud.pause_button.position.x + hud.pause_button.size.x > 940:
@@ -75,7 +93,7 @@ func _test() -> void:
 		_fail("Crew cards do not show readable health and fatigue details")
 		return
 	hud._close_drawers()
-	print("Startup, pause, save flow, crew cards, and HUD spacing passed")
+	print("Startup, Options, audio mix, time speed, save flow, and HUD spacing passed")
 	scene.queue_free()
 	await process_frame
 	quit()
