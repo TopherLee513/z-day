@@ -11,6 +11,7 @@ var effects_enabled := true
 var music_volume := 0.72
 var effects_volume := 0.72
 var control_scheme := 0
+var perspective_camera := true
 var music_player: AudioStreamPlayer
 var music_players: Array[AudioStreamPlayer] = []
 var music_mode := "menu"
@@ -89,6 +90,11 @@ func set_control_scheme(value: int) -> void:
 	_save_settings()
 
 
+func set_perspective_camera(value: bool) -> void:
+	perspective_camera = value
+	_save_settings()
+
+
 func _music_db() -> float:
 	return linear_to_db(music_volume) - 8.0 if music_volume > 0.0 else -80.0
 
@@ -140,6 +146,7 @@ func _load_settings() -> void:
 	music_volume = clampf(float(config.get_value("audio", "music_volume", 0.72)), 0.0, 1.0)
 	effects_volume = clampf(float(config.get_value("audio", "effects_volume", 0.72)), 0.0, 1.0)
 	control_scheme = clampi(int(config.get_value("input", "control_scheme", 0 if OS.has_feature("mobile") else 1)), 0, 2)
+	perspective_camera = bool(config.get_value("graphics", "perspective_camera", true))
 
 
 func _save_settings() -> void:
@@ -150,6 +157,7 @@ func _save_settings() -> void:
 	config.set_value("audio", "music_volume", music_volume)
 	config.set_value("audio", "effects_volume", effects_volume)
 	config.set_value("input", "control_scheme", control_scheme)
+	config.set_value("graphics", "perspective_camera", perspective_camera)
 	config.save(SETTINGS_PATH)
 
 

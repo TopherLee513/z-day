@@ -21,6 +21,7 @@ signal effects_volume_changed(value: float)
 signal music_mode_changed(mode: String)
 signal time_scale_changed(scale: int)
 signal control_scheme_changed(scheme: int)
+signal camera_view_changed(perspective: bool)
 signal inspector_dismissed
 signal sound_effect(kind: String)
 signal build_city_from_location
@@ -85,6 +86,8 @@ var effects_volume_slider: HSlider
 var music_volume_label: Label
 var effects_volume_label: Label
 var control_scheme := 0
+var perspective_camera := true
+var camera_view_button: Button
 var time_scale := 1
 var time_scale_button: OptionButton
 var character_panel: Panel
@@ -780,8 +783,8 @@ func _build_options_panel() -> void:
 	overlay.add_child(options_backdrop)
 	options_backdrop.hide()
 	options_panel = Panel.new()
-	options_panel.position = Vector2(180, 64)
-	options_panel.size = Vector2(600, 472)
+	options_panel.position = Vector2(180, 50)
+	options_panel.size = Vector2(600, 500)
 	options_panel.z_index = 21
 	options_panel.add_theme_stylebox_override("panel", _style(Color("#0a171d", 0.995)))
 	overlay.add_child(options_panel)
@@ -821,10 +824,12 @@ func _build_options_panel() -> void:
 	effects_volume_label = _label(options_panel, Rect2(478, 258, 86, 42), 15, GOLD)
 	music_button = _button(options_panel, Rect2(24, 328, 260, 48), "Music: On", GOLD, func(): toggle_music.emit())
 	effects_button = _button(options_panel, Rect2(296, 328, 282, 48), "Sound FX: On", BLUE, func(): toggle_effects.emit())
-	var note_label := _label(options_panel, Rect2(24, 393, 548, 48), 13, PAPER)
+	_label(options_panel, Rect2(24, 382, 220, 26), 15, MINT).text = "CAMERA VIEW"
+	camera_view_button = _button(options_panel, Rect2(24, 410, 270, 42), "", GOLD, _toggle_camera_view)
+	var note_label := _label(options_panel, Rect2(24, 458, 548, 24), 13, PAPER)
 	note_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	note_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	note_label.text = "Music plays continuously, with separate menu and gameplay scores. Settings are saved on this device."
+	note_label.text = "Zoom with pinch, mouse wheel, +/−, or controller triggers."
 
 
 func _open_options_panel() -> void:
@@ -845,13 +850,29 @@ func _cycle_control_scheme() -> void:
 	control_scheme_changed.emit(control_scheme)
 
 
+func _toggle_camera_view() -> void:
+	perspective_camera = not perspective_camera
+	_update_camera_view()
+	camera_view_changed.emit(perspective_camera)
+
+
+func set_camera_view(perspective: bool) -> void:
+	perspective_camera = perspective
+	_update_camera_view()
+
+
+func _update_camera_view() -> void:
+	if is_instance_valid(camera_view_button):
+		camera_view_button.text = "Perspective" if perspective_camera else "Orthographic"
+
+
 func _update_control_scheme() -> void:
 	var names := ["Touch controls", "PC controls", "Controller controls"]
 	var icons := ["Touch controls", "PC controls", "Controller"]
 	var help := [
-		"Tap a survivor to inspect. Tap the world to issue an order; drag to pan.",
-		"Left click selects; right click orders. Shift adds people; wheel zooms.",
-		"Left stick pans; right stick points. A selects, B backs out, X toggles groups."
+		"Tap to select/order, drag to pan, and pinch to zoom.",
+		"Left click selects; right click orders. Shift adds people; wheel or +/− zooms.",
+		"Left stick pans; right stick points. A selects, B backs out, X toggles groups; RT/LT zoom."
 	]
 	controls_button.text = names[control_scheme]
 	controls_button.icon = symbols.get_icon(icons[control_scheme])
