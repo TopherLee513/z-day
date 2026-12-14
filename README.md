@@ -26,6 +26,8 @@ The startup menu uses original Ash Market key art. Open **Options** for the touc
 
 **Build current city** opens a location setup panel. On Android, device location is requested only after the player taps **Use device location**; on any platform, latitude and longitude can be entered directly. The game converts a bounded OpenStreetMap roads/buildings extract into local metric coordinates, prioritizes major roads and useful buildings in dense areas, caches a content-addressed map chunk, and shows a local preview with attribution and provenance. Location is not tracked in the background. The panel reports permission, GPS, network, and conversion errors. Ash Market remains the active playable simulation until generated geometry is connected to simulation navigation.
 
+The campaign clock advances at 20 deterministic simulation ticks per second at 1×, independent of rendering cadence. Options can accelerate it through 10×.
+
 Single-selecting a survivor opens their dossier and follows them with the camera; closing it or issuing another world order recenters the camera. Relevant work and actions award persistent, individual skill XP. Knives, machetes, and baseball bats are common scavenged weapons; firearms are concentrated in police and fuel-station caches.
 
 ### Explore and command

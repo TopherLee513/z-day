@@ -13,6 +13,7 @@ var simulation := ZSimulation.new()
 var previous := {}
 var selected: Array[int] = []
 var follow_unit_id := -1
+var simulation_accumulator := 0.0
 var models: Array[MeshInstance3D] = []
 var rings: Array[MeshInstance3D] = []
 var drag_start := Vector2.ZERO
@@ -577,9 +578,12 @@ func _tap(point: Vector2) -> void:
 		_travel(Vector2i(floori(hit.x), floori(hit.z)))
 
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	if not hud.stopped:
-		for _tick in hud.time_scale:
+		simulation_accumulator += delta * 20.0 * hud.time_scale
+		var ticks := mini(200, floori(simulation_accumulator))
+		simulation_accumulator -= ticks
+		for _tick in ticks:
 			simulation.step()
 		_refresh()
 
