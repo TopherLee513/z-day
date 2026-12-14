@@ -114,7 +114,6 @@ var toast_backing: ColorRect
 var toast_label: Label
 var toast_generation := 0
 var controller_cursor := ColorRect.new()
-var markers := {}
 var stopped := true
 var ended := false
 var in_main_menu := true
@@ -274,7 +273,7 @@ func _button(parent: Node, rect: Rect2, caption: String, color: Color, callback:
 		if state == "disabled":
 			text_color = INK.lerp(color, 0.52)
 			tint = INK.lerp(color, 0.04)
-		if caption in ["Start patrol", "Resume patrol", "Play again", "FOOD", "WOOD"]:
+		if caption in ["Start patrol", "Resume patrol", "Play again"]:
 			tint = color.lightened(0.18) if state == "hover" else color
 			text_color = INK
 		var style := _style(tint)
@@ -411,10 +410,6 @@ func build(state: Dictionary, buildings: Array, types: Array) -> void:
 	add_child(time_scale_button)
 	_build_territory_panel(state)
 	_build_character_panel()
-	for tile in state.sites:
-		var food: bool = state.sites[tile] == 1
-		markers[tile] = _button(self, Rect2(0,0,56,36), "FOOD" if food else "WOOD",
-			MINT if food else GOLD, _travel.bind(tile))
 	for unit in state.units:
 		var bar := ColorRect.new()
 		bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1291,12 +1286,6 @@ func refresh(s: Dictionary, selected: Array[int], camera: Camera3D) -> void:
 		pack.text = "%d selected" % selected.size()
 	else:
 		pack.text = "CREW  %d\nROAD  %d / %d\n\nTap a survivor for a quick readout. Open Pack & jobs for full stats." % [s.crew.size(), s.road_crew_count, s.road_crew_limit]
-	for tile: Vector2i in markers:
-		var button: Button = markers[tile]
-		var point := camera.unproject_position(Vector3(tile.x + 0.5, 0, tile.y + 0.5))
-		button.visible = s.sites.has(tile) and Rect2(189,79,582,442).has_point(point) and camera.size < 20
-		if button.visible:
-			button.position = point - button.size / 2
 	hint.text = "Tap a survivor to select • Box to drag-select • Tap ground to move."
 	if selected.size():
 		hint.text = "%d selected • Tap a destination to move." % selected.size()
