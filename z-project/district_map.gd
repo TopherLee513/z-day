@@ -59,6 +59,8 @@ func _draw() -> void:
 			if links & (1 << neighbor) and block < neighbor:
 				var other := (Vector2(neighbor % 5, int(neighbor / 5)) + Vector2(0.5, 0.5)) * cell
 				draw_line(center, other, Color("#b9f4d8"), 2.5, true)
+	var district_origin := Vector2(state.district_origin)
+	var district_size := Vector2(state.district_size)
 	for u in state.units:
 		if not u.hp:
 			continue
@@ -67,7 +69,9 @@ func _draw() -> void:
 			color = [Color("#ff9944"), Color("#bf9bfe"), Color("#62d6e6")][state.groups[u.group].relation + 1]
 		if u.active:
 			color = Color("#82ffd1")
-		var at := (Vector2(u.tile) + Vector2(0.5, 0.5)) / Vector2(state.block) * cell
+		var at := (Vector2(u.tile) + Vector2(0.5, 0.5) - district_origin) / district_size * size
+		if not Rect2(Vector2.ZERO, size).has_point(at):
+			continue
 		draw_circle(at, 3 if u.active else 2, color)
 	if not view.has_area():
 		return
