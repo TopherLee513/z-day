@@ -67,6 +67,9 @@ godot::Dictionary ZSimulation::status() const {
     result["cost"] = s.upgrade_cost();
     result["growth"] = s.growth * 100 / grow_ticks;
     result["day"] = int(s.tick / day_ticks + 1);
+    static constexpr const char *seasons[] = {"Spring", "Summer", "Autumn", "Winter"};
+    result["season"] = seasons[static_cast<int>(season_at_tick(s.tick))];
+    result["winter_fuel"] = season_at_tick(s.tick) == Season::winter ? (simulation_.crew_count() + 2) / 3 : 0;
     result["tick"] = static_cast<int64_t>(s.tick);
     result["time"] = int((day_ticks - s.tick % day_ticks + 19) / 20);
     result["missed"] = s.missed;

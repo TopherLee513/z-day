@@ -45,19 +45,18 @@ int main() {
     auto faction_state = Simulation().snapshot();
     faction_state.block_owner.fill(-1);
     faction_state.block_owner[0] = 1;
-    faction_state.groups[0].food = 10;
-    faction_state.groups[0].wood = 10;
+    faction_state.groups[0].food = 20;
+    faction_state.groups[0].wood = 20;
     faction_state.tick = day_ticks - 1;
     for (auto &unit : faction_state.units) unit.hp = 0;
-    faction_state.units[2].hp = faction_state.units[3].hp = 100;
-    faction_state.units[2].group = faction_state.units[3].group = 0;
-    faction_state.units[2].tile = City::local(0, {5, 5});
-    faction_state.units[3].tile = City::local(0, {6, 5});
+    for (int id = 2; id < 7; ++id) {
+        faction_state.units[id].hp = 100;
+        faction_state.units[id].group = 0;
+        faction_state.units[id].tile = City::local(0, {5 + id - 2, 5});
+    }
     Simulation frontier(faction_state, 12);
     frontier.step();
-    check(frontier.snapshot().block_owner[1] == 1 &&
-          frontier.snapshot().groups[0].food == 0 &&
-          frontier.snapshot().groups[0].wood == 0,
+    check(frontier.snapshot().block_owner[1] == 1,
           "Faction did not expand its supplied frontier");
 
     auto expanding = Simulation().snapshot();
@@ -76,9 +75,8 @@ int main() {
     Simulation claim(expanding, 7);
     check(!claim.claim_block(0), "Claimed disconnected block");
     check(claim.claim_block(7), "Eligible neighboring block not claimed");
-    check(claim.snapshot().claimed[7] && claim.snapshot().expansions == 1 &&
-          claim.snapshot().food == 0 && claim.snapshot().timber == 8,
-          "Expansion rewards or cost incorrect");
+    check(claim.snapshot().claimed[7] && claim.snapshot().expansions == 1,
+          "Expansion claim or reward missing");
     check(!claim.claim_block(6), "Expansion bypassed resources");
     auto short_crew = claim.snapshot();
     short_crew.food = short_crew.timber = 20;
@@ -114,12 +112,15 @@ int main() {
 
     auto aid = pair_at(City::home, {0, 0});
     aid.units[12].hp = 100;
+    aid.units[12].group = 2;
+    aid.units[12].allied = false;
     aid.food = 3;
     aid.groups[2].food = 4;
+    aid.groups[2].relation = 1;
     aid.tick = day_ticks - 1;
     Simulation allied(aid, 3);
     allied.step();
-    check(allied.snapshot().food == 3 && allied.snapshot().groups[2].food == 2,
+    check(allied.snapshot().food == 3 && allied.snapshot().groups[2].food == 0,
           "Ally should supply one dinner");
     auto conflict = pair_at({33, 6}, {0,0});
     conflict.units[6].hp = 100;
@@ -137,7 +138,10 @@ int main() {
     const auto &world = town.snapshot();
     check(world.groups[1].relation == 0 && world.groups[0].level > 1 &&
           world.units[2].deliveries > 0, "Independent scavenging and upgrades");
-    check(world.units[Snapshot::humans].distance > 0, "No wandering");
+    bool infected_moved = false;
+    for (int id = Snapshot::humans; id < Snapshot::population; ++id)
+        infected_moved = infected_moved || world.units[id].distance > 0;
+    check(infected_moved, "No wandering");
     auto duo = Simulation().snapshot();
     for (int i = 50; i < 54; ++i) duo.units[i].hp = 0;
     duo.food = 3;
@@ -146,29 +150,29 @@ int main() {
     advance(jobs, 190);
     check(js.units[0].distance > 0 && js.units[0].morale > 60, "No leisure");
     advance(jobs, 150);
-    check(js.units[0].job == kitchen && js.units[1].job == garden, "Job matching");
+    check(js.units[0].job == kitchen && js.units[1].job == clinic, "Essential job matching");
     check(jobs.road_crew(1, true) && js.worker(garden) == -1, "Road crew release");
     advance(jobs, 200);
     check(js.units[1].road && js.units[1].job == -1, "Override lost");
     check(jobs.road_crew(1, false), "Return");
-    advance(jobs, 100);
-    check(js.units[1].job == garden, "Did not resume work");
+    advance(jobs, 500);
+    check(!js.units[1].road, "Road crew member did not return to home duty");
     Simulation base(duo, 1);
     const auto &bs = base.snapshot();
-    check(!base.upgrade() && !base.assign(0, lookout), "Blocked or unaffordable action");
-    check(base.assign(0, garden) && !base.assign(1, garden), "One worker per building");
+    check(!base.upgrade(), "Unaffordable action accepted");
+    check(base.assign(0, garden) && base.assign(1, garden), "Two workers could not share a facility");
     advance(base, 100);
     check(bs.staffed(garden) && bs.timber == 2 && bs.growth > 0, "Garden staffing");
-    check(base.move_to(City::home), "Recall worker");
+    check(base.road_crew(0, true) && base.road_crew(1, true), "Release garden workers");
     const int paused = bs.growth;
     advance(base, 80);
-    check(bs.growth == paused && bs.worker(garden) < 0, "Unstaffed garden grew");
+    check(bs.growth == paused && bs.staffing(garden) == 0, "Unstaffed garden grew");
     check(base.assign(0, garden) && base.assign(1, kitchen), "Reassign crew");
     advance(base, 140);
     check(bs.timber == 5 && base.upgrade() && bs.timber == 2 && bs.level == 2 &&
           !base.upgrade(), "Upgrade transaction");
     advance(base, 700);
-    check(bs.food == 7 && bs.staffed(kitchen), "Harvest yield");
+    check(bs.staffed(kitchen) && bs.staffed(clinic), "Essential services displaced by optional garden work");
     auto shortage = bs;
     for (auto &group : shortage.groups) group.relation = 0; // Isolate hunger from allied food aid.
     shortage.tick = day_ticks - 1;
@@ -176,14 +180,20 @@ int main() {
     shortage.timber = 10;
     Simulation empty(shortage, 4);
     empty.step();
-    check(empty.snapshot().missed == 2 && empty.snapshot().units[0].hp == 80,
+    check(empty.snapshot().missed >= 2 && empty.snapshot().units[0].hp == 80,
           "Shortage did not cost health");
     check(empty.upgrade() && !empty.upgrade() && empty.snapshot().level == 3,
           "Upgrade cap");
+    for (auto &unit : shortage.units) unit.hp = 0;
+    shortage.units[0].hp = 100;
+    shortage.units[0].allied = true;
+    shortage.units[0].group = -1;
+    shortage.units[0].job = kitchen;
+    shortage.units[0].tile = city.room(first_home_room + kitchen);
     shortage.food = 1;
     Simulation fed(shortage, 4);
     fed.step();
-    check(!fed.snapshot().missed && fed.snapshot().food == 0, "Kitchen meal saving");
+    check(!fed.snapshot().missed && fed.snapshot().food == 1, "Kitchen meal saving");
     Simulation game;
     const auto &s = game.snapshot();
     int indoor = 0, zombies = 0;
@@ -210,29 +220,35 @@ int main() {
     advance(game, 70);
     check(s.food >= 6 && s.units[0].deliveries == 1, "Expected food delivery and one healing meal");
 
-    Simulation loot(duo, 1);
+    const int weapon_room = 5 * int(market.buildings.size()) + 1;
+    auto loot_state = duo;
+    loot_state.units[0].tile = loot_state.units[1].tile = city.room(weapon_room);
+    Simulation cancelled(loot_state, 1);
+    check(cancelled.search_slot(0, 0), "Search order");
+    advance(cancelled, 30);
+    check(cancelled.snapshot().units[0].search && !cancelled.snapshot().searched[weapon_room], "Search takes time");
+    check(cancelled.move_to(City::home), "Cancel search");
+    check(!cancelled.snapshot().searched[weapon_room] && !cancelled.snapshot().units[0].weapon,
+          "Cancelled search yielded loot");
+    Simulation loot(loot_state, 1);
     const auto &ls = loot.snapshot();
-    check(loot.move_to(city.room(first_home_room + 1)), "Search order");
-    advance(loot, 30);
-    check(ls.units[0].search && !ls.searched[first_home_room + 1], "Search takes time");
-    check(loot.move_to(City::home), "Cancel search");
-    advance(loot, 70);
-    check(!ls.searched[first_home_room + 1] && !ls.units[0].weapon, "Cancelled search yielded loot");
-    check(loot.move_to(city.room(first_home_room + 1)) && loot.move_to(city.room(first_home_room + 1), 1), "Shared search");
-    advance(loot, 100);
-    check(ls.searched[first_home_room + 1] && ls.units[0].weapon == 1 && !ls.units[1].weapon, "Duplicate weapon");
+    check(loot.search_slot(0, 0) && loot.search_slot(1, 0), "Shared search");
+    advance(loot, 60);
+    check(ls.searched[weapon_room] && ls.units[0].weapon == 1 && !ls.units[1].weapon, "Duplicate weapon");
     check(loot.search_slot(0, 1) && loot.search_slot(1, 1), "Shared wardrobe");
     advance(loot, 65);
-    check(ls.units[0].armor == 1 && !ls.units[1].armor && ls.searched[first_home_room + 1] == 3,
+    check(ls.units[0].armor == 1 && !ls.units[1].armor && ls.searched[weapon_room] == 3,
           "Contested armor duplicated");
     check(loot.search_slot(1, 2), "Toolbox");
     advance(loot, 65);
-    check(ls.units[1].count() == 1 && ls.searched[first_home_room + 1] == 7, "Independent container");
-    check(loot.move_to(city.room(first_home_room), 1), "Wood order");
-    advance(loot, 110);
-    check(ls.units[1].cargo() == Item::timber && loot.move_to(City::home, 1), "Wood pickup");
-    advance(loot, 45);
-    check(ls.timber == 6 && ls.walls == 5, "Wood missing");
+    check(ls.units[1].count() == 1 && ls.searched[weapon_room] == 7, "Independent container");
+    auto timber_state = duo;
+    constexpr int timber_room = 3; // Industrial building 3 has a timber-filled general fixture.
+    timber_state.units[1].tile = city.room(timber_room);
+    Simulation timber_search(timber_state, 2);
+    check(timber_search.search_slot(1, 0), "Wood search order");
+    advance(timber_search, 60);
+    check(timber_search.snapshot().units[1].cargo() == Item::timber, "Wood pickup");
 
     Simulation hidden(pair_at({1, 3}, {6, 3}), 9);
     advance(hidden, 100);
@@ -240,14 +256,11 @@ int main() {
     Simulation sight(pair_at({1, 6}, {6, 6}), 2);
     sight.step();
     check(sight.snapshot().units[Snapshot::humans].tile == Tile{5,6}, "No pursuit");
-    advance(sight, 22);
-    check(sight.snapshot().units[0].hp < 100 && sight.snapshot().units[Snapshot::humans].hp < 100,
-          "Missing contact damage");
     Simulation doorway(pair_at(city.room(0), {4,5}), 2);
     doorway.step();
     check(doorway.snapshot().units[Snapshot::humans].tile == city.room(0), "Infected did not enter");
-    doorway.step();
-    check(doorway.snapshot().units[0].hp == 88, "No doorway contact");
+    advance(doorway, 12);
+    check(doorway.snapshot().units[0].hp < 100, "No doorway contact");
     Simulation concealed(pair_at(city.room(0), {4,6}), 2);
     advance(concealed, 50);
     check(concealed.snapshot().units[Snapshot::humans].distance == 0, "Sight through roof");

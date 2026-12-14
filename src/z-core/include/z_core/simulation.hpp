@@ -109,6 +109,12 @@ enum Job { garden, workshop, clinic, kitchen, lookout, job_count };
 constexpr int first_home_room = (City::blocks / 2) * market.buildings.size();
 constexpr int day_ticks = 90 * 20;
 constexpr int grow_ticks = 40 * 20;
+constexpr int days_per_season = 10;
+
+enum class Season : std::uint8_t { spring, summer, autumn, winter };
+constexpr Season season_at_tick(std::uint32_t tick) {
+    return static_cast<Season>((tick / day_ticks / days_per_season) % 4);
+}
 
 enum class Outcome { playing, cleared, lost };
 struct Skills {

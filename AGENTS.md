@@ -15,6 +15,10 @@ Read README.md for builds, ROADMAP.md for dependencies and MILESTONE.md for acce
 - src/z-godot translates commands and snapshots. z-project owns scenes, input and presentation. Edit sources here and regenerate _build/z-godot. Never duplicate collision or occupancy rules in a scene.
 - Use zero-based (x,y) cells mapped to Godot (x, elevation, z). Place actors at cell centers. Test bounds, obstacles, route cancellation and repeated runs when changing movement.
 - Keep GIS conversion offline. Record provenance, source revision, projection, units, attribution and fallback rules. Use small synthetic fixtures for routine tests.
+- Model terrain, seasons, resources, relocatable bases and faction plans in `z-core`; expose stable IDs and derived presentation data through `src/z-godot`. Do not make a scene own authoritative park, tree, ownership or movement rules.
+- Treat map-size, save-layout and controlled-survivor changes as shared-contract work. Extend the save schema with explicit version migration before adding persisted world state, and keep the current 5x5 Ash Market fixture available for compatibility tests.
+- Plan for one player-controlled survivor with autonomous companions. UI selection may inspect or issue group orders, but it must not silently restore whole-roster direct control as the campaign's primary loop.
+- Keep the Android campaign playable without sign-in or a network. Online identity belongs in a platform adapter; the authoritative C++ server owns all shared simulation changes.
 
 ## Verification
 

@@ -818,6 +818,12 @@ bool Simulation::fortify_block(int block) {
     const int level = state_.block_fortification[block];
     const int wood_cost = 4 + 2 * level;
     if (state_.timber < wood_cost || state_.food < 2) return false;
+    if (level >= 1) {
+        bool carpenter = false;
+        for (const auto &u : state_.units)
+            if (u.active() && u.job == workshop && u.skills.carpentry >= 2) carpenter = true;
+        if (!carpenter) return false;
+    }
     state_.timber -= wood_cost;
     state_.food -= 2;
     ++state_.block_fortification[block];
@@ -893,9 +899,41 @@ void Simulation::assign_home_jobs() {
     for (int id = 0; id < Snapshot::humans; ++id) {
         const auto &u = state_.units[id];
         const int phase = (state_.tick + id * 137) % 1800;
-        if (!u.active() || !u.allied || u.group >= 0 || u.road || u.job >= 0 || u.incubation || u.recovery ||
+        const bool optional_job = u.job == garden || u.job == workshop || u.job == lookout;
+        if (!u.active() || !u.allied || u.group >= 0 || u.road || (u.job >= 0 && !optional_job) || u.incubation || u.recovery ||
             u.search || u.steps || (phase >= 1250 && phase < 1500)) continue;
         candidates[count++] = id;
+    }
+    // Protect dinner and medical care before filling optional facilities.
+    const int essentials[] = {kitchen, clinic};
+    const bool need_kitchen = state_.staffing(kitchen) == 0 && state_.worker_count(kitchen) < 2;
+    const bool need_clinic = state_.staffing(clinic) == 0 && state_.worker_count(clinic) < 2;
+    if (need_kitchen && need_clinic) {
+        int cook = -1, medic = -1, best_score = -1;
+        for (int i = 0; i < count; ++i) for (int j = 0; j < count; ++j) {
+            if (i == j) continue;
+            const int first = candidates[i], second = candidates[j];
+            const int score = state_.units[first].preference(kitchen) + state_.units[second].preference(clinic);
+            if (score > best_score || (score == best_score && (first < cook || cook < 0 ||
+                (first == cook && second < medic)))) {
+                cook = first;
+                medic = second;
+                best_score = score;
+            }
+        }
+        if (cook >= 0) (void)assign(cook, kitchen);
+        if (medic >= 0) (void)assign(medic, clinic);
+    } else {
+        for (int role : essentials) {
+            if ((role == kitchen && !need_kitchen) || (role == clinic && !need_clinic)) continue;
+            int best = -1;
+            for (int i = 0; i < count; ++i) {
+                const int id = candidates[i];
+                if (state_.units[id].job >= 0) continue;
+                if (best < 0 || state_.units[id].preference(role) > state_.units[best].preference(role)) best = id;
+            }
+            if (best >= 0) (void)assign(best, role);
+        }
     }
     // Stronger role fits claim vacancies first. Equal fits resolve by stable roster ID.
     std::sort(candidates.begin(), candidates.begin() + count, [this](int a, int b) {
@@ -908,6 +946,7 @@ void Simulation::assign_home_jobs() {
     });
     for (int i = 0; i < count; ++i) {
         const int id = candidates[i];
+        if (state_.units[id].job >= 0) continue;
         int best = -1;
         for (int role = 0; role < job_count; ++role) {
             if (state_.worker_count(role) >= 2 || state_.units[id].preference(role) <= state_.units[id].preference(best)) continue;
@@ -1153,11 +1192,17 @@ void Simulation::independent_routine(int id) {
 
 void Simulation::settlement() {
     auto &s = state_;
+    const Season season = season_at_tick(s.tick);
     for (auto &u : s.units)
         if (u.active() && u.job >= 0 && !u.leisure && !u.steps && !u.recovery) deliver(u);
     const int gardeners = s.staffing(garden);
-    if (gardeners && ++s.growth >= grow_ticks) {
-        s.food += 2 * s.level * gardeners;
+    int growth_target = grow_ticks;
+    int harvest_per_plot = 2;
+    if (season == Season::summer) { growth_target = grow_ticks * 3 / 4; harvest_per_plot = 3; }
+    else if (season == Season::autumn) { growth_target = grow_ticks * 5 / 4; }
+    else if (season == Season::winter) growth_target = grow_ticks * 2;
+    if (gardeners && season != Season::winter && ++s.growth >= growth_target) {
+        s.food += harvest_per_plot * s.level * gardeners;
         s.growth = 0;
     }
     const int builders = s.staffing(workshop);
@@ -1187,6 +1232,7 @@ void Simulation::settlement() {
         }
     }
     if (s.tick % day_ticks != 0) return;
+    const bool winter = season == Season::winter;
     for (int block = 0; block < City::blocks; ++block) {
         if (s.block_owner[block] == 0 && connected_to_home(block)) {
             const Zone zone = zone_for_block(block);
@@ -1216,35 +1262,17 @@ void Simulation::settlement() {
             if (city.contains(u.tile) && s.block_owner[block] == i + 1 && u.tile == City::local(g.block, market.shelter))
                 u.hp = std::min(100, u.hp + 1);
         }
+        if (winter && alive) {
+            const int fuel = (alive + 2) / 3;
+            if (g.wood >= fuel) g.wood -= fuel;
+            else for (auto &u : s.units) if (u.hp && u.group == i) {
+                u.morale = std::max(0, u.morale - 5);
+                u.fatigue = std::min(100, u.fatigue + 5);
+            }
+        }
         int territory = 0;
         for (auto owner : s.block_owner) if (owner == i + 1) ++territory;
-        const int population_cap = 5 + 2 * std::max(0, territory - 1);
-        // Factions secure their existing perimeter before buying another block.
-        if (territory && g.wood >= 3 && g.food >= 2) {
-            for (int b = 0; b < City::blocks; ++b) {
-                if (s.block_owner[b] != i + 1 || s.block_fortification[b] >= 3) continue;
-                s.block_fortification[b]++;
-                g.wood -= 3;
-                g.food -= 2;
-                break;
-            }
-        }
-        if (alive < population_cap && g.food >= alive + 2 && wounded < 2) {
-            for (int id = 0; id < Snapshot::humans; ++id) {
-                auto &u = s.units[id];
-                if (!u.hp || u.infected || u.allied || u.group >= 0 || !city.contains(u.tile)) continue;
-                const int block = u.tile.y / market.height * City::columns + u.tile.x / market.width;
-                if (s.block_owner[block] != i + 1) continue;
-                u.group = i;
-                u.job = -1;
-                u.road = false;
-                u.leisure = false;
-                route(id, City::local(g.block, market.shelter));
-                g.food -= 2;
-                ++alive;
-                break;
-            }
-        }
+        bool expanded = false;
         if (alive >= 5 && wounded < 2 && g.food >= 10 && g.wood >= 10) {
             for (int b = 0; b < City::blocks; ++b) {
                 const int owner = s.block_owner[b];
@@ -1284,6 +1312,38 @@ void Simulation::settlement() {
                 g.food -= 10; g.wood -= 10;
                 s.block_owner[b] = static_cast<std::int8_t>(i + 1);
                 s.block_fortification[b] = 1;
+                ++territory;
+                expanded = true;
+                break;
+            }
+        }
+        const int population_cap = 5 + 2 * std::max(0, territory - 1);
+        if (alive < population_cap && g.food >= alive + 2 && wounded < 2) {
+            for (int id = 0; id < Snapshot::humans; ++id) {
+                auto &u = s.units[id];
+                if (!u.hp || u.infected || u.allied || u.group >= 0 || !city.contains(u.tile)) continue;
+                const int block = u.tile.y / market.height * City::columns + u.tile.x / market.width;
+                if (s.block_owner[block] != i + 1) continue;
+                u.group = i;
+                u.job = -1;
+                u.road = false;
+                u.leisure = false;
+                route(id, City::local(g.block, market.shelter));
+                g.food -= 2;
+                ++alive;
+                break;
+            }
+        }
+        // Factions fortify after securing the next block and recruiting from it.
+        bool carpenter = false;
+        for (const auto &u : s.units)
+            if (u.hp && u.group == i && u.skills.carpentry >= 2) carpenter = true;
+        if (!expanded && territory && carpenter && g.wood >= 3 && g.food >= 2) {
+            for (int b = 0; b < City::blocks; ++b) {
+                if (s.block_owner[b] != i + 1 || s.block_fortification[b] >= 3) continue;
+                s.block_fortification[b]++;
+                g.wood -= 3;
+                g.food -= 2;
                 break;
             }
         }
@@ -1294,6 +1354,14 @@ void Simulation::settlement() {
         g.food = std::max(0, g.food - alive);
     }
     s.missed = 0;
+    if (winter && crew_count()) {
+        const int fuel = (crew_count() + 2) / 3;
+        if (s.timber >= fuel) s.timber -= fuel;
+        else for (auto &u : s.units) if (u.active()) {
+            u.morale = std::max(0, u.morale - 5);
+            u.fatigue = std::min(100, u.fatigue + 5);
+        }
+    }
     int portions = 0;
     if (s.staffed(kitchen) && s.food > 0) {
         portions = s.staffing(kitchen);

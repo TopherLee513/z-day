@@ -841,6 +841,13 @@ func _favored_job(u: Dictionary) -> int:
 	return best
 
 
+func _has_level2_carpenter(s: Dictionary) -> bool:
+	for person in s.units:
+		if person.active and person.job == 1 and int(person.carpentry) >= 2:
+			return true
+	return false
+
+
 func _profile(u: Dictionary) -> String:
 	var kind: String = "Infected" if u.infected else u.gender
 	var place := "Street" if u.room < 0 else "Building %d" % (u.room + 1)
@@ -872,8 +879,9 @@ func refresh(s: Dictionary, selected: Array[int], camera: Camera3D) -> void:
 	_update_roster()
 	if base_panel.visible:
 		_base_status(s)
-	heading.text = "%s%d    /    DAY %d    /    DINNER %ds    /    %d INFECTED" % [
-		char(65 + map.current.x), map.current.y + 1, s.day, s.time, s.infected]
+	heading.text = "%s%d  /  D%d  /  %s  /  %ds  /  Z%d" % [
+		char(65 + map.current.x), map.current.y + 1, s.day, s.season.to_upper(), s.time, s.infected]
+	heading.tooltip_text = "Winter fuel need: %d wood per day" % s.winter_fuel if s.winter_fuel else "Seasonal gardens yield more in summer and rest in winter."
 	amounts[0].text = "%d/%d" % [s.crew.size(), s.people]
 	amounts[1].text = str(s.food)
 	amounts[1].add_theme_color_override("font_color", RED if s.food < s.crew.size() else GOLD)
@@ -925,7 +933,7 @@ func refresh(s: Dictionary, selected: Array[int], camera: Camera3D) -> void:
 		var wood_cost := 4 + 2 * fort
 		claim_button.text = "Maxed" if fort >= 3 else "Fortify %s" % block_name
 		claim_button.icon = symbols.get_icon("Fortify")
-		claim_button.tooltip_text = "Upgrade perimeter: %d wood and 2 food." % wood_cost
+		claim_button.tooltip_text = "Upgrade perimeter: %d wood and 2 food. Requires a Workshop carpenter with Carpentry 2+." % wood_cost
 		claim_button.disabled = fort >= 3
 		var connected: bool = s.connected_blocks[target] != 0
 		var type: int = s.specialty[target]

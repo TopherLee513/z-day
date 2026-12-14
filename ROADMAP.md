@@ -1,93 +1,88 @@
 # Roadmap
 
-Z-Day is a playable 25-block survival strategy prototype. Barcelona-inspired Ash Market is the default scenario; location-generated cities are optional. The current build adds three local save slots, device-specific touch/PC/controller input, and content-addressed map chunks. Keep the portable C++ simulation authoritative and seeded.
+Z-Day is shifting from an RTS-style settlement prototype toward a personal survivor campaign: control one survivor in the field, let companions and communities act autonomously, and make scarce food, medicine, fuel, territory, and trust shape a long campaign. Barcelona-inspired Ash Market stays the bundled offline scenario while the world and control model evolve.
 
-## Current build
+## Current prototype
 
-The game has 25 connected blocks with residential, commercial, and industrial zone identities, a six-person starting crew, 100 infected, individual inventory and equipment, survivor jobs and experience, a five-person Road Crew with first-pass threat response, tower firing, corpse salvage, independent survivor scavenging/barricades, and four neighboring groups. Grocery stores, gas stations, police stations, hospitals, and hardware stores have distinct silhouettes, specialist icons, and building-specific salvage. Four blocks start as dense infected strongholds. The minimap distinguishes ownership, rival territory, outbreak pressure, zones, and frontiers. Captured blocks build visible outposts and perimeter gates; fortifications reduce defender damage, and linked blocks contribute zone-specific resources. Faction crews scavenge according to resource needs, recruit when viable, retreat from threats when weak, use medicine, reinforce territory, and defer expansion near infected. The default Barcelona-inspired Ash Market is offline; local map geometry is cached but does not yet drive playable navigation.
+- Godot 4.5 client with a portable deterministic C++ simulation.
+- A 5x5 Barcelona-inspired district with 175 buildings, 100 infected, named survivors, four rival groups, local saves, loot, combat, jobs, territory, and three input schemes.
+- A small home crew and a five-person Road Crew use RTS-style select and move controls. The player can inspect the wider roster; one-at-a-time survivor possession is the planned campaign model.
+- Food, timber, medicine, and equipment exist. The current timber stockpile is also the provisional winter fuel supply.
+- Gardens, clinics, workshops, and kitchens exist. Seasons and daily winter fuel pressure are being introduced; distinct firewood, woodland regrowth, park conversion, headquarters relocation, and larger terrain are not yet implemented.
+- Factions already scavenge, recruit within a territory-based cap, gain skills from work, build, and attempt expansion. Expansion ordering and the strength of their long-term plans need continued tuning.
+- Optional local-city data is cached, but it does not yet drive playable navigation. Online identity, multiplayer, and Play Store billing are not implemented.
 
-The Android ARM64 debug package is built through scripts/build-godot-exports.sh. Local map lookup now supports device location on Android or manual coordinates on any platform, with status feedback; imported geometry is still cached for future playable-map integration. Save schema migration and generated-map navigation are still future work. Web staging requires an installed Emscripten SDK. Physical Android gameplay and the expanded building presentation still need device verification.
+## Product decisions
 
-The HUD now keeps more of the city visible beneath translucent controls, moves full survivor readouts into the inspection panel, and identifies doctors, mechanics, cooks, scouts, marksmen, and fighters with skill badges. Rare medical and repair manuals improve the matching survivor skill. Save slots have explicit close/back controls, restore the prior screen after closing, and respond to Escape.
+1. **Offline campaign first.** No login is required for the paid single-player campaign, local saves, or cached maps.
+2. **One active survivor.** Directly control one character. Companions follow role-aware orders and can be switched at safe or tactical moments. Territory, beds, food, and security constrain population; cap formulas will be tuned through campaign playtests.
+3. **Autonomous communities.** Player and rival factions recruit, train, forage, fortify, trade, migrate, form alliances, and fight without scripted waves or player supervision.
+4. **A city beside wild land.** Grow the map beyond the current 5x5 block grid. Keep a dense urban core and add connected grassland, woodland, and parks. Parks offer high-value farm space; forests regrow on deterministic timers and supply separate construction timber and heating fuel.
+5. **Readable low-poly 3D.** Prioritize recognizable survivor silhouettes, unique clothing, useful buildings, vegetation, seasonal color, weather, and mobile performance. Keep the viewport clear and details in focused menus.
+6. **One-time paid mobile release as the target.** Keep the complete offline campaign in the purchase. Evaluate optional Google Play Games sign-in for online identity after the campaign and save contracts stabilize. Do not add mandatory login or pay-to-win progression.
+7. **Online only after proof.** First validate invite-only city-shard co-op with a server-authoritative C++ simulation. A persistent shared-city game needs moderation, account deletion, privacy, recovery, licensing, and a sustainable hosting budget.
 
-## Next releases
+## Milestones and dependencies
 
-### 1. Living factions and territory simulation
+### A. Survival essentials — current implementation phase
 
-- Start each rival faction with five survivors. Let it recruit unaligned residents from its claimed blocks, with population capacity rising as territory grows.
-- [x] Make each faction's expansion pressure depend on its survivors, resources, relationships, and nearby infected. Keep block claims gated by a viable five-person faction and supplies.
-- Give factions clear goals such as securing resources, rescuing isolated people, defending a frontier, or joining an ally.
-- Allow hostile factions to contest claimed territory. Resolve capture through presence and combat, and merge survivors when factions agree to cooperate.
-- Show owners, frontiers, alerts, and relationship changes on the minimap and neighborhood panel.
-- Test deterministic expansion, retreat, capture, alliance, defeat, and merge scenarios with seeded core tests.
+- Guarantee an available survivor staffs the kitchen and clinic before optional jobs; choose the best cook and medic, then staff other roles by aptitude.
+- Make rival expansion a higher priority than perimeter upgrades when a faction can safely afford a frontier. Let new territory raise its housing/population cap, then recruit and continue training.
+- Require a Workshop survivor with Carpentry 2+ to upgrade an outpost into a strong perimeter. Explain the requirement in the territory panel.
+- Run a deterministic four-season year. Garden growth and yield vary by season; winter consumes wood for heat and harms morale/fatigue when fuel is short. Display season and next-day fuel need.
+- Test essential staffing, reassignment, carpenter gating, faction expansion/recruitment, seasonal boundaries, and repeated seeded runs.
 
-### 2. Survivor progression and better field decisions
+### B. World ecology and settlement economy
 
-- Give experience for scavenging, fighting, healing, building, and successful expeditions. Tie skill gains to the action performed and show progress to the next level.
-- Extend Road Crew from single orders to block-by-block district sweeps. Loot buildings, roadside supplies, and infected remains; return to unload and recover when hurt, tired, or carrying a full pack.
-- Make equipment choices understandable. Report weapon and armor tiers, compare found gear, and let the player override automatic equipment.
-- Add distinct specialist backgrounds on top of trainable skills. Doctors improve treatment and surgery; nurses stabilize injured people and lower infection risk; mechanics restore vehicles, generators, and pumps; handymen repair defenses and facilities; cooks stretch meals and protect morale; scouts spot threats and worthwhile loot; gunsmiths maintain firearms and ammunition. Generalists can learn these jobs, but a specialist starts with a clear advantage.
-- Give specialists useful work that fits the existing two-person building limit. Pair doctors or nurses at a clinic, mechanics at a garage or generator, handymen at a workshop, and cooks at a kitchen. Keep field orders available so a player can pull a specialist into the Road Crew at a real opportunity cost.
-- Test progression caps, skill effects, combat retreat, and group orders under injury and infection risk.
+- Replace the fixed 5x5-only assumptions with versioned world dimensions, stable block IDs, terrain kind, walkable cells, zones, parks, and woodland patches. Keep a 5x5 synthetic fixture for routine tests.
+- Expand the bundled world to a connected urban core plus open grass and wooded edges. Preserve readable routes and enough traversable open ground for movement and combat.
+- Separate construction timber from firewood. Add trees as harvestable renewable resources with deterministic regrowth; cut, regrow, and seasonal production must persist in saves.
+- Turn residential parks into explicit farm sites. Conversion costs materials and labor, removes public green space, produces food by season, and can be contested or damaged.
+- Add weather and season visuals after the simulation rules are stable. Test that visual changes never alter deterministic pathfinding or collision.
 
-### 3. Scavenged supplies, tools, and knowledge
+### C. Personal survivor campaign and moving headquarters
 
-- Separate supplies by use: food and clean water keep people alive; medicine treats wounds and infection; ammunition supports ranged defense; fuel powers future vehicles and generators; timber, scrap metal, parts, cloth, and chemicals feed repairs, construction, and crafting. Keep current wood and meal stockpiles as the early-game foundation.
-- Make containers tell a believable story. Refrigerators and pantries favor food, bathroom cabinets and clinics favor medicine, garages and workshops favor tools and parts, offices and schools favor manuals, and vehicles favor fuel, spare parts, and emergency supplies. Deplete each container once as today.
-- Add reusable tool equipment with clear jobs: a hand-tool set for repairs, a carpenter kit for construction, a mechanic kit for machinery, a medical bag for field treatment, and a gardening kit for plots. Tools improve action speed or yield; higher tiers last longer. Show condition and avoid breaking a tool in the middle of an action without warning.
-- Treat rare instruction manuals as shared settlement knowledge. Manuals unlock recipes, facilities, and safe procedures; survivors study them at home to gain a lasting, bounded bonus in the matching skill. Examples include field medicine, engine repair, carpentry, food preservation, gardening, and firearm maintenance. A manual should be a discovery, not a consumable buff.
-- Let expertise and equipment combine without multiplying into runaway output: skill sets the base result, a specialist adds a small role bonus, the right tool improves efficiency, and a manual unlocks an option or gives a modest capped bonus. Surface the source of each bonus in the job and inventory UI.
-- Add these as phased work: first model supplies and stockpile delivery; then tools and action feedback; then manual discovery, study, and recipes; finally specialists, facilities, and faction use of the same rules. Keep item IDs and effects deterministic in `z-core` and present names, condition, and hints in Godot.
-- Test scarce-resource choices, tool loss/repair, duplicate manuals, interrupted study, specialist reassignment, inventory capacity, and identical results across seeded runs.
+- Add an active-survivor identity and possession command. The current player character moves directly; followers use companion tactics, formations, retreat, healing, and role-aware equipment.
+- Replace the five-person Road Crew as a separate control mode with a small field party. Keep roster and settlement management available from mobile-friendly panels.
+- Derive population capacity from defended territory, beds, food production, and community level. State the blocker before recruiting or settling.
+- Allow a prepared community to relocate its headquarters to a controlled, supplied block. Require transport, food, fuel, and construction workers; transfer residents and stockpiles over time. Leave the old site physically present and vulnerable rather than deleting it.
+- Test possession changes during combat, companion recovery, recruitment at capacity, interrupted relocation, attack during migration, and save/load at each stage.
 
-### 4. Settlement growth and block identity
+### D. Living factions and long campaign
 
-- [x] Give blocks residential, commercial, or industrial identities with different loot, settlement yields, recovery, minimap markers, and street props. Residential garden/coops are currently visual markers over the resource bonus; full crop and livestock management remains future work.
-- Make each block's building mix, height, and resource specialty distinct. Keep entrances reachable and preserve clear touch selection.
-- Extend the first-pass outpost and linked-base system with explicit gate opening/closing, staffed guards, storage, and recovery buildings.
-- Expand infected encounters with sight, sound, density, and building access. Towers can protect an area while exposing their occupants to threats.
-- Make corpse salvage visible and searchable, with item quality based on infected type and location.
+- Give each faction goals for food security, medicine, territory, recruitment, training, defense, alliance, and recovery. Balance a shared decision loop so no faction stalls forever or expands suicidally.
+- Add faction memory and survivor relationships, diplomacy, trade routes, leadership, and territory transfer. Show reasons for threats, bargains, departures, and defections.
+- Add a campaign chronicle for rescues, deaths, outbreaks, discoveries, base moves, treaties, raids, and block changes.
+- Replace fixed zombie clusters with local infection pressure, noise response, migration, and recoverable areas. Avoid timed wave spawns.
+- Verify faction and horde progression under multiple seeds, no-player-intervention simulations, and long save/replay runs.
 
-### 5. Saves, performance, and release quality
+### E. Visual and interaction redesign
 
-- Extend the three-slot save prototype with explicit migrations, device lifecycle recovery, and map-chunk existence checks. The current build stores checksummed state and a recovery copy and references map chunks by content hash; its binary layout is only loadable by compatible game builds.
-- Preserve Barcelona / Ash Market as the first/default slot scenario and keep it playable without location permission or network access. Local map worlds are optional and remain usable offline after cache.
-- Profile the 175-building district and larger populations. Add spatial queries and lower-cost distant simulation where measurements show a need.
-- Verify touch targets, lifecycle pause/resume, audio, frame pacing, memory, install, and a complete run on a physical Android device.
-- Add hosted Web validation when the Emscripten and Godot Web export environments are available.
+- Replace the current primitive architectural pass with an original low-poly asset language: modular buildings, trees, grass, park pieces, cars, walls, gates, weather, and distinct survivor clothing/body types.
+- Make one survivor visually readable at normal zoom. Use color, pose, and icon markers for health, role, danger, and selected follower commands.
+- Keep a full-screen world view, compact status strip, large touch actions, and contextual panels. Audit safe areas, text scale, controller focus, screen rotation, and desktop layouts.
+- Profile Android before adding vegetation density, shadows, animation, gore, or weather effects. Provide a lower-cost visual profile without changing simulation outcomes.
 
-### 6. Location-aware real-world districts
+### F. Stable campaign and distribution
 
-- Keep the bundled Barcelona-inspired scenario as the default. Treat current-city generation as an opt-in new-world flow, never a replacement for the default.
-- Add a clearly labeled **Use my area** action. Request foreground location only after the player taps it; do not track location in the background. Support manual city/coordinate entry and the synthetic city when location is unavailable or declined.
-- Fetch a bounded nearby extract of roads, building footprints, and selected land-use/amenity features. Show the selected area and data source before building the world. Cache the resulting map locally so play continues offline.
-- Convert geographic coordinates to a local metric frame, build connected walkable blocks and buildings, then adapt that geometry to the simulation's integer cells. Keep location and network code out of `z-core`.
-- Start with a downtown Cincinnati test area and compare real features with the synthetic fixture. Store source, retrieval date, projection, units, attribution, stable IDs, and fallback rules with each map chunk.
-- Keep OpenStreetMap queries bounded and cached. Use a provider with an appropriate service commitment or a project-operated data service before broad release; public Overpass servers are shared infrastructure, not an unrestricted production backend.
-- Gate expansion on safe navigation, readable map scale, missing-data behavior, privacy review, and Android device performance.
+- Version saves for map geometry, seasons, tree regrowth, farms, survivor possession, relocation, and faction state. Migrate old saves safely or explain why a save needs the matching build; never silently discard a campaign.
+- Keep three local save slots, recovery copies, and offline launch. Verify pause/resume, Android process death, storage exhaustion, backup restore, and cached map availability.
+- Establish the supported Android/PC matrix, device performance budgets, controller/touch accessibility, privacy text, age rating, licensing credits, crash reporting policy, and release signing.
+- Package the offline campaign as a one-time purchase target. Validate Play Console account, billing, tax, refund, and testing requirements from current official guidance before release.
 
-### 7. Shared online city campaigns
+### G. Optional online city campaign
 
-- Start from the deterministic save/replay and map-chunk contracts. Run the portable core as an authoritative headless server; clients send validated commands and receive snapshots/events.
-- Add guest-first account linking with Supabase Auth/Postgres as the first prototype choice; preserve Firebase Auth/Firestore as an alternative if Godot integration or operating needs favor it. Keep auth and database SDKs out of `z-core`; see the [online identity/backend plan](docs/online-auth-backend-plan.md).
-- Prove invite-only co-op in one small city shard before introducing accounts or public matchmaking. Keep city-region shards separate and connect them with global recovery events instead of simulating the whole planet in one real-time instance.
-- Add opt-in identity, reconnect, moderation/reporting, abuse controls, durable checkpoints/event logs, backups, restore drills, and published capacity/hosting budgets before a persistent public city world.
-- Keep local Barcelona and cached map worlds playable offline. Share only a user-selected city/map chunk needed by the chosen online shard; never stream device location.
-- Review ODbL attribution and redistribution duties before sharing OSM-derived chunks between players or hosting them on game servers.
+- Define guest-first identity and account linking outside `z-core`. Evaluate Google Play Games sign-in alongside Supabase/Firebase only after a local campaign is stable.
+- Run invite-only sessions with server-authoritative commands, deterministic replay, reconnect, duplicate-command protection, and durable checkpoints.
+- Add city-region shards, moderation/reporting, abuse handling, account deletion/export, map-data licensing review, backups, and measured hosting costs before public matchmaking.
+- Keep offline play fully usable if a player declines login, loses service, or the online backend closes.
 
-### 8. Long-campaign simulation depth
+## Technical constraints
 
-- Record important events in a deterministic campaign chronicle: rescues, deaths, discoveries, outbreaks, block captures, treaties, raids, and betrayals. Make the history inspectable without requiring players to watch every simulated tick.
-- Give survivors a small set of readable traits, relationships, injuries, fears, and personal goals. Let shared danger, successful expeditions, conflict, and time apart change trust and morale; surface the cause before an important order is refused.
-- Track infection pressure by block through noise, population, building access, weather, and time since clearing. Let large hordes move between blocks, attract smaller groups, and respond to gunfire instead of respawning on a fixed schedule.
-- Give factions distinct policies and memories: secure food, protect families, seek medicine, fortify industrial assets, honor alliances, or exploit weakness. Resolve diplomacy from recent treatment, shared threats, trade, territory, and faction leaders.
-- Model supply routes as risk-bearing connections with distance, transport capacity, security, and interruption. Let cities exchange surplus, manuals, medicine, parts, and labor after the local campaign systems work offline.
-- Keep the simulation deterministic and event-driven at district scale. Use full detail near the player and scheduled aggregate updates for distant blocks, then test that both paths converge to the same saved campaign state.
-- Add a tactical preparation report before stronghold clearance: known infected, entrances, noise risk, line of retreat, required supplies, and likely consequences. Preserve uncertainty where the player has no scout or local informant.
+- `src/z-core` owns fixed-tick simulation, deterministic season/resource rules, pathfinding, faction decisions, and save serialization. No engine objects, wall time, network, or storage calls in the core.
+- `src/z-godot` translates commands and snapshots. `z-project` owns rendering, camera, input, audio, and UI.
+- Map conversion stays offline and records source revision, projection, units, attribution, and fallback rules. Never use raw GPS inside the simulation.
+- Expand dimensions through shared contracts and synthetic fixtures. Remove hardcoded `5`, `25`, and fixed block arrays only with bounds, navigation, save, minimap, rendering, and export tests in the same integration.
+- Keep each feature branch to one deliverable. Land shared simulation/save/map contracts before dependent UI or content branches.
 
-See [location-aware world design](docs/location-aware-world.md) for the proposed phone-to-map flow and provider constraints.
-See [world, save, and online plan](docs/world-save-online-plan.md) for map schemas, three-slot behavior, and online service phases.
-
-## Feature workflow
-
-Work serially when features share the simulation model, bridge, or main HUD. Start each feature branch from the latest dev, test its owning layer, integrate it, then begin dependent work. Keep real-world map imports reproducible and offline.
+See [the game brief](Z-Day.md), [milestones](MILESTONE.md), [location-aware world design](docs/location-aware-world.md), [world/save/online plan](docs/world-save-online-plan.md), and [online identity plan](docs/online-auth-backend-plan.md).

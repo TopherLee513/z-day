@@ -6,6 +6,7 @@
 - Account identity lives in the platform adapter. `z-core` receives stable game IDs and validated commands; it never handles email, passwords, OAuth tokens, GPS, or backend SDK objects.
 - A login identifies a person. It does not grant authority over survivors, inventory, loot, combat, trades, or territory. A C++ city server owns those state changes and validates every command.
 - Treat the exact home location as sensitive. The shared campaign uses an explicit city/shard selection and coarse region; never upload continuous or background GPS.
+- For Android, evaluate an optional Google account provider through the identity adapter; keep provider tokens out of simulation state and local save files. Do not make a Google account a prerequisite for the paid offline campaign. Provider choice and Play Console release requirements are a release-time verification item, not an assumption embedded in the core.
 
 ## Backend choice
 
@@ -33,7 +34,7 @@ Candidate relational records are `profiles`, `city_shards`, `shard_memberships`,
 
 ## Delivery phases
 
-1. **Offline identity seam:** define `IIdentityProvider` and `IOnlineCampaign` boundaries outside `z-core`; stub them with a guest identity. Keep local save slots independent. Add opt-in account linking only after local saves can be exported and restored safely.
+1. **Offline identity seam:** define `IIdentityProvider` and `IOnlineCampaign` boundaries outside `z-core`; stub them with a guest identity. Keep local save slots independent. Add opt-in account linking (including an evaluated Google provider for Android) only after local saves can be exported and restored safely.
 2. **Supabase staging proof:** create a separate staging project, configure one sign-in provider, create a profile on first login, and test account deletion. Clients use only publishable project configuration. RLS denies all profile access by default and then permits the authenticated owner to read/update an allowlisted profile.
 3. **Authoritative shard proof:** deploy the portable C++ core in a long-running service. Validate the Supabase JWT at connection, derive user ID from the verified token, then authorize shard membership server-side. Client commands carry shard ID, entity ID, expected tick, command ID, and bounded intent; they never supply authoritative HP, item counts, or ownership.
 4. **Private co-op:** invite-only test with a small player cap, checkpoints, reconnect, duplicate/stale command handling, and restore drills. Keep combat/AI tick traffic on the game transport; persist state changes and periodic checkpoints through the server.

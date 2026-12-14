@@ -1,6 +1,6 @@
 # Z-Day
 
-A 3D zombie survival strategy game with a portable C++ simulation and a Godot client. See the [game brief](Z-Day.md) and [development milestones](MILESTONE.md).
+A 3D zombie survival campaign with a portable C++ simulation and a Godot client. The current build is still an RTS-style prototype; the planned campaign directly controls one survivor while companions, settlements, and rival communities act autonomously. See the [game brief](Z-Day.md), [roadmap](ROADMAP.md), and [development milestones](MILESTONE.md).
 
 See the [Barcelona-inspired district notes](docs/barcelona-eixample.md), the [location-aware world design](docs/location-aware-world.md), the [implementation roadmap](ROADMAP.md) and [AGENTS.md](AGENTS.md) for contributor instructions.
 
@@ -15,6 +15,8 @@ Unaffiliated survivors are active too: they search nearby buildings for supplies
 ![A large connected world](docs/district.png)
 
 **Default scenario:** Barcelona-inspired Ash Market. It stays bundled and playable offline. The optional local-city flow uses selected nearby map data; the current prototype downloads and caches that data, while connecting imported streets and buildings to playable navigation remains in progress.
+
+**Campaign direction:** The target is a one-time paid offline campaign with one active survivor, a small autonomous field party, territory-limited community growth, seasonal food and heating pressure, renewable woodland resources, convertible residential parks, and headquarters relocation. Those systems are being introduced in stages; Ash Market's current map is still 5x5 blocks and the current interface can directly select multiple survivors. Online co-op and optional Google sign-in come after the offline save and campaign foundations. Login will not gate local play.
 
 **First run** — Select Mara and tap the workshop roof in C3. Once she arrives, open **Pack & jobs** and search the wardrobe. While she scavenges, Eli can tend the rooftop garden. Send Mara home to deliver the materials she collects and resume automatic work.
 
@@ -44,7 +46,7 @@ Blocks now have residential, commercial, or industrial identities. Residential b
 
 The Road Crew is capped at five. Direct movement orders away from home put the selected people on Road Crew duty. Use **Pack & jobs** to switch one person explicitly. They sweep block by block, loot buildings, roadside supplies, and nearby infected remains, then return when their packs fill, health falls, or fatigue rises. Crew members automatically engage nearby infected, use carried medicine on wounded Road Crew members beside them, and retreat to safety when isolated or hurt. Food and timber go to settlement resources; medicine and water go into the home stockpile. **Go home** recalls them to C3.
 
-After the opening ten seconds, available residents are matched to safe vacancies by job aptitude. A survivor's strongest work skill gets priority when several people want the same position; ties resolve by roster order. Pack & jobs shows the selected survivor's best-fit role before you assign them. Occupied jobs remain reserved during staggered breaks. Free time lets residents wander around C3 and restores morale. Taking damage and missing meals hurt morale. Below 30 morale, movement costs extra fatigue. A manual job assignment overrides the automatic choice.
+After the opening ten seconds, available residents are matched to safe vacancies by job aptitude. The kitchen and clinic are staffed before optional roles whenever safe workers are available; stronger cooks and medics get priority. A survivor's strongest work skill gets priority when several people want another position; ties resolve by roster order. Pack & jobs shows the selected survivor's best-fit role before you assign them. Occupied jobs remain reserved during staggered breaks. Free time lets residents wander around C3 and restores morale. Taking damage and missing meals hurt morale. Below 30 morale, movement costs extra fatigue. A manual job assignment overrides the automatic choice.
 
 ### Scavenging and personal equipment
 
@@ -61,7 +63,7 @@ Each of 175 buildings holds three individually depleted containers. A question m
 
 ### Neighboring communities
 
-Four groups occupy the city corners. They search controlled buildings for needed food, wood, and medicine, carry resources back, recruit when their supplies and health allow, reinforce outposts, and avoid expanding into nearby infected. Hurt or exhausted members retreat to their home block. Stacked crates indicate faction construction levels; walls and outposts show block fortification. Higher levels improve local defense. Orange crews are hostile, purple crews neutral and cyan crews allied. Tap **Neighbors** to check their population and supplies. A two-meal gift moves relations one step toward alliance. Living allies with surplus food send a meal at dinner.
+Four groups occupy the city corners. They search controlled buildings for food, wood, and medicine, carry resources back, recruit when supplies and territory allow, train through work, and attempt expansion before spending on extra fortification. Hurt or exhausted members retreat to their home block. Stacked crates indicate faction construction levels; walls and outposts show block fortification. Higher levels improve local defense. Orange crews are hostile, purple crews neutral and cyan crews allied. Tap **Neighbors** to check their population and supplies. A two-meal gift moves relations one step toward alliance. Living allies with surplus food send a meal at dinner.
 
 [View the neighbors panel](docs/neighbors.png)
 
@@ -78,7 +80,7 @@ Select one survivor and open **Home block** to assign them to a vacant building.
 | Kitchen | Save one meal at dinner if stocked. A cook with skill 4 or higher saves a second when two meals are available. |
 | Lookout | Extend wall protection to crew across C3. |
 
-Dinner is every 90 seconds. Each crew member needs one meal. Missing dinner costs 20 HP and raises fatigue to 100%. Upgrades cost three then five wood. Each adds a rooftop plot and four wall points. A green rooftop light shows a working facility.
+Dinner is every 90 seconds. Each crew member needs one meal. Missing dinner costs 20 HP and raises fatigue to 100%. Seasons change every ten in-game days. Summer gardens grow faster and yield more; gardens pause during winter. Winter uses the timber stockpile as provisional heating fuel, and a shortage lowers morale and raises fatigue. Upgrades cost three then five wood. Each adds a rooftop plot and four wall points. A green rooftop light shows a working facility. Strong perimeter upgrades require a Workshop worker with Carpentry 2 or higher.
 
 ![Staffing and upgrades](docs/home-block.png)
 

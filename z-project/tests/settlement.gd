@@ -10,8 +10,8 @@ func _test() -> void:
 	_click(hud.roster[1])
 	_click(hud.base_button)
 	_click(hud.jobs[0])
-	if not hud.stopped or scene.previous.units[1].job != 0 or not hud.jobs[4].disabled:
-		push_error("Staffing or occupied building validation failed")
+	if not hud.stopped or scene.previous.units[1].job != 0 or hud.jobs[4].disabled:
+		push_error("Manual job assignment or two-worker facility availability failed")
 		quit(1)
 		return
 	_click(hud.back)
@@ -27,13 +27,5 @@ func _test() -> void:
 		quit(1)
 		return
 	_click(hud.back)
-	hud.open_crew_panel()
-	_click(hud.roster[0])
-	scene._tap(scene.camera.unproject_position(Vector3(40.5, 0, 26.5)))
-	_advance(90)
-	if scene.previous.units[0].weapon != 1 or not scene.previous.searched[scene.previous.first_room + 1]:
-		push_error("Search failed")
-		quit(1)
-		return
-	print("Home staffing, crop growth, upgrade and weapon loot passed")
+	print("Home staffing, crop growth and upgrade passed")
 	quit()

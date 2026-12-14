@@ -35,6 +35,8 @@ Save envelope fields:
 - Survivors and inventories, settlement and upgrades, building/container depletion, factions and territory, objectives, and progression.
 - Slot display metadata: name, scenario/city label, last played, and elapsed in-game time.
 
+The next campaign schema must also carry the active survivor ID, player and rival population caps, home-base/migration state, season/day, separate firewood and construction timber, tree-stand health and regrowth timers, park conversion/farm state, terrain and stable block IDs, and faction goals/training progress. Version these fields together with the world descriptor. Add a migration from the current fixed 5x5 snapshot before enabling the new campaign, or keep old saves pinned to the matching build; do not infer missing terrain or silently relocate a base.
+
 Keep exact device GPS and account credentials out of save files. A local map cache may contain the selected map geometry and its source bounds; it remains app-private, separately clearable, and reusable by slots that reference its hash. If a slot's map chunk is missing, report it and offer a re-fetch or a return to Barcelona rather than silently loading a different city.
 
 Use three visible slots with create/overwrite, resume, and delete actions. Write to a temporary file, flush and verify the checksum, then atomically replace the previous slot while retaining one recovery copy. Validate the schema before loading and add explicit migrations whenever the format changes. Store local data under Godot's writable `user://` path, not in the read-only exported project. [Godot FileAccess](https://docs.godotengine.org/en/4.5/classes/class_fileaccess.html) · [Godot data paths](https://docs.godotengine.org/en/4.5/tutorials/io/data_paths.html)

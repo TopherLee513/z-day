@@ -361,6 +361,8 @@ func _territory_blocker(state: Dictionary, block: int) -> String:
 			return "Fortify %s needs %d wood; you have %d." % [block_name, wood_cost, state.wood]
 		if state.food < 2:
 			return "Fortify %s needs 2 food; you have %d." % [block_name, state.food]
+		if not hud._has_level2_carpenter(state):
+			return "Fortify %s needs a survivor assigned to the Workshop with Carpentry 2+." % block_name
 		return "Fortification failed. Select an owned outpost and try again."
 	var adjacent := false
 	for other in 25:
