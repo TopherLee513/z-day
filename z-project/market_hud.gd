@@ -31,7 +31,7 @@ const GOLD := Color("#ffd273")
 const RED := Color("#ff796b")
 const MINT := Color("#7fe4bc")
 const BLUE := Color("#85caff")
-const LOADS := ["Empty", "Food", "Wood", "Medicine", "Water", "Armor", "Weapon", "Ammo", "Medical manual", "Repair manual"]
+const LOADS := ["Empty", "Food", "Wood", "Medicine", "Water", "Armor", "Firearm", "Ammo", "Medical manual", "Repair manual", "Knife", "Machete", "Baseball bat"]
 const PAGE_SIZE := 6
 const SaveSlotsScript = preload("res://save_slots.gd")
 const CityMapPreviewScript = preload("res://city_map_preview.gd")
@@ -131,7 +131,7 @@ var panel_close: Button
 const WORK := ["Garden", "Workshop", "Clinic", "Kitchen", "Lookout"]
 const POI_NAMES := ["", "", "", "GROCERY", "GAS", "POLICE", "HOSPITAL", "HARDWARE"]
 const POI_COLORS := [PAPER, PAPER, PAPER, MINT, GOLD, BLUE, RED, GOLD]
-const GEAR := ["None", "Sparrow", "Rook", "Kestrel"]
+const GEAR := ["None", "Sparrow pistol", "Rook rifle", "Kestrel rifle", "Knife", "Machete", "Baseball bat"]
 const BENEFITS := ["Harvest every 40 s", "Repair walls every 20 s", "Heal crew in C3", "Stretch dinner supplies", "Extend walls across C3"]
 var base_panel: Panel
 var jobs: Array[Button] = []
@@ -548,11 +548,15 @@ func _refresh_character(u: Dictionary) -> void:
 		if int(item) > 0:
 			contents.append(LOADS[int(item)])
 	var pack_text := ", ".join(contents) if not contents.is_empty() else "Empty"
-	var text := "%s  •  %s\nLEVEL %d   /   XP %d\nHP %d / 100   •   FATIGUE %d%%\nMORALE %d   •   %s\n\nSKILLS\nFight %d   /   Perception %d\nForaging %d   /   Carpentry %d\nCooking %d   /   Medicine %d\nShooting %d" % [
+	var xp: PackedInt32Array = u.skill_xp
+	var text := "%s  •  %s\nLEVEL %d   /   XP %d\nHP %d / 100   •   FATIGUE %d%%\nMORALE %d   •   %s\n\nSKILLS  /  XP TO NEXT LEVEL\nFight %d   %d/100\nPerception %d   %d/100\nForaging %d   %d/100\nCarpentry %d   %d/100\nCooking %d   %d/100\nMedicine %d   %d/100\nShooting %d   %d/100" % [
 		gender, location, u.level, u.experience, u.hp, u.fatigue, u.morale,
 		"Turning in %ds" % u.turning if u.turning else ("Exhausted" if u.tired else "Stable"),
-		u.fighting, u.perception, u.foraging, u.carpentry, u.cooking, u.medicine, u.shooting]
-	text += "\n\nEQUIPMENT\nWeapon %s   /   Armor %d/3\nAmmo %d   /   Load %s /6" % [GEAR[int(u.weapon)], u.armor, u.ammo, 6 - u.pack.count(0)]
+		u.fighting, maxi(0, xp[0] - u.fighting * 100), u.perception, maxi(0, xp[1] - u.perception * 100),
+		u.foraging, maxi(0, xp[2] - u.foraging * 100), u.carpentry, maxi(0, xp[3] - u.carpentry * 100),
+		u.cooking, maxi(0, xp[4] - u.cooking * 100), u.medicine, maxi(0, xp[5] - u.medicine * 100),
+		u.shooting, maxi(0, xp[6] - u.shooting * 100)]
+	text += "\n\nEQUIPMENT\nWeapon %s   /   Armor %d/3\nAmmo %d   /   Load %s /6" % [GEAR[int(u.weapon)], u.armor, u.ammo if int(u.weapon) <= 3 else 0, 6 - u.pack.count(0)]
 	text += "\nPack: " + pack_text
 	character_detail.text = text
 

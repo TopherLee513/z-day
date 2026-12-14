@@ -157,6 +157,12 @@ godot::Dictionary ZSimulation::status() const {
         p["cooking"] = u.skills.cooking;
         p["shooting"] = u.skills.shooting;
         p["medicine"] = u.skills.medicine;
+        godot::PackedInt32Array skill_xp;
+        for (int points : {s.skill_xp[id].fighting, s.skill_xp[id].perception, s.skill_xp[id].foraging,
+                           s.skill_xp[id].carpentry, s.skill_xp[id].cooking,
+                           s.skill_xp[id].medicine, s.skill_xp[id].shooting})
+            skill_xp.push_back(points);
+        p["skill_xp"] = skill_xp;
         p["target_slot"] = u.target_slot;
         godot::Array pack, fixtures, fits;
         for (auto item : u.pack) pack.push_back(int(item));

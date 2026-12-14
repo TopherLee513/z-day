@@ -1,6 +1,7 @@
 #include "z_core/simulation.hpp"
 
 #include <algorithm>
+#include <cstddef>
 #include <cstdlib>
 #include <iterator>
 #include <cstring>
@@ -10,7 +11,24 @@ namespace zday {
 
 namespace {
 constexpr std::uint32_t save_magic = 0x5A445331; // ZDS1
-constexpr std::uint32_t save_version = 2;
+constexpr std::uint32_t save_version = 3;
+struct LegacySnapshotV2 {
+    std::array<bool, City::blocks> claimed{};
+    std::array<std::int8_t, City::blocks> block_owner{};
+    std::array<std::uint8_t, City::blocks> block_fortification{};
+    std::array<std::uint32_t, City::blocks> block_links{};
+    int expansions = 0;
+    std::array<Group, 4> groups{};
+    std::array<Unit, Snapshot::population> units{};
+    std::array<bool, city.supplies.size()> taken{};
+    std::array<int, city.buildings.size()> searched{};
+    std::array<int, 8> stockpile{};
+    std::array<bool, Snapshot::population> looted_corpses{};
+    int timber = 0, level = 1, growth = 0, missed = 0;
+    std::uint32_t tick = 0;
+    int food = 9, walls = 3;
+    Outcome outcome = Outcome::playing;
+};
 struct LegacySnapshotV1 {
     std::array<bool, City::blocks> claimed{};
     std::array<std::int8_t, City::blocks> block_owner{};
@@ -26,6 +44,7 @@ struct LegacySnapshotV1 {
     int food = 9, walls = 3;
     Outcome outcome = Outcome::playing;
 };
+static_assert(offsetof(Snapshot, skill_xp) == sizeof(LegacySnapshotV2));
 std::uint64_t checksum(const std::uint8_t *data, std::size_t size) {
     std::uint64_t value = 1469598103934665603ULL;
     for (std::size_t i = 0; i < size; ++i) value = (value ^ data[i]) * 1099511628211ULL;
@@ -48,6 +67,14 @@ bool factions_at_war(const Snapshot &state, int first, int second) {
     if (first < 0 || second < 0 || first >= int(state.groups.size()) ||
         second >= int(state.groups.size()) || first == second) return false;
     return state.groups[first].relation < 0 || state.groups[second].relation < 0;
+}
+bool has_firearm(const Unit &unit) { return unit.weapon > 0 && unit.weapon <= 3; }
+int weapon_damage(const Unit &unit) {
+    if (unit.weapon >= 4) {
+        constexpr int melee_damage[] = {0, 4, 7, 6};
+        return melee_damage[std::clamp(unit.weapon - 3, 0, 3)];
+    }
+    return unit.weapon * 4;
 }
 }
 
@@ -75,7 +102,7 @@ std::vector<std::uint8_t> Simulation::save_bytes() const {
 bool Simulation::load_bytes(const std::vector<std::uint8_t> &bytes) {
     constexpr std::size_t header = sizeof(std::uint32_t) * 4 + sizeof(std::uint32_t) * 2;
     constexpr std::size_t trailer = sizeof(std::uint64_t);
-    if (bytes.size() < header + sizeof(Snapshot) + trailer) return false;
+    if (bytes.size() < header + sizeof(LegacySnapshotV1) + trailer) return false;
     std::size_t offset = 0;
     std::uint32_t magic = 0, version = 0, snapshot_size = 0, path_count = 0;
     std::uint32_t random = 0, roam = 0;
@@ -83,9 +110,11 @@ bool Simulation::load_bytes(const std::vector<std::uint8_t> &bytes) {
         !read(bytes, offset, snapshot_size) || !read(bytes, offset, path_count) ||
         !read(bytes, offset, random) || !read(bytes, offset, roam)) return false;
     const bool legacy = version == 1;
-    const auto expected_snapshot_size = legacy ? sizeof(LegacySnapshotV1) : sizeof(Snapshot);
+    const bool version_two = version == 2;
+    const auto expected_snapshot_size = legacy ? sizeof(LegacySnapshotV1) :
+        version_two ? sizeof(LegacySnapshotV2) : sizeof(Snapshot);
     const std::size_t expected = header + expected_snapshot_size + paths_.size() * sizeof(Path) + trailer;
-    if (magic != save_magic || (version != 1 && version != save_version) || snapshot_size != expected_snapshot_size ||
+    if (magic != save_magic || (version != 1 && version != 2 && version != save_version) || snapshot_size != expected_snapshot_size ||
         path_count != paths_.size() || bytes.size() != expected) return false;
     std::uint64_t stored = 0;
     std::memcpy(&stored, bytes.data() + bytes.size() - trailer, trailer);
@@ -115,6 +144,9 @@ bool Simulation::load_bytes(const std::vector<std::uint8_t> &bytes) {
             if (next.block_owner[block] >= 0)
                 next.block_fortification[block] = block == City::blocks / 2 ? 2 : 1;
         offset += sizeof(old);
+    } else if (version_two) {
+        std::memcpy(&next, bytes.data() + offset, sizeof(LegacySnapshotV2));
+        offset += sizeof(LegacySnapshotV2);
     } else {
         std::memcpy(&next, bytes.data() + offset, sizeof(Snapshot));
         offset += sizeof(Snapshot);
@@ -139,20 +171,42 @@ bool Simulation::load_bytes(const std::vector<std::uint8_t> &bytes) {
 }
 
 namespace {
-void earn(Unit &u, int &skill, int points) {
+int &skill_value(Skills &skills, Skill skill) {
+	switch (skill) {
+	case Skill::fighting: return skills.fighting;
+	case Skill::perception: return skills.perception;
+	case Skill::foraging: return skills.foraging;
+	case Skill::carpentry: return skills.carpentry;
+	case Skill::cooking: return skills.cooking;
+	case Skill::medicine: return skills.medicine;
+	case Skill::shooting: return skills.shooting;
+	}
+	return skills.fighting;
+}
+void earn(Snapshot &state, int id, Skill skill, int points) {
+	auto &u = state.units[id];
     u.experience += points;
     while (u.level < 10 && u.experience >= u.level * 100) {
         ++u.level;
-        skill = std::min(10, skill + 1);
     }
+	auto &xp = skill_value(state.skill_xp[id], skill);
+	int &rank = skill_value(u.skills, skill);
+	xp += points;
+	while (rank < 10 && xp >= (rank + 1) * 100) ++rank;
 }
-bool study_manual(Unit &u, Item item) {
+bool study_manual(Unit &u, Skills &progress, Item item) {
     int *skill = item == Item::medical_manual ? &u.skills.medicine :
                  item == Item::repair_manual ? &u.skills.carpentry : nullptr;
     if (!skill || *skill >= 10) return false;
     ++*skill;
-    earn(u, *skill, 25);
+	int &xp = item == Item::medical_manual ? progress.medicine : progress.carpentry;
+	xp = std::max(xp, *skill * 100);
+	u.experience += 25;
+	while (u.level < 10 && u.experience >= u.level * 100) ++u.level;
     return true;
+}
+Skills &skill_progress(Snapshot &state, Unit &unit) {
+	return state.skill_xp[static_cast<std::size_t>(&unit - state.units.data())];
 }
 }
 
@@ -326,15 +380,20 @@ bool Unit::fits(Item item) const {
     if (item == Item::empty) return false;
     if (item == Item::armor) return armor < 3;
     if (item == Item::weapon) return weapon < 3;
-    if (item == Item::ammo && weapon > 0) return ammo < 48;
+    if (item == Item::knife || item == Item::machete || item == Item::baseball_bat)
+        return weapon == 0 || weapon >= 4;
+    if (item == Item::ammo && weapon > 0 && weapon <= 3) return ammo < 48;
     return count() < int(pack.size());
 }
 
 bool Unit::take(Item item) {
     if (!fits(item)) return false;
     if (item == Item::weapon) { ++weapon; ammo = std::min(48, ammo + 6); return true; }
+    if (item == Item::knife) { weapon = 4; return true; }
+    if (item == Item::machete) { weapon = 5; return true; }
+    if (item == Item::baseball_bat) { weapon = 6; return true; }
     if (item == Item::armor) { ++armor; return true; }
-    if (item == Item::ammo && weapon > 0) { ammo = std::min(48, ammo + 6); return true; }
+    if (item == Item::ammo && weapon > 0 && weapon <= 3) { ammo = std::min(48, ammo + 6); return true; }
     auto free = std::find(pack.begin(), pack.end(), Item::empty);
     if (free == pack.end()) return false;
     *free = item;
@@ -356,14 +415,14 @@ bool Simulation::use_item(int id, int slot) {
         u.fatigue = std::max(0, u.fatigue - 40);
         break;
     case Item::ammo:
-        if (!u.weapon || u.ammo >= 48) return false;
+        if (!has_firearm(u) || u.ammo >= 48) return false;
         u.ammo = std::min(48, u.ammo + 6);
         break;
     case Item::medical_manual:
-        if (!study_manual(u, Item::medical_manual)) return false;
+        if (!study_manual(u, skill_progress(state_, u), Item::medical_manual)) return false;
         break;
     case Item::repair_manual:
-        if (!study_manual(u, Item::repair_manual)) return false;
+        if (!study_manual(u, skill_progress(state_, u), Item::repair_manual)) return false;
         break;
     default: return false;
     }
@@ -379,7 +438,7 @@ void Simulation::deliver(Unit &u) {
             state_.timber += u.skills.carpentry;
             ++state_.walls;
         } else if (item == Item::medical_manual || item == Item::repair_manual) {
-            study_manual(u, item);
+            study_manual(u, skill_progress(state_, u), item);
         } else if (item != Item::empty) {
             ++state_.stockpile[static_cast<int>(item)];
         }
@@ -411,7 +470,8 @@ bool Simulation::search_slot(int id, int slot) {
     return true;
 }
 
-void Simulation::scavenge(Unit &u) {
+void Simulation::scavenge(int id) {
+	auto &u = state_.units[id];
     const int room = city.lot(u.tile);
     const bool can_scavenge = u.active() || (!u.infected && u.hp > 0 && u.target_slot >= 0);
     if (!can_scavenge ||
@@ -429,22 +489,24 @@ void Simulation::scavenge(Unit &u) {
     if (++u.search < 3 * ticks_per_second) return;
     if (u.take(item)) {
         state_.searched[room] |= 1 << slot;
-        if (!u.infected) earn(u, u.skills.foraging, 12);
+		if (!u.infected) earn(state_, id, Skill::foraging, 12);
     }
     u.target_slot = -1;
     u.search = 0;
 }
 
-void Simulation::strike(Unit &a, Unit &b) {
+void Simulation::strike(int attacker, int defender) {
+	auto &a = state_.units[attacker];
+	auto &b = state_.units[defender];
     a.recovery = a.tired() ? 30 : 18;
     int damage = 12;
     if (a.infected) {
         random_ = random_ * 1664525u + 1013904223u;
         if (!b.incubation && (random_ >> 8) % 100 < 3) b.incubation = 15 * ticks_per_second;
     } else {
-        damage = 9 + a.skills.fighting * 3 + a.weapon * 4;
-        if (a.road) damage += 2 + (a.weapon ? a.skills.shooting : 0);
-        earn(a, a.skills.fighting, 8);
+        damage = 9 + a.skills.fighting * 3 + weapon_damage(a);
+        if (a.road) damage += 2 + (has_firearm(a) ? a.skills.shooting : 0);
+		earn(state_, attacker, Skill::fighting, 8);
         a.fatigue = std::min(100, a.fatigue + 8);
     }
     const bool protected_block = b.tile.x / market.width == City::columns / 2 &&
@@ -479,7 +541,7 @@ void Simulation::encounter(int id) {
             patient.hp = std::min(100, patient.hp + 25 + a.skills.medicine);
             *medicine = Item::empty;
             a.recovery = 60;
-            earn(a, a.skills.medicine, 10);
+            earn(state_, id, Skill::medicine, 10);
             break;
         }
     }
@@ -489,7 +551,7 @@ void Simulation::encounter(int id) {
             auto &target = state_.units[aimed_at];
             const bool hostile = target.group >= 0 && state_.groups[target.group].relation < 0;
             const int fire_range = std::min(12, 4 + a.weapon * 2 + a.skills.shooting / 2);
-            if (target.hp && (target.infected || hostile) && a.weapon && a.ammo &&
+            if (target.hp && (target.infected || hostile) && has_firearm(a) && a.ammo &&
                 distance(a.tile, target.tile) <= fire_range && visible(a.tile, target.tile)) {
                 if (!a.fire_cooldown) {
                     const int damage = 5 + a.weapon * 5 + a.skills.shooting * 2;
@@ -499,7 +561,7 @@ void Simulation::encounter(int id) {
                     a.last_shot_target = aimed_at;
                     a.fire_cooldown = std::max(5, 14 - a.skills.shooting);
                     a.fatigue = std::min(100, a.fatigue + 2);
-                    earn(a, a.skills.shooting, 8);
+                    earn(state_, id, Skill::shooting, 8);
                     if (!target.hp) {
                         target.steps = target.incubation = 0;
                         a.shoot_target = -1;
@@ -513,7 +575,7 @@ void Simulation::encounter(int id) {
     }
     const int occupied_room = city.lot(a.tile);
     const bool tower = occupied_room >= 0 &&
-        occupied_room % int(market.buildings.size()) == 6 && a.active() && a.road && a.weapon;
+        occupied_room % int(market.buildings.size()) == 6 && a.active() && a.road && has_firearm(a);
     int range = a.infected ? 5 : tower ? 9 : 2 + a.skills.perception;
     int target = -1;
     for (int j = 0; j < Snapshot::population; ++j) {
@@ -552,7 +614,7 @@ void Simulation::encounter(int id) {
     if (hostile_survivor) {
         const int separation = distance(a.tile, b.tile);
         const int fire_range = std::min(12, 4 + a.weapon * 2 + a.skills.shooting / 2);
-        if (a.weapon && a.ammo && separation <= fire_range && visible(a.tile, b.tile)) {
+        if (has_firearm(a) && a.ammo && separation <= fire_range && visible(a.tile, b.tile)) {
             if (!a.fire_cooldown) {
                 b.hp = std::max(0, b.hp - 5 - a.weapon * 5 - a.skills.shooting * 2);
                 --a.ammo;
@@ -560,13 +622,13 @@ void Simulation::encounter(int id) {
                 a.last_shot_target = target;
                 a.fire_cooldown = std::max(5, 14 - a.skills.shooting);
                 a.fatigue = std::min(100, a.fatigue + 2);
-                earn(a, a.skills.shooting, 8);
+                earn(state_, id, Skill::shooting, 8);
                 if (!b.hp) b.steps = b.incubation = 0;
             }
             return;
         }
         if (separation <= 1 && !a.recovery) {
-            strike(a, b);
+            strike(id, target);
             return;
         }
         int nearby = 0;
@@ -589,7 +651,7 @@ void Simulation::encounter(int id) {
     if (a.active() && b.infected) {
         const int separation = distance(a.tile, b.tile);
         const int fire_range = std::min(12, 4 + a.weapon * 2 + a.skills.shooting / 2);
-        if (a.weapon && a.ammo && separation <= fire_range && visible(a.tile, b.tile)) {
+        if (has_firearm(a) && a.ammo && separation <= fire_range && visible(a.tile, b.tile)) {
             if (!a.fire_cooldown) {
                 b.hp = std::max(0, b.hp - 5 - a.weapon * 5 - a.skills.shooting * 2);
                 --a.ammo;
@@ -597,13 +659,13 @@ void Simulation::encounter(int id) {
                 a.last_shot_target = target;
                 a.fire_cooldown = std::max(5, 14 - a.skills.shooting);
                 a.fatigue = std::min(100, a.fatigue + 2);
-                earn(a, a.skills.shooting, 8);
+                earn(state_, id, Skill::shooting, 8);
                 if (!b.hp) b.steps = b.incubation = 0;
             }
             return;
         }
         if (separation <= 1 && !a.recovery) {
-            strike(a, b);
+            strike(id, target);
             return;
         }
         const int nearby_crew = std::count_if(state_.units.begin(), state_.units.begin() + Snapshot::humans,
@@ -626,7 +688,7 @@ void Simulation::encounter(int id) {
             return;
         }
         if (distance(a.tile, b.tile) <= 1) {
-            strike(a, b);
+            strike(id, target);
             return;
         }
         if (!a.cooldown) route(id, b.tile);
@@ -638,7 +700,7 @@ void Simulation::encounter(int id) {
             --a.ammo;
             ++a.shots;
             a.last_shot_target = target;
-            earn(a, a.skills.shooting, 6);
+            earn(state_, id, Skill::shooting, 6);
             a.fatigue = std::min(100, a.fatigue + 1);
             if (!b.hp) b.steps = b.incubation = 0;
         }
@@ -650,7 +712,7 @@ void Simulation::encounter(int id) {
     }
     if (distance(a.tile, b.tile) <= 1) {
         if (a.infected) a.steps = 0;
-        if (!a.recovery) strike(a, b);
+        if (!a.recovery) strike(id, target);
     } else if (a.group >= 0 && !a.cooldown && b.active() &&
                City::local(state_.groups[a.group].block,
                            {b.tile.x % market.width, b.tile.y % market.height}) == b.tile) {
@@ -996,7 +1058,7 @@ bool Simulation::shoot(int id, int target) {
     const int range = std::min(12, 4 + shooter.weapon * 2 + shooter.skills.shooting / 2);
     const bool hostile = victim.group >= 0 && state_.groups[victim.group].relation < 0;
     if (!shooter.active() || (!shooter.road && road_crew_count() >= road_crew_limit) ||
-        !shooter.weapon || !shooter.ammo || !victim.hp || (!victim.infected && !hostile) ||
+        !has_firearm(shooter) || !shooter.ammo || !victim.hp || (!victim.infected && !hostile) ||
         distance(shooter.tile, victim.tile) > range || !visible(shooter.tile, victim.tile)) return false;
     shooter.job = -1;
     shooter.leisure = false;
@@ -1032,7 +1094,7 @@ void Simulation::road_expedition(int id) {
         u.road_returning = false;
     }
     const int ammo_pack = static_cast<int>(Item::ammo);
-    if (u.tile == City::home && u.weapon && u.ammo < 6 && state_.stockpile[ammo_pack] > 0) {
+    if (u.tile == City::home && has_firearm(u) && u.ammo < 6 && state_.stockpile[ammo_pack] > 0) {
         --state_.stockpile[ammo_pack];
         u.ammo = std::min(48, u.ammo + 6);
     }
@@ -1085,9 +1147,9 @@ void Simulation::routine(int id) {
     }
     if (!u.active()) return;
     if (u.job >= 0 && state_.tick % (60 * ticks_per_second) == (id % 60) * ticks_per_second) {
-        int *skill[] = {&u.skills.foraging, &u.skills.carpentry, &u.skills.medicine,
-                        &u.skills.cooking, &u.skills.perception};
-        earn(u, *skill[u.job], 20);
+        constexpr Skill skill[] = {Skill::foraging, Skill::carpentry, Skill::medicine,
+                                   Skill::cooking, Skill::perception};
+        earn(state_, id, skill[u.job], 20);
     }
     // Stagger breaks so the whole settlement never clocks off together.
     const int phase = (state_.tick + id * 137) % 1800;
@@ -1122,11 +1184,15 @@ void Simulation::independent_routine(int id) {
         } else if (item == Item::weapon && !u.weapon) {
             u.weapon = 1;
             item = Item::empty;
-        } else if (item == Item::ammo && u.weapon && u.ammo < 6) {
+        } else if ((item == Item::knife || item == Item::machete || item == Item::baseball_bat) &&
+                   (u.weapon == 0 || u.weapon >= 4)) {
+            u.take(item);
+            item = Item::empty;
+        } else if (item == Item::ammo && has_firearm(u) && u.ammo < 6) {
             u.ammo = std::min(24, u.ammo + 6);
             item = Item::empty;
         } else if (item == Item::medical_manual || item == Item::repair_manual) {
-            study_manual(u, item);
+            study_manual(u, skill_progress(state_, u), item);
             item = Item::empty;
         }
     }
@@ -1140,7 +1206,7 @@ void Simulation::independent_routine(int id) {
         if (state_.block_fortification[block] < 3) {
             ++state_.block_fortification[block];
             *timber = Item::empty;
-            earn(u, u.skills.carpentry, 20);
+            earn(state_, id, Skill::carpentry, 20);
             return;
         }
     }
@@ -1175,8 +1241,10 @@ void Simulation::independent_routine(int id) {
                     item == Item::timber ? (state_.block_fortification[block] < 3 ? 55 : 20) :
                     item == Item::medical_manual ? (u.skills.medicine < 10 ? 58 : 8) :
                     item == Item::repair_manual ? (u.skills.carpentry < 10 ? 55 : 8) :
-                    item == Item::weapon ? (u.weapon ? 24 : 52) :
-                    item == Item::ammo ? (u.weapon && u.ammo < 6 ? 48 : 12) : 10;
+                    item == Item::weapon ? (u.weapon ? 8 : 12) :
+                    item == Item::knife || item == Item::machete || item == Item::baseball_bat ?
+                        (u.weapon >= 4 ? 45 : (u.weapon ? 15 : 58)) :
+                    item == Item::ammo ? (has_firearm(u) && u.ammo < 6 ? 48 : 12) : 10;
                 const int score = value - distance(u.tile, city.room(room)) / 2 - ((room + slot + id) % 5);
                 if (score > best_score) { best_score = score; best_room = room; best_slot = slot; }
             }
@@ -1402,10 +1470,11 @@ void Simulation::neighbors(int id) {
             const auto &body = state_.units[corpse];
             if (body.hp || !body.infected || state_.looted_corpses[corpse] ||
                 distance(u.tile, body.tile) > 1 || !visible(u.tile, body.tile)) continue;
-            constexpr Item salvage[] = {Item::weapon, Item::armor, Item::medicine, Item::timber, Item::meals};
+            constexpr Item salvage[] = {Item::knife, Item::machete, Item::baseball_bat, Item::armor,
+                                        Item::medicine, Item::timber, Item::meals, Item::weapon};
             if (u.take(salvage[corpse % 5])) {
                 state_.looted_corpses[corpse] = true;
-                earn(u, u.skills.foraging, 8);
+                earn(state_, id, Skill::foraging, 8);
             }
             return;
         }
@@ -1462,7 +1531,7 @@ void Simulation::neighbors(int id) {
             if (item == Item::meals) g.food += 1 + u.skills.foraging;
             else if (item == Item::timber) g.wood += 1 + u.skills.carpentry;
             else if (item == Item::medical_manual || item == Item::repair_manual) {
-                study_manual(u, item);
+                study_manual(u, skill_progress(state_, u), item);
             } else if (item == Item::medicine) {
                 for (auto &member : state_.units)
                     if (member.hp && member.group == u.group && member.hp < 85) {
@@ -1544,7 +1613,7 @@ void Simulation::step() {
         }
     }
     // Resolve searches after all movement and contact, in roster order.
-    for (auto &u : state_.units) scavenge(u);
+    for (int id = 0; id < Snapshot::population; ++id) scavenge(id);
     if (state_.tick % 20 == 0) {
         assign_home_jobs();
         for (int i = 0; i < Snapshot::humans; ++i) routine(i);

@@ -6,7 +6,7 @@
 
 namespace zday {
 
-enum class Item { empty, meals, timber, medicine, water, armor, weapon, ammo, medical_manual, repair_manual };
+enum class Item { empty, meals, timber, medicine, water, armor, weapon, ammo, medical_manual, repair_manual, knife, machete, baseball_bat };
 enum class Fixture { fridge, pantry, cabinet, locker, toolbox, cooler, wardrobe, trunk };
 enum class BuildingKind : std::uint8_t {
     residence, shop, warehouse, grocery, gas_station, police_station, hospital, hardware_store
@@ -73,20 +73,20 @@ constexpr Cache container(int room, int slot) {
     }
     constexpr Cache layouts[][3] = {
         {{Fixture::toolbox, Item::timber}, {Fixture::fridge, Item::water}, {Fixture::pantry, Item::meals}},
-        {{Fixture::locker, Item::weapon}, {Fixture::wardrobe, Item::armor}, {Fixture::locker, Item::ammo}},
+        {{Fixture::locker, Item::machete}, {Fixture::wardrobe, Item::armor}, {Fixture::locker, Item::ammo}},
         {{Fixture::fridge, Item::meals}, {Fixture::cabinet, Item::medicine}, {Fixture::cooler, Item::water}},
         {{Fixture::trunk, Item::timber}, {Fixture::pantry, Item::meals}, {Fixture::fridge, Item::meals}},
-        {{Fixture::trunk, Item::weapon}, {Fixture::cabinet, Item::medicine}, {Fixture::locker, Item::armor}}
+        {{Fixture::trunk, Item::baseball_bat}, {Fixture::cabinet, Item::medicine}, {Fixture::locker, Item::armor}}
     };
     const int block = room / int(market.buildings.size());
     const int building = room % int(market.buildings.size());
     if (zone_for_block(block) == Zone::commercial) {
         constexpr Cache market_layout[][3] = {
             {{Fixture::fridge, Item::meals}, {Fixture::fridge, Item::water}, {Fixture::pantry, Item::meals}},
-            {{Fixture::locker, Item::weapon}, {Fixture::locker, Item::ammo}, {Fixture::wardrobe, Item::armor}},
+            {{Fixture::locker, Item::baseball_bat}, {Fixture::locker, Item::ammo}, {Fixture::wardrobe, Item::armor}},
             {{Fixture::cabinet, Item::medicine}, {Fixture::cabinet, Item::medicine}, {Fixture::cooler, Item::water}},
             {{Fixture::trunk, Item::timber}, {Fixture::locker, Item::ammo}, {Fixture::toolbox, Item::timber}},
-            {{Fixture::locker, Item::weapon}, {Fixture::cabinet, Item::medicine}, {Fixture::locker, Item::armor}},
+            {{Fixture::locker, Item::knife}, {Fixture::cabinet, Item::medicine}, {Fixture::locker, Item::armor}},
             {{Fixture::pantry, Item::meals}, {Fixture::cabinet, Item::medicine}, {Fixture::fridge, Item::water}},
             {{Fixture::locker, Item::ammo}, {Fixture::locker, Item::ammo}, {Fixture::wardrobe, Item::armor}}
         };
@@ -118,6 +118,7 @@ struct Skills {
     int fighting = 0, perception = 0, foraging = 0, carpentry = 0;
     int cooking = 0, medicine = 0, shooting = 0;
 };
+enum class Skill : std::uint8_t { fighting, perception, foraging, carpentry, cooking, medicine, shooting };
 
 struct Unit {
     Tile tile{};
@@ -145,7 +146,7 @@ struct Unit {
     Tile goal{};
     bool active() const { return hp > 0 && allied && !infected; }
     bool tired() const { return !infected && fatigue >= 75; }
-    int pace() const { return infected ? 6 : (tired() ? 6 : 3); }
+    int pace() const { return infected ? 6 : (tired() ? 6 : 4); }
 };
 
 struct Group {
@@ -175,6 +176,8 @@ struct Snapshot {
     std::uint32_t tick = 0;
     int food = 9, walls = 3;
     Outcome outcome = Outcome::playing;
+    // Appended for save compatibility: prior versions serialize the prefix above.
+    std::array<Skills, population> skill_xp{};
 };
 
 class Simulation {
@@ -218,11 +221,11 @@ private:
     void settlement();
     void deliver(Unit &unit);
     void arrive(Unit &unit);
-    void scavenge(Unit &unit);
+    void scavenge(int id);
     void road_expedition(int id);
     void encounter(int id);
     void retreat(int id);
-    void strike(Unit &a, Unit &b);
+    void strike(int attacker, int defender);
     static void turn(Unit &unit);
 };
 } // namespace zday
