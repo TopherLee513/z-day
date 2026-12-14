@@ -56,6 +56,28 @@ int main() {
     check(container(7 * int(market.buildings.size()) + 1, 0).item == Item::weapon &&
           container(0 * int(market.buildings.size()) + 1, 0).item == Item::machete,
           "Firearms should remain limited to specialist caches while melee tools are common");
+    check(container(12 * int(market.buildings.size()) + 4, 1).kind == Fixture::bookshelf &&
+          container(12 * int(market.buildings.size()) + 4, 1).item == Item::book &&
+          container(12 * int(market.buildings.size()) + 2, 2).item == Item::batteries &&
+          container(7 * int(market.buildings.size()) + 5, 2).item == Item::music_cd &&
+          container(7 * int(market.buildings.size()) + 6, 0).item == Item::handheld_game,
+          "Morale supplies were not placed in residential and commercial loot tables");
+
+    auto leisure_state = Simulation().snapshot();
+    leisure_state.units[0].morale = 55;
+    leisure_state.units[0].fatigue = 40;
+    leisure_state.units[0].pack[0] = Item::book;
+    leisure_state.units[0].pack[1] = Item::handheld_game;
+    leisure_state.units[0].pack[2] = Item::batteries;
+    Simulation recreation(leisure_state, 23);
+    check(recreation.use_item(0, 0) && recreation.snapshot().units[0].morale == 67 &&
+          recreation.snapshot().units[0].fatigue == 34,
+          "Reading a book did not lift morale and ease fatigue");
+    check(recreation.use_item(0, 1) && recreation.snapshot().units[0].morale == 85 &&
+          recreation.snapshot().units[0].fatigue == 26 &&
+          recreation.snapshot().units[0].pack[1] == Item::handheld_game &&
+          recreation.snapshot().units[0].pack[2] == Item::empty && !recreation.use_item(0, 1),
+          "Handheld game did not consume its battery and remain reusable");
 
     auto skill_training = Simulation().snapshot();
     for (auto &unit : skill_training.units) unit.hp = 0;

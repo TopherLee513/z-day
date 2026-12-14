@@ -9,6 +9,7 @@ Z-Day is shifting from an RTS-style settlement prototype toward a personal survi
 - A small home crew and a five-person Road Crew use RTS-style select and move controls. The player can inspect the wider roster; one-at-a-time survivor possession is the planned campaign model.
 - Food, timber, medicine, and equipment exist. The current timber stockpile is also the provisional winter fuel supply.
 - Gardens, clinics, workshops, and kitchens exist. Seasons and daily winter fuel pressure are being introduced; distinct firewood, woodland regrowth, park conversion, headquarters relocation, and larger terrain are not yet implemented.
+- Books, cards, CDs, batteries, and handheld games are planned as salvageable comforts; later settlement power may include generators and solar panels. Optional retro-game integration is a distant platform/content question, not a current dependency.
 - Factions already scavenge, recruit within a territory-based cap, gain skills from work, build, and attempt expansion. Expansion ordering and the strength of their long-term plans need continued tuning.
 - Optional local-city data is cached, but it does not yet drive playable navigation. Online identity, multiplayer, and Play Store billing are not implemented.
 
@@ -62,6 +63,13 @@ Z-Day is shifting from an RTS-style settlement prototype toward a personal survi
 - Make one survivor visually readable at normal zoom. Use color, pose, and icon markers for health, role, danger, and selected follower commands.
 - Keep a full-screen world view, compact status strip, large touch actions, and contextual panels. Audit safe areas, text scale, controller focus, screen rotation, and desktop layouts.
 - Profile Android before adding vegetation density, shadows, animation, gore, or weather effects. Provide a lower-cost visual profile without changing simulation outcomes.
+
+### E2. Morale, comfort, and settlement power
+
+- Place books, playing cards, music CDs, batteries, and reusable handheld games in believable loot locations. Let their modest comfort effects ease morale and fatigue without replacing food, rest, treatment, or social contact.
+- Let survivors choose low-cost leisure activities during free time; account for morale, fatigue, safety, and battery availability. Keep activity outcomes deterministic and visible in the survivor sheet.
+- Later, model generators and solar panels as settlement infrastructure with fuel, storage, noise, repair, and weather trade-offs. Do not add them as decorative resource buttons without an energy loop.
+- Keep any optional retro-game activity isolated behind an adapter and content licensing plan. Do not bundle ROMs; first measure Android storage, memory, input, suspend/resume, and battery costs.
 
 ### F. Stable campaign and distribution
 
