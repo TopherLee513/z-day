@@ -1,6 +1,7 @@
 extends Node
 
 signal status_changed(message: String, good: bool)
+signal map_ready(chunk: Dictionary)
 
 const COARSE_PERMISSION := "android.permission.ACCESS_COARSE_LOCATION"
 const OVERPASS := "https://overpass-api.de/api/interpreter"
@@ -242,6 +243,7 @@ func _on_map_response(result: int, response_code: int, _headers: PackedStringArr
 	pointer.store_string(JSON.stringify(cache))
 	pointer.flush()
 	status_changed.emit("Generated %d buildings and %d roads; simplified %d lower-priority features. Cached locally. Ash Market remains playable until local navigation is connected. © OpenStreetMap contributors." % [buildings.size(), roads.size(), skipped], true)
+	map_ready.emit(chunk)
 	dense_retries = 0
 
 

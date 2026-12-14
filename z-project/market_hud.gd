@@ -28,6 +28,7 @@ const BLUE := Color("#85caff")
 const LOADS := ["Empty", "Food", "Wood", "Medicine", "Water", "Armor", "Weapon", "Ammo", "Medical manual", "Repair manual"]
 const PAGE_SIZE := 6
 const SaveSlotsScript = preload("res://save_slots.gd")
+const CityMapPreviewScript = preload("res://city_map_preview.gd")
 var save_slots := SaveSlotsScript.new()
 var symbols := preload("res://symbols.gd").new()
 var health: Array[ColorRect] = []
@@ -68,6 +69,9 @@ var city_button: Button
 var city_status: Label
 var city_setup_panel: Panel
 var city_setup_status: Label
+var city_preview_panel: Panel
+var city_preview_canvas: Control
+var city_preview_summary: Label
 var latitude_input: LineEdit
 var longitude_input: LineEdit
 var save_menu: Panel
@@ -400,6 +404,7 @@ func build(state: Dictionary, buildings: Array, types: Array) -> void:
 	city_status.text = "Sends one bounded approximate-area query to OpenStreetMap. No background tracking. Ash Market stays playable if you skip or decline."
 	city_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_build_city_setup()
+	_build_city_preview()
 	exit_button = _button(overlay, Rect2(660, 490, 230, 42), "Exit game", GOLD, func(): get_tree().quit())
 	_build_save_menu()
 	_build_toast()
@@ -533,6 +538,37 @@ func _open_city_setup() -> void:
 
 func _close_city_setup() -> void:
 	city_setup_panel.hide()
+
+
+func _build_city_preview() -> void:
+	city_preview_panel = Panel.new()
+	city_preview_panel.position = Vector2(130, 34)
+	city_preview_panel.size = Vector2(700, 532)
+	city_preview_panel.z_index = 20
+	city_preview_panel.add_theme_stylebox_override("panel", _style(Color("#102129", 0.98)))
+	overlay.add_child(city_preview_panel)
+	city_preview_panel.hide()
+	_label(city_preview_panel, Rect2(20, 12, 500, 38), 22, GOLD).text = "LOCAL CITY MAP PREVIEW"
+	_button(city_preview_panel, Rect2(574, 12, 106, 38), "Back", PAPER, _close_city_preview)
+	city_preview_canvas = CityMapPreviewScript.new()
+	city_preview_canvas.position = Vector2(20, 62)
+	city_preview_canvas.size = Vector2(660, 410)
+	city_preview_canvas.clip_contents = true
+	city_preview_panel.add_child(city_preview_canvas)
+	city_preview_summary = _label(city_preview_panel, Rect2(20, 480, 660, 34), 13, MINT)
+
+
+func show_local_map_preview(chunk: Dictionary) -> void:
+	city_setup_panel.hide()
+	city_preview_canvas.set_chunk(chunk)
+	var counts: Vector2i = city_preview_canvas.feature_counts()
+	city_preview_summary.text = "%d buildings  •  %d roads  •  local metric coordinates  •  © OpenStreetMap contributors" % [counts.x, counts.y]
+	city_preview_panel.show()
+
+
+func _close_city_preview() -> void:
+	city_preview_panel.hide()
+	city_setup_panel.show()
 
 
 func _submit_city_coordinates() -> void:

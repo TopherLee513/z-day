@@ -24,7 +24,7 @@ Unaffiliated survivors are active too: they search nearby buildings for supplies
 
 The startup menu uses original Ash Market key art, with quick controls help and independent music and sound-effect toggles. A low ambient score and procedural interface, pickup, injury, recruitment, and outcome cues play during a run.
 
-**Build current city** opens a location setup panel. On Android, device location is requested only after the player taps **Use device location**; on any platform, latitude and longitude can be entered directly. The game converts a bounded OpenStreetMap roads/buildings extract into local metric coordinates, prioritizes major roads and useful buildings in dense areas, and caches a content-addressed map chunk with attribution and provenance. Location is not tracked in the background. The panel reports permission, GPS, network, and conversion errors. Ash Market remains the active playable simulation until generated geometry is connected to simulation navigation.
+**Build current city** opens a location setup panel. On Android, device location is requested only after the player taps **Use device location**; on any platform, latitude and longitude can be entered directly. The game converts a bounded OpenStreetMap roads/buildings extract into local metric coordinates, prioritizes major roads and useful buildings in dense areas, caches a content-addressed map chunk, and shows a local preview with attribution and provenance. Location is not tracked in the background. The panel reports permission, GPS, network, and conversion errors. Ash Market remains the active playable simulation until generated geometry is connected to simulation navigation.
 
 ### Explore and command
 
@@ -177,5 +177,6 @@ godot --headless --path _build/z-godot --script res://tests/field.gd
 godot --headless --path _build/z-godot --script res://tests/poi.gd
 godot --headless --path _build/z-godot --script res://tests/menu.gd
 godot --headless --path _build/z-godot --script res://tests/map_thinning.gd
+godot --headless --path _build/z-godot --script res://tests/map_preview.gd
 godot --headless --path _build/z-godot --script res://tests/zombie_strongholds.gd
 ```

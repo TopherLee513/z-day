@@ -32,6 +32,7 @@ The first end-to-end location test should use downtown Cincinnati, with a repeat
 - [x] Add a main-menu **Build current city** action, request approximate foreground location only after the tap, make one bounded OpenStreetMap feature request, validate its response, and cache the result locally with source attribution. Keep the Ash Market fallback visible when location or network access is unavailable.
 - [ ] Use the fetched, validated map chunk to build a playable district. The current simulation still uses the fixed Ash Market grid; the menu reports this rather than implying the downloaded geometry is already playable.
 - [x] Thin dense extracts deterministically, retaining major roads, named services, and useful building types before low-value buildings and footpaths; enforce input, feature, response, and geometry ceilings.
+- [x] Show a local preview of cached roads and building footprints after a successful extraction, with feature counts and OpenStreetMap attribution.
 - [ ] Add a platform-neutral location provider interface and editor mock.
 - [ ] Implement a small Android foreground location plugin; verify coarse, precise, denied, and revoked permission paths on a device.
 - [ ] Add the user-initiated area confirmation and bounded map fetch, with timeout, retry, cancellation, and fallback states.
