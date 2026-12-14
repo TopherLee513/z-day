@@ -148,6 +148,7 @@ struct Unit {
     int shoot_target = -1, shots = 0, last_shot_target = -1, fire_cooldown = 0;
     int road_cursor = -1;
     std::uint32_t road_visited = 0;
+    // For infected, road_finished marks an occasional long horde march; goal is its destination.
     bool road_returning = false, road_finished = false;
     int count() const;
     Item cargo() const;
@@ -157,7 +158,7 @@ struct Unit {
     Tile goal{};
     bool active() const { return hp > 0 && allied && !infected; }
     bool tired() const { return !infected && fatigue >= 75; }
-    int pace() const { return infected ? 6 : (tired() ? 6 : 4); }
+    int pace() const { return infected ? 12 : (tired() ? 6 : 4); }
 };
 
 struct Group {
@@ -211,6 +212,7 @@ public:
     [[nodiscard]] bool search_slot(int id, int slot);
     [[nodiscard]] bool use_item(int id, int slot);
     [[nodiscard]] bool shoot(int id, int target);
+    [[nodiscard]] bool attack(int id, int target);
     [[nodiscard]] bool road_crew(int id, bool enabled);
     [[nodiscard]] bool offer(int group);
     static bool visible(Tile a, Tile b);
@@ -235,6 +237,7 @@ private:
     void scavenge(int id);
     void road_expedition(int id);
     void encounter(int id);
+    void start_wandering_horde();
     void retreat(int id);
     void strike(int attacker, int defender);
     static void turn(Unit &unit);
