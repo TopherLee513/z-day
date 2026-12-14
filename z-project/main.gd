@@ -21,6 +21,9 @@ var drag_start := Vector2.ZERO
 var dragging := false
 var center := Vector2.ZERO
 var drag_center := Vector2.ZERO
+var camera_follow_mode := false
+var overhead_zoom := 15.0
+var follow_distance := 10.5
 var box_mode := false
 var moved := false
 var audio := AudioManager.new()
@@ -134,6 +137,9 @@ func _update_audio_controls() -> void:
 
 func _restart() -> void:
 	selected.clear()
+	follow_unit_id = -1
+	hud.inspected = -1
+	_leave_follow_view()
 	hud.multi.button_pressed = false
 	hud.multi.text = "Multi   OFF"
 	previous.clear()
@@ -191,6 +197,7 @@ func _save_slot_action(slot: int, action: String) -> void:
 		hud.close_save_menu()
 		hud.set_city_status("Slot %d is empty or failed validation." % (slot + 1))
 		return
+	_clear_inspection()
 	selected.clear()
 	previous.clear()
 	hud.inspected = -1
@@ -223,11 +230,17 @@ func _focus(block: Vector2i) -> void:
 
 func _set_center(point: Vector2, panel_bias := false) -> void:
 	var bounds := Vector2(simulation.get_grid_size())
-	var half_view := Vector2(camera.size * 640.0 / 1200.0, camera.size * 0.4)
-	var aim := point + (Vector2(camera.size * 0.135, 0) if panel_bias else Vector2.ZERO)
+	var half_view := Vector2(8.7, 5.45) if camera_follow_mode else Vector2(camera.size * 640.0 / 1200.0, camera.size * 0.4)
+	var panel_offset := Vector2(1.5, 0) if camera_follow_mode else Vector2(camera.size * 0.135, 0)
+	var aim := point + (panel_offset if panel_bias else Vector2.ZERO)
 	center = aim.clamp(half_view, bounds - half_view)
 	var target := Vector3(center.x, 0, center.y)
-	camera.look_at_from_position(target + Vector3(0, 24, 4.5), target)
+	if camera_follow_mode:
+		var focus := target + Vector3(0, 1.2, 0)
+		var offset := Vector3(0, follow_distance * 0.66, follow_distance * 0.75)
+		camera.look_at_from_position(focus + offset, focus)
+	else:
+		camera.look_at_from_position(target + Vector3(0, 24, 4.5), target)
 	var city_size := bounds - Vector2(64, 64)
 	hud.map.current = Vector2i(((center - Vector2(32, 32)) / city_size * 5.0).floor()).clamp(Vector2i.ZERO, Vector2i(4, 4))
 	var district_view := Rect2((center - half_view - Vector2(32, 32)) / city_size, 2 * half_view / city_size)
@@ -237,9 +250,30 @@ func _set_center(point: Vector2, panel_bias := false) -> void:
 func _zoom(factor: float) -> void:
 	if hud.stopped:
 		return
-	camera.size = clampf(camera.size * factor, 9, 75)
+	if camera_follow_mode:
+		follow_distance = clampf(follow_distance * factor, 8.0, 16.0)
+	else:
+		camera.size = clampf(camera.size * factor, 9, 75)
 	_set_center(center)
 	_present(previous)
+
+
+func _enter_follow_view() -> void:
+	if camera_follow_mode:
+		return
+	overhead_zoom = camera.size
+	camera_follow_mode = true
+	camera.projection = Camera3D.PROJECTION_PERSPECTIVE
+	camera.fov = 55.0
+
+
+func _leave_follow_view() -> void:
+	if not camera_follow_mode:
+		camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+		return
+	camera_follow_mode = false
+	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	camera.size = overhead_zoom
 
 
 func _pan(point: Vector2) -> void:
@@ -265,7 +299,7 @@ func _process(delta: float) -> void:
 		if pointer.length() > 0.2:
 			controller_cursor = (controller_cursor + pointer * delta * 900.0).clamp(Vector2(160, 60), Vector2(800, 540))
 			hud.show_controller_cursor(controller_cursor)
-	if motion.length_squared() > 0:
+	if motion.length_squared() > 0 and follow_unit_id < 0:
 		_set_center(center + motion.normalized() * delta * camera.size)
 		_present(previous)
 
@@ -417,6 +451,7 @@ func _clear_inspection() -> void:
 	var old_id := follow_unit_id
 	follow_unit_id = -1
 	hud.inspected = -1
+	_leave_follow_view()
 	if old_id >= 0 and old_id < previous.units.size() and previous.units[old_id].hp > 0:
 		_set_center(Vector2(previous.units[old_id].tile) + Vector2(0.5, 0.5))
 
@@ -652,7 +687,10 @@ func _refresh() -> void:
 			hud.inspected = -1
 		else:
 			var followed: Dictionary = state.units[follow_unit_id]
+			_enter_follow_view()
 			_set_center(Vector2(followed.tile) + Vector2(0.5, 0.5), true)
+	if follow_unit_id < 0:
+		_leave_follow_view()
 	_present(state)
 	if not previous.is_empty():
 		if state.outcome != previous.outcome and state.outcome != 0:
