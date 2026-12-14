@@ -19,6 +19,8 @@ godot::Dictionary ZSimulation::status() const {
     godot::Dictionary result;
     result["home"] = point(City::home);
     result["block"] = godot::Vector2i(market.width, market.height);
+    result["district_origin"] = godot::Vector2i(City::margin, City::margin);
+    result["district_size"] = godot::Vector2i(City::district_width, City::district_height);
     result["food"] = s.food;
     result["walls"] = s.walls;
     result["claimed"] = godot::PackedByteArray();
