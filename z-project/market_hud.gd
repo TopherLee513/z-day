@@ -99,6 +99,8 @@ var territory_detail: Label
 var panel_close: Button
 
 const WORK := ["Garden", "Workshop", "Clinic", "Kitchen", "Lookout"]
+const POI_NAMES := ["", "", "", "GROCERY", "GAS", "POLICE", "HOSPITAL", "HARDWARE"]
+const POI_COLORS := [PAPER, PAPER, PAPER, MINT, GOLD, BLUE, RED, GOLD]
 const GEAR := ["None", "Sparrow", "Rook", "Kestrel"]
 const BENEFITS := ["Harvest every 40 s", "Repair walls every 20 s", "Heal crew in C3", "Stretch dinner supplies", "Extend walls across C3"]
 var base_panel: Panel
@@ -111,6 +113,7 @@ var base_button: Button
 var back: Button
 var roof_tags: Array[Label] = []
 var lots: Array
+var building_types: Array = []
 signal assign_worker(id: int, job: int)
 signal upgrade_block
 
@@ -260,8 +263,9 @@ func _button(parent: Node, rect: Rect2, caption: String, color: Color, callback:
 	return button
 
 
-func build(state: Dictionary, buildings: Array) -> void:
+func build(state: Dictionary, buildings: Array, types: Array) -> void:
 	lots = buildings
+	building_types = types
 	var top_backing := ColorRect.new()
 	top_backing.position = Vector2.ZERO
 	top_backing.size = Vector2(960, 52)
@@ -873,8 +877,14 @@ func refresh(s: Dictionary, selected: Array[int], camera: Camera3D) -> void:
 			continue
 		var i: int = index - s.first_room
 		tag.text = "" if s.searched[index] == 7 else "?"
+		var building_type: int = building_types[index]
+		if building_type >= 3:
+			tag.text = POI_NAMES[building_type]
+			tag.add_theme_color_override("font_color", POI_COLORS[building_type])
+		else:
+			tag.add_theme_color_override("font_color", PAPER)
 		if i >= 0 and i < WORK.size():
-			tag.text += " " + WORK[i]
+			tag.text += ("  /  " if building_type >= 3 else " ") + WORK[i]
 			if i == 0:
 				tag.text += " %d%%" % s.growth
 		tag.position = point - Vector2(60, 24)

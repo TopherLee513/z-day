@@ -42,7 +42,7 @@ func _ready() -> void:
 	add_child(audio)
 	add_child(location_city)
 	_spawn_units(state.units.size())
-	hud.build(state, simulation.get_buildings())
+	hud.build(state, simulation.get_buildings(), simulation.get_building_types())
 	hud.assign_worker.connect(_assign)
 	hud.upgrade_block.connect(_upgrade)
 	hud.choose.connect(_choose)
