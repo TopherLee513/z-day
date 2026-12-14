@@ -476,20 +476,20 @@ func _update_territory_detail(s: Dictionary, details := "") -> void:
 	var block := map.current.x + map.current.y * 5
 	var type: int = s.specialty[block]
 	var owner: int = s.block_owner[block]
-	var zone := ["Residential", "Commercial", "Industrial"][type]
+	var zone: String = ["Residential", "Commercial", "Industrial"][type]
 	var block_name := "%s%d" % [char(65 + map.current.x), map.current.y + 1]
 	var status := "Unclaimed"
 	if owner == 0:
 		status = "Your territory  •  Outpost %d/3" % s.block_fortification[block]
 	elif owner > 0:
 		status = "%s territory  •  %d survivors" % [field.GROUPS[owner - 1], s.groups[owner - 1].count]
-	var bonus := ["Gardens and better indoor rest", "Medical and equipment loot", "Timber and ammunition production"][type]
+	var bonus: String = ["Gardens and better indoor rest", "Medical and equipment loot", "Timber and ammunition production"][type]
 	var requirements := ""
 	if owner != 0:
 		requirements = "\nClaim: %d survivors • 10 food • 10 wood • clear infected and defenders" % s.crew_required
 	else:
 		requirements = "\nFortify: %d wood • 2 food" % (4 + 2 * int(s.block_fortification[block]))
-	territory_detail.text = "%s   /   %s\n%s\n%s%s" % [block_name, zone, status, details if not details.is_empty() else bonus + requirements]
+	territory_detail.text = "%s   /   %s\n%s\n%s" % [block_name, zone, status, details if not details.is_empty() else bonus + requirements]
 	territory_detail.add_theme_color_override("font_color", RED if s.block_infected[block] > 0 else PAPER)
 
 

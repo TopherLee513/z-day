@@ -173,4 +173,5 @@ godot --headless --path _build/z-godot --script res://tests/selection.gd
 godot --headless --path _build/z-godot --script res://tests/settlement.gd
 godot --headless --path _build/z-godot --script res://tests/field.gd
 godot --headless --path _build/z-godot --script res://tests/poi.gd
+godot --headless --path _build/z-godot --script res://tests/menu.gd
 ```
