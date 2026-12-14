@@ -427,7 +427,7 @@ func build(state: Dictionary, buildings: Array, types: Array) -> void:
 	overlay.add_theme_stylebox_override("panel", _style(Color(0.02, 0.06, 0.08, 0.0)))
 	add_child(overlay)
 	var menu_art := TextureRect.new()
-	menu_art.texture = preload("res://boot-background.png")
+	menu_art.texture = preload("res://boot-background-comic.png")
 	menu_art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	menu_art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	menu_art.size = Vector2(960, 600)
