@@ -65,7 +65,7 @@ Do not publish a release date or claim online/console support before its accepta
 - [ ] Simulate faction growth away from the player with deterministic bounded updates. Prevent resource deadlocks, suicidal expansion, and indefinite idle factions.
 - [ ] Add trade, treaty, alliance, war, defections, leadership, and faction memory in dependency order.
 - [ ] Add a campaign chronicle for rescues, deaths, outbreaks, discoveries, captures, relocations, treaties, and raids.
-- [ ] Model infection pressure and horde migration through local noise, population, weather, and clearing; do not respawn fixed attack waves.
+- [ ] Model infection pressure and horde migration through local noise, population, weather, and clearing; do not respawn fixed attack waves. Five infected currently mark a red, uncleared block; implement autonomous stronghold formation and contested zombie occupation per [the infestation plan](docs/zombie-infestation-plan.md).
 - **Exit:** Seeded long runs show varied, explainable faction and outbreak outcomes without player intervention.
 
 ## 5. Art, interface, and platform quality
@@ -96,3 +96,10 @@ Do not publish a release date or claim online/console support before its accepta
 - [ ] Add player reporting, moderation operations, abuse controls, rate limits, account export/deletion, backup/restore drills, and cost monitoring.
 - [ ] Review map-provider/OSM licensing before sharing generated chunks between players or hosting them.
 - **Exit:** A small private city shard remains recoverable and affordable under load; offline campaigns remain unaffected by account or service failure.
+
+## 8. Optional location-based AR
+
+- [ ] Prototype camera and pose tracking on supported Android devices behind a platform adapter; keep the standard campaign playable without camera or fine-location permission.
+- [ ] Reuse playable cached city chunks and local simulation commands; add safe manual calibration and a map-view fallback when tracking or network support is missing.
+- [ ] Test world-anchor drift, battery, heat, accessibility, privacy, and physical safety before enabling walking combat. See [AR mode plan](docs/ar-mode-plan.md).
+- **Exit:** A player can explore a safe outdoor area with a stable virtual encounter, and return to the same offline campaign without data loss.

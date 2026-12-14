@@ -2,7 +2,7 @@
 
 A 3D zombie survival campaign with a portable C++ simulation and a Godot client. The current build is still an RTS-style prototype; the planned campaign directly controls one survivor while companions, settlements, and rival communities act autonomously. See the [game brief](Z-Day.md), [roadmap](ROADMAP.md), and [development milestones](MILESTONE.md).
 
-See the [Barcelona-inspired district notes](docs/barcelona-eixample.md), the [location-aware world design](docs/location-aware-world.md), the [implementation roadmap](ROADMAP.md) and [AGENTS.md](AGENTS.md) for contributor instructions.
+See the [Barcelona-inspired district notes](docs/barcelona-eixample.md), [location-aware world design](docs/location-aware-world.md), [horde infestation plan](docs/zombie-infestation-plan.md), [optional AR plan](docs/ar-mode-plan.md), [implementation roadmap](ROADMAP.md), and [AGENTS.md](AGENTS.md) for contributor instructions.
 
 ## Play Ash Market
 
@@ -24,7 +24,7 @@ Unaffiliated survivors are active too: they search nearby buildings for supplies
 
 The startup menu uses original Ash Market key art, with quick controls help and independent music and sound-effect toggles. A low ambient score and procedural interface, pickup, injury, recruitment, and outcome cues play during a run.
 
-**Build current city** opens a location setup panel. On Android, device location is requested only after the player taps **Use device location**; on any platform, latitude and longitude can be entered directly. The game converts a bounded OpenStreetMap roads/buildings extract into local metric coordinates and caches a content-addressed map chunk with attribution and provenance. Location is not tracked in the background. The panel reports permission, GPS, network, and conversion errors. Ash Market remains the active playable simulation until generated geometry is connected to simulation navigation.
+**Build current city** opens a location setup panel. On Android, device location is requested only after the player taps **Use device location**; on any platform, latitude and longitude can be entered directly. The game converts a bounded OpenStreetMap roads/buildings extract into local metric coordinates, prioritizes major roads and useful buildings in dense areas, and caches a content-addressed map chunk with attribution and provenance. Location is not tracked in the background. The panel reports permission, GPS, network, and conversion errors. Ash Market remains the active playable simulation until generated geometry is connected to simulation navigation.
 
 ### Explore and command
 
@@ -176,4 +176,5 @@ godot --headless --path _build/z-godot --script res://tests/settlement.gd
 godot --headless --path _build/z-godot --script res://tests/field.gd
 godot --headless --path _build/z-godot --script res://tests/poi.gd
 godot --headless --path _build/z-godot --script res://tests/menu.gd
+godot --headless --path _build/z-godot --script res://tests/map_thinning.gd
 ```

@@ -53,7 +53,7 @@ Z-Day is shifting from an RTS-style settlement prototype toward a personal survi
 - Give each faction goals for food security, medicine, territory, recruitment, training, defense, alliance, and recovery. Balance a shared decision loop so no faction stalls forever or expands suicidally.
 - Add faction memory and survivor relationships, diplomacy, trade routes, leadership, and territory transfer. Show reasons for threats, bargains, departures, and defections.
 - Add a campaign chronicle for rescues, deaths, outbreaks, discoveries, base moves, treaties, raids, and block changes.
-- Replace fixed zombie clusters with local infection pressure, noise response, migration, and recoverable areas. Avoid timed wave spawns.
+- Replace fixed zombie clusters with local infection pressure, noise response, migration, and recoverable areas. A block with five infected is currently marked red and cannot be settled; autonomous horde consolidation, block occupation, contested territory, and stronghold assaults are designed in [the infestation plan](docs/zombie-infestation-plan.md), but are not implemented yet. Avoid timed wave spawns.
 - Verify faction and horde progression under multiple seeds, no-player-intervention simulations, and long save/replay runs.
 
 ### E. Visual and interaction redesign
@@ -76,6 +76,13 @@ Z-Day is shifting from an RTS-style settlement prototype toward a personal survi
 - Run invite-only sessions with server-authoritative commands, deterministic replay, reconnect, duplicate-command protection, and durable checkpoints.
 - Add city-region shards, moderation/reporting, abuse handling, account deletion/export, map-data licensing review, backups, and measured hosting costs before public matchmaking.
 - Keep offline play fully usable if a player declines login, loses service, or the online backend closes.
+
+### H. Optional location-based AR
+
+- Keep AR independent from the standard offline campaign. Reuse a cached playable city chunk and the same deterministic simulation, with a Godot Android adapter translating camera pose into local movement and aim commands.
+- Start with a camera/pose prototype and safe manual calibration. Treat Geospatial VPS anchors as optional and device-checked; preserve a normal map-view fallback when tracking, location, or network is unavailable.
+- Do not store or upload camera frames or GPS trails. Request camera access only when AR starts and keep its location permissions separate from local map generation.
+- Test placement, drift, heat, battery, accessibility, and physical safety before adding combat. See [AR mode plan](docs/ar-mode-plan.md).
 
 ## Technical constraints
 

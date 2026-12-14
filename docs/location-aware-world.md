@@ -17,6 +17,7 @@ Precise location makes a small neighborhood align better with the player's surro
 - Map retrieval belongs in the Godot client or a deliberately chosen map-data service. Keep it separate from the deterministic simulation. Validate HTTP status, payload size, response schema, coordinate range, feature count, geometry closure, and timeout before conversion.
 - The geodata converter outputs stable IDs, local metric coordinates, roads, building polygons, entrances where inferable, terrain/park/woodland polygons, map-feature tags, source revision/date, projection, units, attribution, and fallback markers. Runtime simulation consumes this normalized chunk and a seed.
 - Keep map chunks bounded and versioned. Enforce a cache budget and explicit refresh action. Avoid downloading map tiles: the game needs vector features for its own city geometry, not rendered basemap imagery.
+- If a bounded response exceeds the playable-content budget, prioritize named services and useful building types, then primary through residential roads, then ordinary buildings. Keep a stable ID tie-break, feature/vertex ceilings, and count skipped geometry; do not reject a useful extract just because it contains many minor buildings or paths.
 - Tell players that their approximate bounding box is sent to the selected map-data provider. Store the bounded map extract in app-private storage; never collect a location history or send coordinates to gameplay telemetry.
 - Add a legal/data credit in the generated map view/menu when the selected source is OpenStreetMap. Preserve source metadata in the cache and any exported map package.
 
@@ -30,6 +31,7 @@ The first end-to-end location test should use downtown Cincinnati, with a repeat
 
 - [x] Add a main-menu **Build current city** action, request approximate foreground location only after the tap, make one bounded OpenStreetMap feature request, validate its response, and cache the result locally with source attribution. Keep the Ash Market fallback visible when location or network access is unavailable.
 - [ ] Use the fetched, validated map chunk to build a playable district. The current simulation still uses the fixed Ash Market grid; the menu reports this rather than implying the downloaded geometry is already playable.
+- [x] Thin dense extracts deterministically, retaining major roads, named services, and useful building types before low-value buildings and footpaths; enforce input, feature, response, and geometry ceilings.
 - [ ] Add a platform-neutral location provider interface and editor mock.
 - [ ] Implement a small Android foreground location plugin; verify coarse, precise, denied, and revoked permission paths on a device.
 - [ ] Add the user-initiated area confirmation and bounded map fetch, with timeout, retry, cancellation, and fallback states.
