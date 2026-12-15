@@ -21,17 +21,17 @@ Target length: **35–45 seconds**, with tap-to-advance, keyboard advance, and a
 | **1. Barcelona** | Blue-hour view over the city grid and Sagrada Família skyline. | Location caption: **BARCELONA**. |
 | **2. L'Eixample** | Mara runs through a narrow street, glancing behind her. | Mara: **“One more block.”** |
 | **3. Carrer de Provença** | Mara spots infected through a shop window and turns toward an alley. | Mara: **“Not that way.”** |
-| **4. C3 / Ash Market** | Mara reaches the refuge gate from the street. | Location caption only. |
-| **5. C3 courtyard** | Warm garden courtyard, water, and cookfire. | Location caption only. |
-| **6. The crew** | The survivors tend wounds, brace timber, and make a meal together. | Eli: **“Mara!”** Mara: **“The avenue's gone.”** Jo: **“Sit down.”** Cal: **“It's hot.”** |
-| **7. C3 gate** | An infected presses the barricade while Mara, Eli, and Vic brace it. | Vic: **“At the gate!”** Eli: **“Hold it!”** Mara: **“On three.”** |
+| **4. C3 gate** | An infected presses the barricade as Mara arrives. Eli and Vic hold it while Mara helps brace it from outside. This beat happens before she enters. | Vic: **“At the gate!”** Eli: **“Hold it!”** Mara: **“On three.”** |
+| **5. C3 / Ash Market** | The gate opens and Mara slips inside the refuge. | Location caption only. |
+| **6. C3 courtyard** | A warm courtyard reveals the garden, water, cookfire, and the crew working in safety. | Location caption only. |
+| **7. The crew** | The survivors tend wounds, brace timber, and make a meal together as they welcome Mara. | Eli: **“Mara!”** Mara: **“The avenue's gone.”** Jo: **“Sit down.”** Cal: **“It's hot.”** |
 | **8. Barcelona / dawn** | Pull out over the courtyard to the city skyline and distant fires. | Location caption only. |
 
 ## Concept artwork
 
 These images establish the visual direction. The page's dialogue and locations are lettered directly into its speech balloons and caption boxes; the intro does not overlay duplicate dialogue. Treat fine details and character continuity as concept art to review against the in-game cast before shipping.
 
-- Story page: [INTRO_PAGE_0.png](z-project/story/INTRO_PAGE_0.png), 1024 × 1536 portrait, the same resolution as the cover.
+- Story page: [INTRO_PAGE_0.png](z-project/story/INTRO_PAGE_0.png), 1024 × 1536 portrait, the same resolution as the cover. The gate defense now precedes Mara's entry and the crew welcome.
 - Cover: [Z_DAY_COMIC_COVER.png](z-project/story/Z_DAY_COMIC_COVER.png), 1024 × 1536 portrait.
 
 ![Z-Day: Ash Market comic cover](z-project/story/Z_DAY_COMIC_COVER.png)

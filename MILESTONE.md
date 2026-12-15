@@ -97,7 +97,8 @@ Do not publish a release date or claim online/console support before its accepta
 - [x] Add deterministic morale loot: books, cards, CDs, and battery-powered reusable handheld games with small morale/fatigue effects and location-specific caches.
 - [x] Add the illustrated eight-panel Ash Market opening with in-balloon dialogue, Barcelona location labels, full-screen camera pans, skip, first-run playback, and title-screen replay.
 - [x] Put Box Select on the persistent main HUD and clarify selection, movement, and scavenging hints.
-- [ ] Establish an original low-poly 3D asset style for people, buildings, vehicles, trees, parks, tools, weapons, walls, gates, weather, and seasonal ground cover.
+- [x] Establish the initial low-poly character style with simpler survivor and dog silhouettes, ambient fill, and filmic lighting.
+- [ ] Extend the low-poly art pass to buildings, vehicles, trees, parks, tools, weapons, walls, gates, weather, and seasonal ground cover.
 - [ ] Give survivors distinct body shapes, clothing, colors, and readable specialist markers; support a reduced-effects profile for lower-end phones.
 - [ ] Preserve a full-screen world view with compact status, accessible touch targets, contextual detail panels, PC keyboard/mouse support, and controller navigation.
 - [ ] Audit landscape/portrait transitions, safe areas, text scaling, contrast, keyboard focus, pause/resume, and screen readers where feasible.

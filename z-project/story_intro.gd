@@ -3,6 +3,8 @@ extends CanvasLayer
 signal finished
 
 const PAGE := preload("res://story/INTRO_PAGE_0.png")
+# Read the eight panels left-to-right, top-to-bottom: city, escape, gate,
+# entry, courtyard, welcome, and dawn. Keep this order aligned with INTRO.md.
 const PANELS := [
 	Rect2(14, 35, 996, 238),
 	Rect2(12, 282, 490, 306),
