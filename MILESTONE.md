@@ -4,7 +4,7 @@
 
 ## Product and release scope
 
-Z-Day is a one-time paid, offline-first zombie-survival campaign. The player controls one survivor in the field while companions, settlements, and rival groups operate autonomously. Barcelona-inspired Ash Market remains the default scenario. Optional local-map generation is separate from the campaign and never requires background location tracking. Login is optional and reserved for future online identity.
+Z-Day is a one-time paid, offline-first zombie-survival campaign. The player controls one survivor in the field while companions, settlements, and rival groups operate autonomously. Barcelona-inspired Ash Market remains the default scenario. The unreliable location-based map generator has been retired; campaign maps will be authored, deterministic, and playable offline. Login is optional and reserved for future online identity.
 
 The current 0.8 prototype keeps a 5x5-block RTS-style district inside a larger 144x124 world. It is not yet the single-survivor campaign described here. Terrain interaction, player-control model, seasons, separate firewood, park farms, relocation, visuals, online play, and Play Store distribution are gated by the milestones below. Save version 4 migrates previous city coordinates and paths into the expanded bounds.
 
@@ -23,7 +23,7 @@ Do not publish a release date or claim online/console support before its accepta
 - [x] Keep `src/z-core` portable C++17 with fixed ticks and seeded simulation.
 - [x] Keep Godot presentation and input in `z-project`; translate state through `src/z-godot`.
 - [x] Bundle Barcelona-inspired Ash Market as a playable offline default and retain synthetic fixtures.
-- [x] Add local three-slot saves with checksums, recovery copies, and map-cache references. Explicit save migrations remain required for future persisted world changes.
+- [x] Add local three-slot saves with checksums and recovery copies. Explicit save migrations remain required for future persisted world changes.
 - [x] Add independent PC, touch, and gamepad control help for the current RTS prototype.
 - [ ] Establish deterministic command logs and canonical state hashes before online multiplayer.
 - [ ] Keep main for approved snapshots. Integrate one feature at a time from current dev; never mix credentials, generated exports, or imported map caches into source control.
@@ -46,11 +46,21 @@ Do not publish a release date or claim online/console support before its accepta
 - [ ] Replace fixed 5x5 dimensions with a versioned world descriptor and stable block IDs. Keep a small 5x5 test fixture.
 - [x] Expand the bundled world around the existing dense 5x5 core with deterministic grass, scrub, woodland, and rocky-clearings scenery; migrate legacy unit and path coordinates in save version 4.
 - [ ] Unify wilderness visuals with simulation terrain collision, renewable wood harvesting, and terrain-aware resource nodes. Validate route bounds and performance.
-- [ ] Add explicit terrain and park data to map chunks and simulation snapshots. Buildings, walls, vegetation, and units must use the same navigation/collision contract.
+- [ ] Add explicit terrain and park data to the versioned world descriptor and simulation snapshots. Buildings, walls, vegetation, and units must use the same navigation/collision contract.
 - [ ] Separate construction timber from firewood. Add harvestable tree stands with deterministic regrowth, seasonal behavior, and save persistence.
 - [ ] Make residential parks convertible into farm plots with labor/material cost, seasonal yield, green-space trade-offs, and damage/contest rules.
 - [ ] Add low-cost grass, woodland, park, and season visuals; keep density profiles presentation-only.
 - **Exit:** A seeded campaign traverses the city-to-wildland map, regrows its renewable resources, converts a park, and survives a seasonal cycle after save/load.
+
+## 2b. Authored urban and suburban map
+
+- [ ] Keep Ash Market as the dense urban starting district and compatibility fixture.
+- [ ] Add mixed-use neighborhoods and lower-density residential suburbs with distinct street spacing, lot footprints, yards, and building silhouettes.
+- [ ] Add authored parks, schools, corner stores, supermarkets, garages, civic buildings, clinics, transit stops, and suburban homes with useful simulation roles.
+- [ ] Put terrain, occupancy, entrances, movement, zones, and stable IDs in the versioned `z-core` world contract; have Godot present those shared facts.
+- [ ] Make all neighborhoods directly reachable and legible at map and close camera scales; keep the opening route and home block playable.
+- [ ] Add deterministic small-map fixtures, route/collision checks, and explicit save migration before expanding the production map.
+- **Exit:** A player can travel continuously from dense Barcelona-style streets through varied residential districts to a suburban/wooded edge, with neighborhood layouts changing gameplay resources and risk.
 
 ## 3. Personal survivor campaign and territory-led growth
 
@@ -96,7 +106,7 @@ Do not publish a release date or claim online/console support before its accepta
 ## 6. Save safety and paid release
 
 - [ ] Add explicit migrations for world dimensions, terrain, seasons, tree regrowth, farms, active survivor, population capacity, and headquarters relocation.
-- [ ] Test app termination during save, storage full, corrupt/recovery files, Android process death, device change, and missing map chunks.
+- [ ] Test app termination during save, storage full, corrupt/recovery files, Android process death, and device change.
 - [ ] Keep three local save slots and offline campaign access independent from accounts and online services.
 - [ ] Set Android/PC minimum specs, accessibility settings, age rating, privacy text, crash-reporting policy, support contact, and release signing.
 - [ ] Verify current Play Console testing, paid-app billing, content-rating, data-safety, account-deletion, and tax steps against official documentation before listing.
@@ -109,12 +119,12 @@ Do not publish a release date or claim online/console support before its accepta
 - [ ] Add invite-only co-op using an authoritative C++ simulation server and validated tick-stamped commands.
 - [ ] Add shard membership, reconnect, duplicate-command handling, server checkpoints, durable event logs, and deterministic replay checks.
 - [ ] Add player reporting, moderation operations, abuse controls, rate limits, account export/deletion, backup/restore drills, and cost monitoring.
-- [ ] Review map-provider/OSM licensing before sharing generated chunks between players or hosting them.
+- [ ] Version and validate authored world bundles before sharing them between players or hosting them.
 - **Exit:** A small private city shard remains recoverable and affordable under load; offline campaigns remain unaffected by account or service failure.
 
 ## 8. Optional location-based AR
 
 - [ ] Prototype camera and pose tracking on supported Android devices behind a platform adapter; keep the standard campaign playable without camera or fine-location permission.
-- [ ] Reuse playable cached city chunks and local simulation commands; add safe manual calibration and a map-view fallback when tracking or network support is missing.
+- [ ] Use an authored test district and local simulation commands; add safe manual calibration and a map-view fallback when tracking or network support is missing.
 - [ ] Test world-anchor drift, battery, heat, accessibility, privacy, and physical safety before enabling walking combat. See [AR mode plan](docs/ar-mode-plan.md).
 - **Exit:** A player can explore a safe outdoor area with a stable virtual encounter, and return to the same offline campaign without data loss.

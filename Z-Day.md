@@ -14,11 +14,11 @@ The simulation should make time, distance, fatigue, supplies, and local danger m
 
 ## Design direction
 
-- **Single-player first.** Barcelona-inspired Ash Market remains the authored default scenario and stays playable offline. Optional location-generated worlds use cached map data and the same simulation rules.
+- **Single-player first.** Barcelona-inspired Ash Market remains the authored default scenario and stays playable offline. City expansion is authored and deterministic; the unreliable location-based map generator has been retired.
 - **One active survivor.** The player possesses one survivor at a time. A small field party follows orders and uses role-aware AI; controlled territory and housing set the community's population limit. This replaces the prototype's RTS-style direct selection of the whole roster as the long-term control model.
 - **Readable low-poly 3D.** Favor clear silhouettes, distinct survivor clothing, legible buildings, parks, woods, weather, and seasonal color changes over high polygon counts or dense interface overlays. Keep detailed statistics in focused panels.
 - **Living communities.** The player and rival groups recruit, train, work, defend, build, relocate, form alliances, and contest resources. Factions must be able to progress without the player watching them.
-- **Paid offline release first.** The proposed mobile release is a one-time paid campaign. Login is optional and supports online identity only; it must never gate the campaign, local saves, or cached maps. Keep online services out of `z-core`.
+- **Paid offline release first.** The proposed mobile release is a one-time paid campaign. Login is optional and supports online identity only; it must never gate the campaign or local saves. Keep online services out of `z-core`.
 - **Online later.** Start with invite-only city-shard co-op after deterministic saves, replay, server authority, moderation, account deletion, and hosting costs are proven. Do not promise a planet-scale MMO before those gates pass.
 
 ## World structure

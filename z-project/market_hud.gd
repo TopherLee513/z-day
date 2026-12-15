@@ -24,8 +24,6 @@ signal control_scheme_changed(scheme: int)
 signal camera_view_changed(perspective: bool)
 signal inspector_dismissed
 signal sound_effect(kind: String)
-signal build_city_from_location
-signal build_city_from_coordinates(latitude: float, longitude: float)
 signal save_slot_action(slot: int, action: String)
 
 const INK := Color("#101e24")
@@ -37,7 +35,6 @@ const BLUE := Color("#85caff")
 const LOADS := ["Empty", "Food", "Wood", "Medicine", "Water", "Armor", "Firearm", "Ammo", "Medical manual", "Repair manual", "Knife", "Machete", "Baseball bat", "Paperback", "Batteries", "Handheld game", "Music CD", "Playing cards"]
 const PAGE_SIZE := 6
 const SaveSlotsScript = preload("res://save_slots.gd")
-const CityMapPreviewScript = preload("res://city_map_preview.gd")
 var save_slots := SaveSlotsScript.new()
 var symbols := preload("res://symbols.gd").new()
 var health: Array[ColorRect] = []
@@ -97,15 +94,7 @@ var character_detail: Label
 var character_health_fill: ColorRect
 var character_health_track: ColorRect
 var character_icon: TextureRect
-var city_button: Button
-var city_status: Label
-var city_setup_panel: Panel
-var city_setup_status: Label
-var city_preview_panel: Panel
-var city_preview_canvas: Control
-var city_preview_summary: Label
-var latitude_input: LineEdit
-var longitude_input: LineEdit
+var menu_status: Label
 var save_menu: Panel
 var save_backdrop: ColorRect
 var save_close_button: Button
@@ -460,17 +449,14 @@ func build(state: Dictionary, buildings: Array, types: Array) -> void:
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	note.text = "Build a refuge. Bring people home.\nEvery street is already occupied."
 	action = _button(overlay, Rect2(660, 105, 230, 54), "Start patrol", MINT, _start_or_resume)
-	city_button = _button(overlay, Rect2(660, 169, 230, 52), "Build current city", GOLD, _open_city_setup)
-	_button(overlay, Rect2(660, 224, 230, 46), "Save slots", GOLD, open_save_menu)
-	menu_option = _button(overlay, Rect2(660, 280, 230, 48), "Options", PAPER, _menu_option_pressed)
+	_button(overlay, Rect2(660, 169, 230, 52), "Save slots", GOLD, open_save_menu)
+	menu_option = _button(overlay, Rect2(660, 224, 230, 48), "Options", PAPER, _menu_option_pressed)
 	menu_option.icon = symbols.get_icon("Options")
-	story_button = _button(overlay, Rect2(660, 334, 230, 44), "Story recap", BLUE, func(): replay_story.emit())
+	story_button = _button(overlay, Rect2(660, 280, 230, 44), "Story recap", BLUE, func(): replay_story.emit())
 	story_button.tooltip_text = "Replay the illustrated opening."
-	city_status = _label(overlay, Rect2(652, 388, 246, 74), 12, MINT)
-	city_status.text = "Sends one bounded approximate-area query to OpenStreetMap. No background tracking. Ash Market stays playable if you skip or decline."
-	city_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_build_city_setup()
-	_build_city_preview()
+	menu_status = _label(overlay, Rect2(652, 338, 246, 105), 12, MINT)
+	menu_status.text = "BARCELONA · ASH MARKET\nThe authored campaign map is available offline. A larger, more varied city is in development."
+	menu_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	exit_button = _button(overlay, Rect2(660, 482, 230, 46), "Exit game", GOLD, func(): get_tree().quit())
 	_build_save_menu()
 	_build_options_panel()
@@ -648,84 +634,6 @@ func _update_territory_detail(s: Dictionary, details := "") -> void:
 		requirements = "\nFortify: %d wood • 2 food" % (4 + 2 * int(s.block_fortification[block]))
 	territory_detail.text = "%s   /   %s\n%s\n%s" % [block_name, zone, status, details if not details.is_empty() else bonus + requirements]
 	territory_detail.add_theme_color_override("font_color", RED if s.block_infected[block] > 0 else PAPER)
-
-
-func _build_city_setup() -> void:
-	city_setup_panel = Panel.new()
-	city_setup_panel.position = Vector2(230, 120)
-	city_setup_panel.size = Vector2(500, 360)
-	city_setup_panel.add_theme_stylebox_override("panel", _style(Color("#102129")))
-	overlay.add_child(city_setup_panel)
-	city_setup_panel.hide()
-	_label(city_setup_panel, Rect2(24, 16, 450, 40), 24, GOLD).text = "BUILD A LOCAL CITY"
-	_label(city_setup_panel, Rect2(24, 60, 450, 50), 15, PAPER).text = "Fetch a bounded OpenStreetMap area. Ash Market remains the playable world in this prototype."
-	_button(city_setup_panel, Rect2(28, 123, 444, 50), "Use device location", MINT, func(): build_city_from_location.emit())
-	_label(city_setup_panel, Rect2(28, 184, 444, 25), 14, PAPER).text = "Or enter coordinates (latitude, longitude)"
-	latitude_input = LineEdit.new()
-	latitude_input.position = Vector2(28, 214)
-	latitude_input.size = Vector2(205, 42)
-	latitude_input.placeholder_text = "Latitude  •  39.1031"
-	latitude_input.text = "39.1031"
-	city_setup_panel.add_child(latitude_input)
-	longitude_input = LineEdit.new()
-	longitude_input.position = Vector2(267, 214)
-	longitude_input.size = Vector2(205, 42)
-	longitude_input.placeholder_text = "Longitude  •  -84.5120"
-	longitude_input.text = "-84.5120"
-	city_setup_panel.add_child(longitude_input)
-	_button(city_setup_panel, Rect2(28, 274, 270, 48), "Fetch this area", GOLD, _submit_city_coordinates)
-	_button(city_setup_panel, Rect2(315, 274, 157, 48), "Back", PAPER, _close_city_setup)
-	city_setup_status = _label(city_setup_panel, Rect2(28, 326, 444, 30), 12, MINT)
-	city_setup_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-
-
-func _open_city_setup() -> void:
-	city_setup_panel.show()
-	set_city_status("Choose device location or enter coordinates. Ash Market stays available as the playable scenario.")
-
-
-func _close_city_setup() -> void:
-	city_setup_panel.hide()
-
-
-func _build_city_preview() -> void:
-	city_preview_panel = Panel.new()
-	city_preview_panel.position = Vector2(130, 34)
-	city_preview_panel.size = Vector2(700, 532)
-	city_preview_panel.z_index = 20
-	city_preview_panel.add_theme_stylebox_override("panel", _style(Color("#102129", 0.98)))
-	overlay.add_child(city_preview_panel)
-	city_preview_panel.hide()
-	_label(city_preview_panel, Rect2(20, 12, 500, 38), 22, GOLD).text = "LOCAL CITY MAP PREVIEW"
-	_button(city_preview_panel, Rect2(574, 12, 106, 38), "Back", PAPER, _close_city_preview)
-	city_preview_canvas = CityMapPreviewScript.new()
-	city_preview_canvas.position = Vector2(20, 62)
-	city_preview_canvas.size = Vector2(660, 410)
-	city_preview_canvas.clip_contents = true
-	city_preview_panel.add_child(city_preview_canvas)
-	city_preview_summary = _label(city_preview_panel, Rect2(20, 480, 660, 34), 13, MINT)
-
-
-func show_local_map_preview(chunk: Dictionary) -> void:
-	city_setup_panel.hide()
-	city_preview_canvas.set_chunk(chunk)
-	var counts: Vector2i = city_preview_canvas.feature_counts()
-	city_preview_summary.text = "%d buildings  •  %d roads  •  local metric coordinates  •  © OpenStreetMap contributors" % [counts.x, counts.y]
-	city_preview_panel.show()
-
-
-func _close_city_preview() -> void:
-	city_preview_panel.hide()
-	city_setup_panel.show()
-
-
-func _submit_city_coordinates() -> void:
-	if not latitude_input.text.strip_edges().is_valid_float() or not longitude_input.text.strip_edges().is_valid_float():
-		set_city_status("Enter numeric latitude and longitude values.")
-		return
-	var latitude := latitude_input.text.strip_edges().to_float()
-	var longitude := longitude_input.text.strip_edges().to_float()
-	build_city_from_coordinates.emit(latitude, longitude)
 
 
 func show_controller_cursor(point: Vector2) -> void:
@@ -955,8 +863,6 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		_close_options_panel()
 	elif save_menu.visible:
 		close_save_menu()
-	elif city_setup_panel.visible:
-		_close_city_setup()
 	elif field.visible:
 		field.dismiss()
 	elif base_panel.visible:
@@ -1021,7 +927,6 @@ func resume_game() -> void:
 	started = true
 	in_main_menu = false
 	_close_options_panel()
-	city_button.hide()
 	stopped = false
 	overlay.hide()
 	music_mode_changed.emit("gameplay")
@@ -1052,7 +957,6 @@ func pause_game() -> void:
 	action.text = "Resume patrol"
 	menu_option.text = "Main menu"
 	exit_button.text = "Exit game"
-	city_button.hide()
 	story_button.hide()
 	overlay.show()
 	in_main_menu = false
@@ -1081,17 +985,13 @@ func _menu_option_pressed() -> void:
 	menu_option.icon = symbols.get_icon("Options")
 	exit_button.text = "Exit game"
 	in_main_menu = true
-	city_button.show()
 	story_button.show()
 	music_mode_changed.emit("menu")
 
 
-func set_city_status(message: String, good := false) -> void:
-	city_status.text = message
-	city_status.add_theme_color_override("font_color", MINT if good else GOLD)
-	if city_setup_status:
-		city_setup_status.text = message
-		city_setup_status.add_theme_color_override("font_color", MINT if good else GOLD)
+func set_menu_status(message: String, good := false) -> void:
+	menu_status.text = message
+	menu_status.add_theme_color_override("font_color", MINT if good else GOLD)
 
 
 var highlighted: Array[int] = []

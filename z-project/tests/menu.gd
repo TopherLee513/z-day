@@ -51,7 +51,7 @@ func _test() -> void:
 		_fail("Pause menu did not offer resume")
 		return
 	_tap(hud.menu_option)
-	if not hud.in_main_menu or not hud.city_button.visible or hud.action.text != "Resume patrol" or hud.menu_option.text != "Options":
+	if not hud.in_main_menu or hud.action.text != "Resume patrol" or hud.menu_option.text != "Options" or not hud.menu_status.text.contains("authored campaign map"):
 		_fail("Main menu option did not restore menu actions")
 		return
 	if not hud.options_panel.visible:
