@@ -88,6 +88,10 @@ godot::Dictionary ZSimulation::status() const {
     result["time"] = int((day_ticks - s.tick % day_ticks + 19) / 20);
     result["missed"] = s.missed;
     result["first_room"] = first_home_room;
+    godot::Array building_floors;
+    for (const auto &building : Simulation::buildings)
+        building_floors.push_back(static_cast<int>(building.floors));
+    result["building_floors"] = building_floors;
     godot::Array jobs, searched;
     for (int i = 0; i < job_count; ++i) {
         godot::Dictionary job;

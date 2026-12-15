@@ -62,14 +62,22 @@ func _ready() -> void:
 	add_child(world)
 	_setup_weather()
 	var state := simulation.status()
-	board.build(simulation.get_grid_size(), simulation.get_buildings(), state.block,
-		simulation.get_building_types(), simulation.get_building_floors())
+	var buildings: Array = simulation.get_buildings()
+	var building_types: Array = simulation.get_building_types()
+	var building_floors: Array = state.get("building_floors", [])
+	# Older installed GDExtensions may not expose get_building_floors yet.
+	# Missing presentation metadata must never prevent the title menu from loading.
+	if building_floors.size() != buildings.size():
+		building_floors.clear()
+		for _building in buildings:
+			building_floors.append(1)
+	board.build(simulation.get_grid_size(), buildings, state.block, building_types, building_floors)
 	board.mark_home(state.home, state.first_room)
 	add_child(combat_fx)
 	add_child(audio)
 	_spawn_units(state.units.size())
 	_spawn_dogs(state.dogs.size())
-	hud.build(state, simulation.get_buildings(), simulation.get_building_types())
+	hud.build(state, buildings, building_types)
 	hud.assign_worker.connect(_assign)
 	hud.upgrade_block.connect(_upgrade)
 	hud.choose.connect(_choose)
