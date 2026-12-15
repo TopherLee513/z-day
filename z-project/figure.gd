@@ -1,13 +1,14 @@
 extends RefCounted
 
 # Chunky silhouettes keep head, jacket, pack and boots distinct at 40 pixels per tile.
-static func part(parent: Node3D, pos: Vector3, size: Vector3, paint: Material) -> MeshInstance3D:
+static func part(parent: Node3D, pos: Vector3, size: Vector3, paint: Material, yaw := 0.0) -> MeshInstance3D:
 	var node := MeshInstance3D.new()
 	var box := BoxMesh.new()
 	box.size = size
 	node.mesh = box
 	node.material_override = paint
 	node.position = pos
+	node.rotation.y = yaw
 	parent.add_child(node)
 	return node
 
@@ -54,3 +55,19 @@ static func build(model: MeshInstance3D, id: int, jacket: Material) -> void:
 		part(model, Vector3(0, 0.16, 0.22), Vector3(0.18, 0.12, 0.07), hair)
 	if id % 4 == 2:
 		part(model, Vector3(0, -0.03, -0.30), Vector3(0.27, 0.32, 0.09), dye("#a48252"))
+
+
+static func build_dog(model: MeshInstance3D) -> void:
+	var fur := dye("#b97b4d")
+	var dark_fur := dye("#553b2d")
+	var cream := dye("#e2c79a")
+	var body := BoxMesh.new()
+	body.size = Vector3(0.62, 0.34, 0.34)
+	model.mesh = body
+	model.material_override = fur
+	part(model, Vector3(0.0, 0.03, 0.23), Vector3(0.34, 0.30, 0.30), fur)
+	part(model, Vector3(0.0, 0.08, 0.38), Vector3(0.22, 0.13, 0.12), cream)
+	for side in [-1, 1]:
+		part(model, Vector3(side * 0.12, 0.15, 0.22), Vector3(0.10, 0.22, 0.09), dark_fur)
+		part(model, Vector3(side * 0.22, -0.21, 0.12), Vector3(0.12, 0.28, 0.12), dark_fur)
+	part(model, Vector3(0.0, 0.10, -0.34), Vector3(0.12, 0.12, 0.33), fur, -0.6)

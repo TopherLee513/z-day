@@ -377,7 +377,7 @@ func build(state: Dictionary, buildings: Array, types: Array) -> void:
 	pack_button.icon = symbols.get_icon("Pack & jobs")
 	groups_button = _button(crew_panel, Rect2(474, 332, 142, 44), "Neighbors", BLUE, _open_neighbors)
 	groups_button.icon = symbols.get_icon("Neighbors")
-	pack = _label(crew_panel, Rect2(20, 390, 596, 52), 13, MINT)
+	pack = _label(crew_panel, Rect2(20, 390, 596, 88), 13, MINT)
 	crew_button = _button(self, Rect2(12, 548, 112, 44), "Crew", MINT, open_crew_panel)
 	crew_button.icon = symbols.get_icon("Crew")
 	territory_button = _button(self, Rect2(132, 548, 128, 44), "Block", GOLD, open_territory_panel)
@@ -562,6 +562,14 @@ func _character_role(u: Dictionary) -> String:
 	if u.road:
 		return "ROAD CREW" if not u.road_returning else "ROAD CREW  /  RETURNING"
 	return "RESTING  /  HOME" if u.leisure else "HOME  /  AVAILABLE"
+
+
+func _dog_summary(s: Dictionary) -> String:
+	var companions := PackedStringArray()
+	for dog: Dictionary in s.dogs:
+		if dog.rescued:
+			companions.append("%s %d HP" % [dog.name, dog.hp])
+	return "Dogs: %s" % ", ".join(companions) if not companions.is_empty() else "Dogs found: 0/2"
 
 
 func open_crew_panel() -> void:
@@ -1204,13 +1212,13 @@ func refresh(s: Dictionary, selected: Array[int], camera: Camera3D) -> void:
 	link_button.tooltip_text = "Connect neighboring outposts. Costs five wood and five food; linked blocks share specialty yields."
 	_update_territory_detail(s, territory_hint)
 	home_button.disabled = selected.is_empty()
-	pack.text = "Green • Your crew\nBlue • Unaligned\nRed • Infected\n\nRoad Crew  %d / %d\nSelect all skips\nhome job staff." % [s.road_crew_count, s.road_crew_limit]
+	pack.text = "Green • Your crew\nBlue • Unaligned\nRed • Infected\n\nRoad Crew  %d / %d\nSelect all skips\nhome job staff.\n%s" % [s.road_crew_count, s.road_crew_limit, _dog_summary(s)]
 	if inspected >= 0 and s.units[inspected].hp:
-		pack.text = "SPECIALIST\n%s" % _specialist(s.units[inspected])
+		pack.text = "SPECIALIST\n%s\n%s" % [_specialist(s.units[inspected]), _dog_summary(s)]
 	elif selected.size():
-		pack.text = "%d selected" % selected.size()
+		pack.text = "%d selected\n%s" % [selected.size(), _dog_summary(s)]
 	else:
-		pack.text = "CREW  %d\nROAD  %d / %d\n\nTap a survivor for a quick readout. Open Pack & jobs for full stats." % [s.crew.size(), s.road_crew_count, s.road_crew_limit]
+		pack.text = "CREW  %d\nROAD  %d / %d\n%s\nTap a survivor for a quick readout. Open Pack & jobs for full stats." % [s.crew.size(), s.road_crew_count, s.road_crew_limit, _dog_summary(s)]
 	hint.text = "Tap a survivor to select • Box to drag-select • Tap ground to move."
 	if selected.size():
 		hint.text = "%d selected • Tap a destination to move." % selected.size()

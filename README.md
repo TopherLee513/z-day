@@ -10,11 +10,13 @@ The illustrated eight-panel campaign opening, with dialogue lettered in speech b
 
 Lead six named survivors through 25 connected fictional blocks. Fifty-four survivors and 100 infected start in small groups across 175 buildings and surrounding streets. Clear every infected and pending infection to win. Losing the entire controlled crew ends the run. There is no deadline.
 
-The 5x5 Barcelona-inspired district is centered in a 176x156 world, with 48 traversable cells of grassland, groves, and rocky clearings around the city. The wilderness uses grouped tree stands and open clearings rather than scattered ground slabs. Existing territory and building IDs stay tied to the original 25 blocks. Save version 5 migrates older unit and route coordinates into the expanded world. Natural props are currently visual scenery; shared terrain collision and renewable woodland harvesting remain future work.
+The 5x5 Barcelona-inspired district is centered in a 176x156 world, with 48 traversable cells of grassland, groves, and rocky clearings around the city. The wilderness uses grouped tree stands and open clearings rather than scattered ground slabs. Existing territory and building IDs stay tied to the original 25 blocks. Save version 6 preserves rescued dog companions while migrating older unit and route coordinates into the expanded world. Natural props are currently visual scenery; shared terrain collision and renewable woodland harvesting remain future work.
 
 Four rival factions begin with five people each. They scavenge supplies across territory they control, recruit when their food and health can support it, retreat hurt members, use medicine, slowly reinforce outposts, and avoid expanding into blocks with nearby infected. Their groups have independent territory, resources, building levels, and survivor progression. Groups at war raid and capture one another's blocks after defenders are eliminated, while neutral and allied relations remain non-hostile.
 
 Unaffiliated survivors are active too: they search nearby buildings for supplies, use food and medicine, retreat into safe buildings, and barricade a refuge with scavenged timber. Their appearance and skills persist as they survive and gain experience.
+
+Two stray dogs can be found while exploring. They attach to a nearby crew member and follow automatically. A dog helps its handler search containers faster, bites nearby infected, raises morale for nearby survivors, and protects the home garden from pests for a small food bonus. Dogs have their own health and can be hurt in combat.
 
 ![A large connected world](docs/district.png)
 
@@ -60,7 +62,7 @@ After the opening ten seconds, available residents are matched to safe vacancies
 
 ![Container search and individual pack](docs/containers.png)
 
-Each of 175 buildings holds three individually depleted containers. A question mark means something remains. [See the new start screen](docs/start.png), [city overview](docs/district.png), and [home block](docs/home-block.png). The first search starts automatically while stationary and out of combat. Open **Pack & jobs** inside a building to pick a specific fixture. Each search takes three seconds. Interrupted or competing searches cannot duplicate loot.
+Each of 175 buildings holds three individually depleted containers. A question mark means something remains. [See the new start screen](docs/start.png), [city overview](docs/district.png), and [home block](docs/home-block.png). The first search starts automatically while stationary and out of combat. Open **Pack & jobs** inside a building to pick a specific fixture. Each search takes three seconds, or about half that with a healthy dog nearby. Interrupted or competing searches cannot duplicate loot.
 
 - Six slots per person hold rations, water, timber and bandages. Tap a usable slot to consume it. Water or rations remove 40 fatigue. Bandages restore up to 30 HP.
 - Separate fictional weapon and armor slots upgrade automatically to tier three. Armor reduces incoming damage. Shooting contributes to the Road Crew combat bonus when equipped.

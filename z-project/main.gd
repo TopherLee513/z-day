@@ -16,6 +16,7 @@ var follow_unit_id := -1
 var simulation_accumulator := 0.0
 var models: Array[MeshInstance3D] = []
 var rings: Array[MeshInstance3D] = []
+var dog_models: Array[MeshInstance3D] = []
 var drag_start := Vector2.ZERO
 var dragging := false
 var center := Vector2.ZERO
@@ -50,6 +51,7 @@ func _ready() -> void:
 	add_child(combat_fx)
 	add_child(audio)
 	_spawn_units(state.units.size())
+	_spawn_dogs(state.dogs.size())
 	hud.build(state, simulation.get_buildings(), simulation.get_building_types())
 	hud.assign_worker.connect(_assign)
 	hud.upgrade_block.connect(_upgrade)
@@ -352,6 +354,15 @@ func _spawn_units(count: int) -> void:
 		rings.append(ring)
 
 
+func _spawn_dogs(count: int) -> void:
+	for _id in count:
+		var model := MeshInstance3D.new()
+		Figure.build_dog(model)
+		model.visible = false
+		add_child(model)
+		dog_models.append(model)
+
+
 func _position_units(state: Dictionary) -> void:
 	var groups := {}
 	for u in state.units:
@@ -410,6 +421,19 @@ func _position_units(state: Dictionary) -> void:
 			if part is MeshInstance3D:
 				part.visible = part != rings[u.id]
 				part.material_override = model.material_override
+	for dog: Dictionary in state.dogs:
+		var model: MeshInstance3D = dog_models[dog.id]
+		model.visible = dog.rescued and dog.hp > 0
+		if model.visible:
+			var tile: Vector2i = dog.tile
+			var pos := Vector3(tile.x + 0.5, 0.28, tile.y + 0.5)
+			if dog.room >= 0:
+				var volume: AABB = board.volumes[dog.room]
+				pos = volume.get_center()
+				pos.y = volume.end.y + 0.28
+			pos.x += (dog.id * 2 - 1) * 0.24
+			model.position = pos
+			model.material_override.albedo_color = Color("#b97b4d") if dog.hp > 25 else Color("#8b6245")
 
 
 func _choose(id: int) -> void:
@@ -761,6 +785,9 @@ func _refresh() -> void:
 		_leave_follow_view()
 	_present(state)
 	if not previous.is_empty():
+		for dog: Dictionary in state.dogs:
+			if dog.rescued and not previous.dogs[dog.id].rescued:
+				hud.show_feedback("%s joined the crew. Dogs sniff out salvage faster, protect the garden, lift morale, and help fight infected." % dog.name, true)
 		if state.outcome != previous.outcome and state.outcome != 0:
 			audio.play_effect("victory" if state.outcome == 1 else "defeat")
 		elif state.crew.size() != previous.crew.size():

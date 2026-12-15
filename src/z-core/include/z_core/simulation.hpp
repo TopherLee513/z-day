@@ -166,6 +166,13 @@ struct Group {
     int food = 3, wood = 0, level = 1, construction = 0;
 };
 
+struct Dog {
+    Tile tile = City::local(6, {8, 6});
+    Tile goal = tile;
+    int hp = 55, handler = -1, steps = 0, cooldown = 0;
+    bool found = false, rescued = false;
+};
+
 struct Snapshot {
     std::array<bool, City::blocks> claimed{};
     std::array<std::int8_t, City::blocks> block_owner{};
@@ -190,6 +197,7 @@ struct Snapshot {
     Outcome outcome = Outcome::playing;
     // Appended for save compatibility: prior versions serialize the prefix above.
     std::array<Skills, population> skill_xp{};
+    std::array<Dog, 2> dogs{{Dog{}, Dog{City::local(18, {8, 6}), City::local(18, {8, 6})}}};
 };
 
 class Simulation {
@@ -223,7 +231,7 @@ public:
 
 private:
     using Path = std::array<std::uint16_t, City::cells>;
-    std::vector<Path> paths_ = std::vector<Path>(Snapshot::population);
+    std::vector<Path> paths_ = std::vector<Path>(Snapshot::population + 2);
     Snapshot state_{};
     std::uint32_t random_, roam_;
     void neighbors(int id);
@@ -236,6 +244,8 @@ private:
     void arrive(Unit &unit);
     void scavenge(int id);
     void road_expedition(int id);
+    void update_dogs();
+    bool route_dog(int id, Tile goal);
     void encounter(int id);
     void start_wandering_horde();
     void retreat(int id);

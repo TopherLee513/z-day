@@ -15,7 +15,7 @@ godot::Dictionary ZSimulation::status() const {
         "Ash","Zoe","Kai","Ali","Pat","Kit"
     };
     static_assert(std::size(names) == Snapshot::humans);
-    static constexpr const char *genders[] = {"Woman", "Man", "Nonbinary", "Man", "Woman"};
+    static constexpr const char *genders[] = {"Female", "Male"};
     godot::Dictionary result;
     result["home"] = point(City::home);
     result["block"] = godot::Vector2i(market.width, market.height);
@@ -122,6 +122,25 @@ godot::Dictionary ZSimulation::status() const {
     result["jobs"] = jobs;
     result["searched"] = searched;
     result["outcome"] = int(s.outcome);
+    godot::Array dogs;
+    int rescued_dogs = 0;
+    static constexpr const char *dog_names[] = {"Pip", "Sombra"};
+    for (int id = 0; id < static_cast<int>(s.dogs.size()); ++id) {
+        const auto &dog = s.dogs[id];
+        godot::Dictionary companion;
+        companion["id"] = id;
+        companion["name"] = dog_names[id];
+        companion["tile"] = point(dog.tile);
+        companion["room"] = city.lot(dog.tile);
+        companion["hp"] = dog.hp;
+        companion["handler"] = dog.handler;
+        companion["found"] = dog.found;
+        companion["rescued"] = dog.rescued;
+        if (dog.rescued) ++rescued_dogs;
+        dogs.push_back(companion);
+    }
+    result["dogs"] = dogs;
+    result["dog_count"] = rescued_dogs;
     godot::Array units, crew;
     int infected = 0, people = 0;
     for (int id = 0; id < Snapshot::population; ++id) {
