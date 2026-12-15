@@ -3,6 +3,8 @@
 
 #include <godot_cpp/core/class_db.hpp>
 
+#include <algorithm>
+
 namespace zday::godot_bridge {
 godot::Dictionary ZSimulation::status() const {
     const auto &s = simulation_.snapshot();
@@ -68,13 +70,20 @@ godot::Dictionary ZSimulation::status() const {
     godot::PackedInt32Array stockpile;
     for (int count : s.stockpile) stockpile.push_back(count);
     result["stockpile"] = stockpile;
+    godot::PackedInt32Array base_assets;
+    for (int count : s.base_assets) base_assets.push_back(count);
+    result["base_assets"] = base_assets;
     result["level"] = s.level;
     result["cost"] = s.upgrade_cost();
     result["growth"] = s.growth * 100 / grow_ticks;
     result["day"] = int(s.tick / day_ticks + 1);
     static constexpr const char *seasons[] = {"Spring", "Summer", "Autumn", "Winter"};
     result["season"] = seasons[static_cast<int>(season_at_tick(s.tick))];
-    result["winter_fuel"] = season_at_tick(s.tick) == Season::winter ? (simulation_.crew_count() + 2) / 3 : 0;
+    result["winter_fuel"] = season_at_tick(s.tick) == Season::winter ?
+        std::max(0, (simulation_.crew_count() + 2) / 3 - s.base_assets[1]) : 0;
+    const int day_index = int(s.tick / day_ticks);
+    const int day_second = int(s.tick % day_ticks) / Simulation::ticks_per_second;
+    result["storm"] = day_index % 4 == 2 && day_second >= 24 && day_second < 42;
     result["tick"] = static_cast<int64_t>(s.tick);
     result["time"] = int((day_ticks - s.tick % day_ticks + 19) / 20);
     result["missed"] = s.missed;
@@ -186,7 +195,7 @@ godot::Dictionary ZSimulation::status() const {
             skill_xp.push_back(points);
         p["skill_xp"] = skill_xp;
         p["target_slot"] = u.target_slot;
-        godot::Array pack, fixtures, fits;
+        godot::Array pack, fixtures, fits, container_items;
         for (auto item : u.pack) pack.push_back(int(item));
         const int room = city.lot(u.tile);
         p["building_type"] = room >= 0 ? int(building_kind(room)) : -1;
@@ -194,10 +203,12 @@ godot::Dictionary ZSimulation::status() const {
             for (int slot = 0; slot < 3; ++slot) {
                 fixtures.push_back(int(container(room, slot).kind));
                 fits.push_back(u.fits(container(room, slot).item));
+                container_items.push_back(int(container(room, slot).item));
             }
         p["fits"] = fits;
         p["pack"] = pack;
         p["fixtures"] = fixtures;
+        p["container_items"] = container_items;
         p["search"] = u.search * 100 / (3 * Simulation::ticks_per_second);
         p["hp"] = u.hp;
         p["fatigue"] = u.fatigue;

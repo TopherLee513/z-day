@@ -2,7 +2,7 @@ extends Panel
 
 signal action(kind: String, index: int)
 const Art = preload("res://fixture_art.gd")
-const ITEMS := ["Empty", "Rations", "Timber", "Bandages", "Water", "Armor", "Firearm", "Ammo", "Medical manual", "Repair manual", "Knife", "Machete", "Baseball bat", "Paperback", "Batteries", "Handheld game", "Music CD", "Playing cards"]
+const ITEMS := ["Empty", "Rations", "Timber", "Bandages", "Water", "Armor", "Firearm", "Ammo", "Medical manual", "Repair manual", "Knife", "Machete", "Baseball bat", "Paperback", "Batteries", "Handheld game", "Music CD", "Playing cards", "Generator", "Solar panel", "Water tank"]
 const FIXTURES := ["Refrigerator", "Pantry", "Medicine cabinet", "Locker", "Toolbox", "Cooler", "Wardrobe", "Trunk", "Bookshelf", "Bedside table"]
 const GROUPS := ["Canal Union", "The Foundry", "Hilltop", "South Yard"]
 const TERMS := ["Hostile", "Neutral", "Ally"]
@@ -113,9 +113,9 @@ func refresh(s: Dictionary) -> void:
 	for i in 6:
 		var item: int = u.pack[i]
 		slots[i].text = ITEMS[item]
-		var icon_key := "Doctor" if item == 8 else "Mechanic" if item == 9 else "Meals" if item == 1 else "Wood" if item == 2 else "Paperback" if item == 13 else "Battery" if item == 14 else "Handheld game" if item == 15 else "Music CD" if item == 16 else "Cards" if item == 17 else "Crew"
+		var icon_key := "Doctor" if item == 8 else "Mechanic" if item == 9 else "Meals" if item == 1 else "Wood" if item == 2 else "Paperback" if item == 13 else "Battery" if item == 14 else "Handheld game" if item == 15 else "Music CD" if item == 16 else "Cards" if item == 17 else "Generator" if item == 18 else "Solar panel" if item == 19 else "Water tank" if item == 20 else "Crew"
 		slots[i].icon = hud.symbols.get_icon(icon_key) if item else null
-		slots[i].tooltip_text = "Study this once to permanently improve medicine." if item == 8 else "Study this once to permanently improve carpentry." if item == 9 else "Read for a morale boost; consumed." if item == 13 else "Use one battery to play; the handheld is reusable." if item == 15 else "Listen for a morale and stress-relief boost; consumed." if item == 16 else "Play a quick game for a morale boost; consumed." if item == 17 else "Carry this to power a handheld game." if item == 14 else "Use item" if item else "Empty pack slot"
+		slots[i].tooltip_text = "Bring this home to install it; it adds clinic healing." if item == 18 else "Bring this home to install it; each panel saves one wood per winter day." if item == 19 else "Bring this home to install it; tanks collect extra water, especially during storms." if item == 20 else "Study this once to permanently improve medicine." if item == 8 else "Study this once to permanently improve carpentry." if item == 9 else "Read for a morale boost; consumed." if item == 13 else "Use one battery to play; the handheld is reusable." if item == 15 else "Listen for a morale and stress-relief boost; consumed." if item == 16 else "Play a quick game for a morale boost; consumed." if item == 17 else "Carry this to power a handheld game." if item == 14 else "Use item" if item else "Empty pack slot"
 		var leisure_ready: bool = u.morale < 100 and (item in [13, 16, 17] or (item == 15 and u.pack.has(14)))
 		slots[i].disabled = not ((item in [1,4] and u.fatigue > 0) or (item == 3 and u.hp < 100) or (item == 7 and u.weapon > 0 and u.weapon <= 3 and u.ammo < 48) or (item == 8 and u.medicine < 10) or (item == 9 and u.carpentry < 10) or leisure_ready)
 	road.text = "Return to home duties" if u.road else "Road Crew  /  %d of %d" % [s.road_crew_count, s.road_crew_limit]
@@ -127,12 +127,14 @@ func refresh(s: Dictionary) -> void:
 		if available:
 			var empty: bool = (s.searched[u.room] & (1 << i)) != 0
 			var kind: int = u.fixtures[i]
+			var loot: int = u.container_items[i]
 			drawings[i].kind = kind
 			drawings[i].queue_redraw()
 			drawings[i].modulate = Color("#777777") if empty else Color.WHITE
 			boxes[i].disabled = empty or not u.fits[i]
-			boxes[i].text = FIXTURES[kind] + ("\nEmpty" if empty else ("\nSearch" if u.fits[i] else "\nNo space"))
-			boxes[i].tooltip_text = "Rare medical manuals may be found in commercial cabinets." if kind == 2 else "Rare repair manuals may be found in industrial toolboxes." if kind == 4 else "Search this container. Each container is depleted independently."
+			var rare_loot := ITEMS[loot] if loot >= 18 and loot < ITEMS.size() else ""
+			boxes[i].text = FIXTURES[kind] + ("\nEmpty" if empty else ("\nSearch: " + rare_loot if rare_loot else ("\nSearch" if u.fits[i] else "\nNo space")))
+			boxes[i].tooltip_text = "Bring home to install; it improves clinic healing." if loot == 18 else "Bring home to install; it saves winter wood." if loot == 19 else "Bring home to install; it collects water and rain." if loot == 20 else "Toolboxes can hold repair manuals or rare utility salvage." if kind == 4 else "Coolers can hold rare water tank salvage." if kind == 5 else "Rare medical manuals may be found in commercial cabinets." if kind == 2 else "Search this container. Each container is depleted independently."
 	info.text = "Tap ammo to reload. Rations or water recover fatigue; bandages restore HP. Books, cards, CDs, and battery-powered games ease stress and lift morale."
 	if u.road:
 		info.text = "Road Crew cap: five. They scavenge together, auto-fight close threats, use field medicine, and retreat when injured or outnumbered."

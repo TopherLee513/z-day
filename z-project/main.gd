@@ -7,6 +7,7 @@ const AudioManager = preload("res://audio_manager.gd")
 const CombatFX = preload("res://combat_fx.gd")
 const SaveSlots = preload("res://save_slots.gd")
 const StoryIntro = preload("res://story_intro.gd")
+const SelectionShader = preload("res://selection_ring.gdshader")
 const GROUND := Plane(Vector3.UP, 0.0)
 
 var simulation := ZSimulation.new()
@@ -30,6 +31,10 @@ var box_mode := false
 var moved := false
 var audio := AudioManager.new()
 var combat_fx := CombatFX.new()
+var rain: GPUParticles3D
+var world_environment: WorldEnvironment
+var weather_flash_remaining := 0.0
+var last_weather_flash_tick := -1
 var save_slots := SaveSlots.new()
 var controller_cursor := Vector2(480, 300)
 var pending_delete_slot := -1
@@ -45,6 +50,7 @@ var intro_starts_campaign := false
 
 func _ready() -> void:
 	var world := WorldEnvironment.new()
+	world_environment = world
 	var atmosphere := Environment.new()
 	atmosphere.background_mode = Environment.BG_COLOR
 	atmosphere.background_color = Color("#334048")
@@ -54,6 +60,7 @@ func _ready() -> void:
 	atmosphere.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	world.environment = atmosphere
 	add_child(world)
+	_setup_weather()
 	var state := simulation.status()
 	board.build(simulation.get_grid_size(), simulation.get_buildings(), state.block,
 		simulation.get_building_types(), simulation.get_building_floors())
@@ -316,6 +323,10 @@ func _pan(point: Vector2) -> void:
 
 
 func _process(delta: float) -> void:
+	weather_flash_remaining = maxf(0.0, weather_flash_remaining - delta)
+	if has_meta("storm_light"):
+		var storm_light: DirectionalLight3D = get_meta("storm_light")
+		storm_light.light_energy = 1.45 if weather_flash_remaining > 0.0 else 0.0
 	if hud.stopped or dragging:
 		return
 	var motion := Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
@@ -354,14 +365,50 @@ func _spawn_units(count: int) -> void:
 		torus.inner_radius = 0.36
 		torus.outer_radius = 0.43
 		ring.mesh = torus
-		var highlight := StandardMaterial3D.new()
-		highlight.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		highlight.albedo_color = Color.WHITE
+		var highlight := ShaderMaterial.new()
+		highlight.shader = SelectionShader
 		ring.material_override = highlight
 		model.add_child(ring)
 		ring.position.y = -0.37
 		models.append(model)
 		rings.append(ring)
+
+
+func _setup_weather() -> void:
+	rain = GPUParticles3D.new()
+	rain.name = "Storm rain"
+	rain.amount = 360
+	rain.lifetime = 1.15
+	rain.emitting = false
+	rain.visibility_aabb = AABB(Vector3(-32, -30, -26), Vector3(64, 52, 52))
+	var drops := CylinderMesh.new()
+	drops.top_radius = 0.012
+	drops.bottom_radius = 0.012
+	drops.height = 0.62
+	var rain_paint := StandardMaterial3D.new()
+	rain_paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	rain_paint.albedo_color = Color(0.55, 0.72, 0.82, 0.38)
+	rain_paint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	drops.material = rain_paint
+	rain.draw_pass_1 = drops
+	var rain_process := ParticleProcessMaterial.new()
+	rain_process.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	rain_process.emission_box_extents = Vector3(29, 3, 23)
+	rain_process.direction = Vector3(0.08, -1, 0.03)
+	rain_process.spread = 5.0
+	rain_process.initial_velocity_min = 16.0
+	rain_process.initial_velocity_max = 22.0
+	rain_process.gravity = Vector3(0, -3, 0)
+	rain.process_material = rain_process
+	add_child(rain)
+	var light := DirectionalLight3D.new()
+	light.name = "Storm flash"
+	light.rotation_degrees = Vector3(-42, -28, 0)
+	light.light_color = Color("#c5dcff")
+	light.light_energy = 0.0
+	add_child(light)
+	set_meta("storm_light", light)
+	set_meta("base_ambient", 0.42)
 
 
 func _spawn_dogs(count: int) -> void:
@@ -829,7 +876,22 @@ func _refresh() -> void:
 func _present(state: Dictionary) -> void:
 	_position_units(state)
 	board.update_home(state)
+	_update_weather(state)
 	hud.refresh(state, selected, camera)
+
+
+func _update_weather(state: Dictionary) -> void:
+	var storm: bool = state.storm
+	rain.emitting = storm
+	rain.position = Vector3(center.x, 16.0, center.y)
+	var flash: DirectionalLight3D = get_meta("storm_light")
+	var tick: int = state.tick
+	if storm and tick % 260 == 0 and tick != last_weather_flash_tick:
+		weather_flash_remaining = 0.14
+		last_weather_flash_tick = tick
+	flash.light_energy = 1.45 if weather_flash_remaining > 0.0 else 0.0
+	var atmosphere: Environment = world_environment.environment
+	atmosphere.ambient_light_energy = 0.25 if storm else float(get_meta("base_ambient"))
 
 
 func _notification(what: int) -> void:
