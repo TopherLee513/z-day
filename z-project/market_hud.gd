@@ -32,7 +32,7 @@ const GOLD := Color("#ffd273")
 const RED := Color("#ff796b")
 const MINT := Color("#7fe4bc")
 const BLUE := Color("#85caff")
-const LOADS := ["Empty", "Food", "Wood", "Medicine", "Water", "Armor", "Firearm", "Ammo", "Medical manual", "Repair manual", "Knife", "Machete", "Baseball bat", "Paperback", "Batteries", "Handheld game", "Music CD", "Playing cards"]
+const LOADS := ["Empty", "Food", "Wood", "Medicine", "Water", "Armor", "Firearm", "Ammo", "Medical manual", "Repair manual", "Knife", "Machete", "Baseball bat", "Paperback", "Batteries", "Handheld game", "Music CD", "Playing cards", "Generator", "Solar panel", "Water tank"]
 const PAGE_SIZE := 6
 const SaveSlotsScript = preload("res://save_slots.gd")
 var save_slots := SaveSlotsScript.new()
@@ -150,7 +150,7 @@ func _build_base() -> void:
 	add_child(base_panel)
 	base_panel.hide()
 	_label(base_panel, Rect2(20, 12, 880, 43), 26, GOLD).text = "C3    /    HOME BLOCK"
-	resources = _label(base_panel, Rect2(20, 58, 880, 32), 18, PAPER)
+	resources = _label(base_panel, Rect2(20, 58, 880, 32), 16, PAPER)
 	instructions = _label(base_panel, Rect2(20, 93, 880, 35), 17, MINT)
 	for i in WORK.size():
 		var y := 142 + i * 66
@@ -191,8 +191,9 @@ func _upgrade() -> void:
 
 
 func _base_status(s: Dictionary) -> void:
-	resources.text = "Level %d    /    %d wood    /    %d meals    /    %d wall points    /    Dinner in %ds" % [
-		s.level, s.wood, s.food, s.walls, s.time]
+	var assets: PackedInt32Array = s.base_assets
+	resources.text = "Level %d  /  %d wood  /  %d meals  /  %d walls  /  dinner %ds  •  Gen %d  Solar %d  Tanks %d" % [
+		s.level, s.wood, s.food, s.walls, s.time, assets[0], assets[1], assets[2]]
 	var id := highlighted[0] if highlighted.size() == 1 else -1
 	instructions.text = "Select one survivor on the street before assigning a job."
 	if id >= 0:
@@ -1112,7 +1113,8 @@ func refresh(s: Dictionary, selected: Array[int], camera: Camera3D) -> void:
 	if show_character:
 		_refresh_character(s.units[inspected])
 	heading.text = "%s%d  •  DAY %d\n%s  •  %ds  •  INF %d" % [
-		char(65 + map.current.x), map.current.y + 1, s.day, s.season.to_upper(), s.time, s.infected]
+		char(65 + map.current.x), map.current.y + 1, s.day,
+	"RAIN" if s.storm else s.season.to_upper(), s.time, s.infected]
 	heading.tooltip_text = "Winter fuel need: %d wood per day" % s.winter_fuel if s.winter_fuel else "Seasonal gardens yield more in summer and rest in winter."
 	amounts[0].text = "%d/%d" % [s.crew.size(), s.people]
 	amounts[1].text = str(s.food)

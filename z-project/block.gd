@@ -12,6 +12,7 @@ var colors: Array[Color] = []
 var beds := []
 var crops := []
 var lights := []
+var base_asset_meshes: Array[MultiMeshInstance3D] = []
 var cube := BoxMesh.new()
 var textures := preload("res://surfaces.gd").new()
 var textured := {}
@@ -522,6 +523,44 @@ func mark_home(tile: Vector2i, first: int) -> void:
 		_box(center + Vector3(side * 0.85, 0.04, 0), Vector3(0.08, 0.1, 1.2), "#8effc4")
 		_box(center + Vector3(0, 0.04, side * 0.55), Vector3(1.8, 0.1, 0.08), "#8effc4")
 	_batch()
+	# Give the refuge a recognizable house-and-yard footprint. The trees sit
+	# behind the rear fence; utility props appear as the crew brings them home.
+	var house := volumes[first]
+	var yard := Vector3(house.position.x + house.size.x * 0.5, 0.008, house.end.z + 1.0)
+	_box(yard, Vector3(4.2, 0.025, 2.0), "#60794e")
+	_box(yard + Vector3(0, 0.04, -0.91), Vector3(4.2, 0.10, 0.08), "#c4b388")
+	_box(yard + Vector3(-2.05, 0.04, 0), Vector3(0.08, 0.10, 1.9), "#c4b388")
+	_box(yard + Vector3(2.05, 0.04, 0), Vector3(0.08, 0.10, 1.9), "#c4b388")
+	for tree in 3:
+		var grove := yard + Vector3(-1.3 + tree * 1.3, 0.48, 0.62)
+		_box(grove, Vector3(0.18, 0.92, 0.18), "#634c37")
+		_box(grove + Vector3.UP * 0.6, Vector3(0.9, 0.84, 0.78), ["#355b42", "#496c45", "#617d4b"][tree])
+	_batch()
+	# Reserve small, batched attachment points for the three recoverable base
+	# utilities. They remain hidden until a road crew installs each asset.
+	var roof_center := house.get_center()
+	roof_center.y = house.end.y + 0.12
+	for panel in 2:
+		var pos := roof_center + Vector3(-0.8 + panel * 1.6, 0, -0.45)
+		_box(pos, Vector3(1.2, 0.08, 0.72), "#355c73", 0.12)
+		_box(pos + Vector3.UP * 0.055, Vector3(1.08, 0.025, 0.60), "#5ca6bc", 0.12)
+	var panels := _batch()
+	panels.multimesh.visible_instance_count = 0
+	base_asset_meshes.append(panels)
+	for tank in 2:
+		var pos := yard + Vector3(-0.8 + tank * 1.55, 0.28, -0.52)
+		_box(pos, Vector3(0.58, 0.55, 0.58), "#829797")
+		_box(pos + Vector3.UP * 0.3, Vector3(0.62, 0.06, 0.62), "#485f63")
+	var tanks := _batch()
+	tanks.multimesh.visible_instance_count = 0
+	base_asset_meshes.append(tanks)
+	var generator_pos := yard + Vector3(1.35, 0.25, 0.38)
+	_box(generator_pos, Vector3(0.72, 0.48, 0.46), "#c58a47")
+	_box(generator_pos + Vector3.UP * 0.07, Vector3(0.48, 0.23, 0.04), "#39484a")
+	_box(generator_pos + Vector3(0, 0.27, 0), Vector3(0.76, 0.06, 0.5), "#566365")
+	var generator := _batch()
+	generator.multimesh.visible_instance_count = 0
+	base_asset_meshes.append(generator)
 	var roof := volumes[first].get_center()
 	roof.y = volumes[first].end.y
 	for plot in 3:
@@ -557,3 +596,7 @@ func update_home(state: Dictionary) -> void:
 		crops[i].visible = i / 4 < state.level and state.growth > (i % 4) * 25
 	for i in lights.size():
 		lights[i].visible = state.jobs[i].working
+	var assets: PackedInt32Array = state.base_assets
+	base_asset_meshes[0].multimesh.visible_instance_count = mini(assets[1], 2) * 2
+	base_asset_meshes[1].multimesh.visible_instance_count = mini(assets[2], 2) * 2
+	base_asset_meshes[2].multimesh.visible_instance_count = 3 if assets[0] > 0 else 0

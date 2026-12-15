@@ -11,7 +11,7 @@ namespace zday {
 
 namespace {
 constexpr std::uint32_t save_magic = 0x5A445331; // ZDS1
-constexpr std::uint32_t save_version = 6;
+constexpr std::uint32_t save_version = 7;
 constexpr int legacy_width = City::district_width, legacy_height = City::district_height;
 constexpr std::size_t legacy_cells = legacy_width * legacy_height;
 constexpr int v4_margin = 32;
@@ -19,6 +19,7 @@ constexpr int v4_width = legacy_width + 2 * v4_margin;
 constexpr int v4_height = legacy_height + 2 * v4_margin;
 constexpr std::size_t v4_cells = v4_width * v4_height;
 constexpr std::size_t v5_snapshot_size = offsetof(Snapshot, dogs);
+constexpr std::size_t v6_snapshot_size = offsetof(Snapshot, base_assets);
 struct LegacySnapshotV2 {
     std::array<bool, City::blocks> claimed{};
     std::array<std::int8_t, City::blocks> block_owner{};
@@ -143,14 +144,14 @@ bool Simulation::load_bytes(const std::vector<std::uint8_t> &bytes) {
         !read(bytes, offset, random) || !read(bytes, offset, roam)) return false;
     const bool legacy = version == 1;
     const bool version_two = version == 2;
-    const bool old_world = version < save_version;
+    const bool old_world = version < 6;
     const bool district_coordinates = version < 4;
     const auto expected_snapshot_size = legacy ? sizeof(LegacySnapshotV1) :
         (version_two || version == 3) ? sizeof(LegacySnapshotV2) :
-        version < save_version ? v5_snapshot_size : sizeof(Snapshot);
+        version < 6 ? v5_snapshot_size : version == 6 ? v6_snapshot_size : sizeof(Snapshot);
     const std::size_t saved_path_cells = district_coordinates ? legacy_cells :
         version == 4 ? v4_cells : City::cells;
-    const std::size_t saved_path_count = version < save_version ? Snapshot::population : paths_.size();
+    const std::size_t saved_path_count = version < 6 ? Snapshot::population : paths_.size();
     const std::size_t expected = header + expected_snapshot_size + saved_path_count * saved_path_cells * sizeof(std::uint16_t) + trailer;
     if (magic != save_magic || (version < 1 || version > save_version) || snapshot_size != expected_snapshot_size ||
         path_count != saved_path_count || bytes.size() != expected) return false;
@@ -185,9 +186,12 @@ bool Simulation::load_bytes(const std::vector<std::uint8_t> &bytes) {
     } else if (version_two || version == 3) {
         std::memcpy(&next, bytes.data() + offset, sizeof(LegacySnapshotV2));
         offset += sizeof(LegacySnapshotV2);
-    } else if (version < save_version) {
+    } else if (version < 6) {
         std::memcpy(&next, bytes.data() + offset, v5_snapshot_size);
         offset += v5_snapshot_size;
+    } else if (version == 6) {
+        std::memcpy(&next, bytes.data() + offset, v6_snapshot_size);
+        offset += v6_snapshot_size;
     } else {
         std::memcpy(&next, bytes.data() + offset, sizeof(Snapshot));
         offset += sizeof(Snapshot);
@@ -557,7 +561,8 @@ int Unit::count() const {
 Item Unit::cargo() const {
     for (auto item : pack)
         if (item == Item::meals || item == Item::timber ||
-            item == Item::medical_manual || item == Item::repair_manual) return item;
+            item == Item::medical_manual || item == Item::repair_manual ||
+            item == Item::generator || item == Item::solar_panel || item == Item::water_tank) return item;
     return Item::empty;
 }
 
@@ -666,6 +671,12 @@ void Simulation::deliver(Unit &u) {
                 u.morale = std::min(100, u.morale + 8);
                 u.fatigue = std::max(0, u.fatigue - 4);
             }
+        } else if (item == Item::generator) {
+            ++state_.base_assets[0];
+        } else if (item == Item::solar_panel) {
+            ++state_.base_assets[1];
+        } else if (item == Item::water_tank) {
+            ++state_.base_assets[2];
         } else if (item != Item::empty) {
             ++state_.stockpile[static_cast<int>(item)];
         }
@@ -1581,6 +1592,8 @@ void Simulation::independent_routine(int id) {
             for (int slot = 0; slot < 3; ++slot) {
                 if (state_.searched[room] & (1 << slot)) continue;
                 const Item item = container(room, slot).item;
+                if (u.group >= 0 && (item == Item::generator || item == Item::solar_panel ||
+                    item == Item::water_tank)) continue;
                 if (!u.fits(item)) continue;
                 bool reserved = false;
                 for (const auto &other : state_.units)
@@ -1595,7 +1608,10 @@ void Simulation::independent_routine(int id) {
                     item == Item::weapon ? (u.weapon ? 8 : 12) :
                     item == Item::knife || item == Item::machete || item == Item::baseball_bat ?
                         (u.weapon >= 4 ? 45 : (u.weapon ? 15 : 58)) :
-                    item == Item::ammo ? (has_firearm(u) && u.ammo < 6 ? 48 : 12) : 10;
+                    item == Item::ammo ? (has_firearm(u) && u.ammo < 6 ? 48 : 12) :
+                    item == Item::generator && state_.base_assets[0] < 1 ? 68 :
+                    item == Item::solar_panel && state_.base_assets[1] < 2 ? 64 :
+                    item == Item::water_tank && state_.base_assets[2] < 2 ? 62 : 8;
                 const int score = value - distance(u.tile, city.room(room)) / 2 - ((room + slot + id) % 5);
                 if (score > best_score) { best_score = score; best_room = room; best_slot = slot; }
             }
@@ -1639,7 +1655,8 @@ void Simulation::settlement() {
                 medicine_skill = std::max(medicine_skill, u.skills.medicine);
         for (auto &u : s.units)
             if (u.active() && !u.recovery && City::block(u.tile) == City::blocks / 2)
-                u.hp = std::min(100, u.hp + 3 + medicine_skill + 2 * (s.staffing(clinic) - 1));
+                u.hp = std::min(100, u.hp + 3 + medicine_skill + 2 * (s.staffing(clinic) - 1) +
+                    std::min(3, s.base_assets[0]));
     }
     // A crew has to bring timber home before starting each timed build.
     for (int i = 0; i < int(s.groups.size()); ++i) {
@@ -1787,13 +1804,15 @@ void Simulation::settlement() {
     }
     s.missed = 0;
     if (winter && crew_count()) {
-        const int fuel = (crew_count() + 2) / 3;
+        const int fuel = std::max(0, (crew_count() + 2) / 3 - state_.base_assets[1]);
         if (s.timber >= fuel) s.timber -= fuel;
         else for (auto &u : s.units) if (u.active()) {
             u.morale = std::max(0, u.morale - 5);
             u.fatigue = std::min(100, u.fatigue + 5);
         }
     }
+    s.stockpile[static_cast<int>(Item::water)] += s.base_assets[2] *
+        (2 + (int(s.tick / day_ticks) % 4 == 2 ? 2 : 0));
     int portions = 0;
     if (s.staffed(kitchen) && s.food > 0) {
         portions = s.staffing(kitchen);
@@ -1926,6 +1945,8 @@ void Simulation::neighbors(int id) {
             for (int slot = 0; slot < 3; ++slot) {
                 if (state_.searched[room] & (1 << slot)) continue;
                 const Item item = container(room, slot).item;
+                if (item == Item::generator || item == Item::solar_panel || item == Item::water_tank)
+                    continue;
                 if (!u.fits(item)) continue;
                 bool reserved = false;
                 for (const auto &other : state_.units)

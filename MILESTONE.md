@@ -6,7 +6,7 @@
 
 Z-Day is a one-time paid, offline-first zombie-survival campaign. The player controls one survivor in the field while companions, settlements, and rival groups operate autonomously. Barcelona-inspired Ash Market remains the default scenario. The unreliable location-based map generator has been retired; campaign maps will be authored, deterministic, and playable offline. Login is optional and reserved for future online identity.
 
-The current 0.8 prototype keeps a 5x5-block RTS-style district inside a larger 176x156 world. It is not yet the single-survivor campaign described here. Terrain interaction, player-control model, seasons, separate firewood, park farms, relocation, visuals, online play, and Play Store distribution are gated by the milestones below. Save version 6 preserves dog companions and migrates previous city coordinates and paths into the expanded bounds.
+The current 0.8 prototype keeps a 5x5-block RTS-style district inside a larger 176x156 world. It is not yet the single-survivor campaign described here. Terrain interaction, player-control model, seasons, separate firewood, park farms, relocation, online play, and Play Store distribution are gated by the milestones below. Save version 7 adds installed home utilities and migrates version 6 and earlier saves.
 
 | Release | Scope | Acceptance |
 | --- | --- | --- |
@@ -98,6 +98,8 @@ Do not publish a release date or claim online/console support before its accepta
 - [x] Add the illustrated eight-panel Ash Market opening with in-balloon dialogue, Barcelona location labels, full-screen camera pans, skip, first-run playback, and title-screen replay.
 - [x] Put Box Select on the persistent main HUD and clarify selection, movement, and scavenging hints.
 - [x] Establish the initial low-poly character style with simpler survivor and dog silhouettes, ambient fill, and filmic lighting.
+- [x] Add a pulsing shader ring for selected survivors, scheduled rainstorms with lightning, and a house-yard home scene with a rear treeline.
+- [x] Add rare generator, solar panel, and water tank salvage. Delivery installs visible home props; generators improve clinic healing, panels reduce winter fuel, and tanks gather water with a storm bonus.
 - [ ] Extend the low-poly art pass to buildings, vehicles, trees, parks, tools, weapons, walls, gates, weather, and seasonal ground cover.
 - [ ] Give survivors distinct body shapes, clothing, colors, and readable specialist markers; support a reduced-effects profile for lower-end phones.
 - [ ] Preserve a full-screen world view with compact status, accessible touch targets, contextual detail panels, PC keyboard/mouse support, and controller navigation.

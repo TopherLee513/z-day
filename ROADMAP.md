@@ -5,11 +5,11 @@ Z-Day is shifting from an RTS-style settlement prototype toward a personal survi
 ## Current prototype
 
 - Godot 4.5 client with a portable deterministic C++ simulation.
-- A 176x156 traversable world centered on the original 5x5 Barcelona-inspired district with 175 buildings, 100 infected, named survivors, four rival groups, two discoverable dog companions, local saves, loot, combat, jobs, territory, and three input schemes. Version 6 saves preserve dog companions and migrate legacy actor and route coordinates into the expanded bounds.
+- A 176x156 traversable world centered on the original 5x5 Barcelona-inspired district with 175 buildings, 100 infected, named survivors, four rival groups, two discoverable dog companions, local saves, loot, combat, jobs, territory, and three input schemes. Version 7 saves preserve installed base utilities and migrate version 6 and earlier saves.
 - A small home crew and a five-person Road Crew use RTS-style select and move controls. The player can inspect the wider roster; one-at-a-time survivor possession is the planned campaign model.
 - Food, timber, medicine, and equipment exist. The current timber stockpile is also the provisional winter fuel supply.
 - Gardens, clinics, workshops, and kitchens exist. Seasons and daily winter fuel pressure are being introduced; distinct firewood, woodland regrowth, park conversion, and headquarters relocation are not yet implemented. Outer grass, scrub, scattered trees, and rocks are presentation props for now; terrain collision and renewable harvesting must be added through the shared simulation contract.
-- Books, cards, CDs, batteries, and handheld games are salvageable comforts; later settlement power may include generators and solar panels. Optional retro-game integration is a distant platform/content question, not a current dependency.
+- Books, cards, CDs, batteries, and handheld games are salvageable comforts. Rare generators, solar panels, and water tanks can be looted and installed at home; weather has a deterministic storm schedule and visible rain/lightning effects.
 - Factions already scavenge, recruit within a territory-based cap, gain skills from work, build, and attempt expansion. Expansion ordering and the strength of their long-term plans need continued tuning.
 - Location-based map generation has been retired because it did not produce a playable world. Online identity, multiplayer, and Play Store billing are not implemented.
 
@@ -39,7 +39,7 @@ Z-Day is shifting from an RTS-style settlement prototype toward a personal survi
 - Expand the current scenic wilderness ring into authoritative, connected terrain and resource nodes. Preserve readable routes and enough open ground for movement and combat.
 - Separate construction timber from firewood. Add trees as harvestable renewable resources with deterministic regrowth; cut, regrow, and seasonal production must persist in saves.
 - Turn residential parks into explicit farm sites. Conversion costs materials and labor, removes public green space, produces food by season, and can be contested or damaged.
-- Add weather and season visuals after the simulation rules are stable. Test that visual changes never alter deterministic pathfinding or collision.
+- Expand weather beyond the current deterministic storm event: add seasonal ground changes, wind, and wet surfaces only after their simulation effects are defined. Keep weather visuals outside collision and route rules.
 
 ### B2. Authored city expansion
 
@@ -77,7 +77,7 @@ Z-Day is shifting from an RTS-style settlement prototype toward a personal survi
 
 - Place books, playing cards, music CDs, batteries, and reusable handheld games in believable loot locations. Let their modest comfort effects ease morale and fatigue without replacing food, rest, treatment, or social contact.
 - Let survivors choose low-cost leisure activities during free time; account for morale, fatigue, safety, and battery availability. Keep activity outcomes deterministic and visible in the survivor sheet.
-- Later, model generators and solar panels as settlement infrastructure with fuel, storage, noise, repair, and weather trade-offs. Do not add them as decorative resource buttons without an energy loop.
+- Extend the current generator, solar, and water tank utilities with repair, fuel, storage, noise, and weather trade-offs. Keep them as scavenged infrastructure installed at the base, not free resource buttons.
 - Keep any optional retro-game activity isolated behind an adapter and content licensing plan. Do not bundle ROMs; first measure Android storage, memory, input, suspend/resume, and battery costs.
 
 ### F. Stable campaign and distribution

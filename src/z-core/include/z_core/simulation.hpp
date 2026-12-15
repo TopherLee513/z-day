@@ -7,7 +7,8 @@
 namespace zday {
 
 enum class Item { empty, meals, timber, medicine, water, armor, weapon, ammo, medical_manual, repair_manual,
-                  knife, machete, baseball_bat, book, batteries, handheld_game, music_cd, playing_cards };
+                  knife, machete, baseball_bat, book, batteries, handheld_game, music_cd, playing_cards,
+                  generator, solar_panel, water_tank };
 enum class Fixture { fridge, pantry, cabinet, locker, toolbox, cooler, wardrobe, trunk, bookshelf, bedside_table };
 enum class BuildingKind : std::uint8_t {
     residence, shop, warehouse, grocery, gas_station, police_station, hospital, hardware_store
@@ -100,6 +101,14 @@ constexpr Cache container(int room, int slot) {
         return {Fixture::toolbox, Item::repair_manual};
     if (zone_for_block(block) == Zone::residential && building == 4 && slot == 1)
         return {Fixture::bookshelf, Item::book};
+    // Rare infrastructure salvage is placed in believable industrial storage
+    // and residential utility spaces, without changing the district layout.
+    if ((block == 0 || block == 24) && building == 5 && slot == 2)
+        return {Fixture::toolbox, Item::generator};
+    if ((block == 4 || block == 20) && building == 6 && slot == 1)
+        return {Fixture::toolbox, Item::solar_panel};
+    if ((block == 12 || block == 18) && building == 6 && slot == 2)
+        return {Fixture::cooler, Item::water_tank};
     if (zone_for_block(block) == Zone::residential && building == 3 && slot == 1)
         return {Fixture::bedside_table, Item::playing_cards};
     if (zone_for_block(block) == Zone::residential && building % 4 == 2 && slot == 2)
@@ -198,6 +207,8 @@ struct Snapshot {
     // Appended for save compatibility: prior versions serialize the prefix above.
     std::array<Skills, population> skill_xp{};
     std::array<Dog, 2> dogs{{Dog{}, Dog{City::local(18, {8, 6}), City::local(18, {8, 6})}}};
+    // Counts of installed, salvageable home utilities. Appended for save compatibility.
+    std::array<int, 3> base_assets{}; // generator, solar panels, water tanks
 };
 
 class Simulation {
