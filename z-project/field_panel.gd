@@ -103,6 +103,8 @@ func refresh(s: Dictionary) -> void:
 		role = hud.WORK[u.job]
 	var building_type: int = u.building_type
 	var location: String = BUILDINGS[building_type] if building_type >= 0 else "Street"
+	if u.elevated:
+		location += "  /  Elevated Outpost"
 	heading.text = "%s   /   %s   /   %s   /   %d HP  •  %s" % [u.name, role, hud._specialist(u), u.hp, location]
 	location_icon.texture = hud.symbols.get_icon(BUILDING_ICONS[building_type]) if building_type >= 0 else hud.symbols.get_icon("Scout")
 	detail.text = "Level %d   •   %d XP   •   fatigue %d%%\nCooking %d    Carpentry %d    Shooting %d    Medicine %d    Foraging %d    Fighting %d    Perception %d\nWeapon   %s / %d rounds     •     Armor   %d/3     •     Pack   %d/6" % [

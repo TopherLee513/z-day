@@ -44,7 +44,8 @@ var intro_starts_campaign := false
 
 func _ready() -> void:
 	var state := simulation.status()
-	board.build(simulation.get_grid_size(), simulation.get_buildings(), state.block, simulation.get_building_types())
+	board.build(simulation.get_grid_size(), simulation.get_buildings(), state.block,
+		simulation.get_building_types(), simulation.get_building_floors())
 	board.mark_home(state.home, state.first_room)
 	add_child(combat_fx)
 	add_child(audio)
@@ -221,8 +222,9 @@ func _jump(block: Vector2i) -> void:
 
 
 func _focus(block: Vector2i) -> void:
-	var size: Vector2i = simulation.status().block
-	_set_center(Vector2(32, 32) + (Vector2(block) + Vector2(0.5, 0.5)) * Vector2(size))
+	var state: Dictionary = simulation.status()
+	var size: Vector2i = state.block
+	_set_center(Vector2(state.district_origin) + (Vector2(block) + Vector2(0.5, 0.5)) * Vector2(size))
 	_refresh()
 
 
@@ -246,9 +248,11 @@ func _set_center(point: Vector2, panel_bias := false) -> void:
 	else:
 		camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 		camera.look_at_from_position(target + Vector3(0, 24, 4.5), target)
-	var city_size := bounds - Vector2(64, 64)
-	hud.map.current = Vector2i(((center - Vector2(32, 32)) / city_size * 5.0).floor()).clamp(Vector2i.ZERO, Vector2i(4, 4))
-	var district_view := Rect2((center - half_view - Vector2(32, 32)) / city_size, 2 * half_view / city_size)
+	var state: Dictionary = simulation.status()
+	var district_origin := Vector2(state.district_origin)
+	var city_size := Vector2(state.district_size)
+	hud.map.current = Vector2i(((center - district_origin) / city_size * 5.0).floor()).clamp(Vector2i.ZERO, Vector2i(4, 4))
+	var district_view := Rect2((center - half_view - district_origin) / city_size, 2 * half_view / city_size)
 	hud.map.view = district_view.intersection(Rect2(Vector2.ZERO, Vector2.ONE))
 
 
@@ -517,7 +521,11 @@ func _territory_blocker(state: Dictionary, block: int) -> String:
 	for person in state.units:
 		if not person.hp:
 			continue
-		if int((person.tile.x - 32) / state.block.x) != block % 5 or int((person.tile.y - 32) / state.block.y) != int(block / 5):
+		var core: Vector2i = state.district_origin
+		var block_size: Vector2i = state.block
+		var bx := clampi(int((person.tile.x - core.x) / block_size.x), 0, 4)
+		var by := clampi(int((person.tile.y - core.y) / block_size.y), 0, 4)
+		if bx != block % 5 or by != int(block / 5):
 			continue
 		if person.infected:
 			infected += 1

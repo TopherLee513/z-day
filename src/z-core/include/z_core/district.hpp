@@ -10,7 +10,7 @@ struct Tile {
     constexpr bool operator==(Tile other) const { return x == other.x && y == other.y; }
 };
 
-struct Building { int x, y, w, h; };
+struct Building { int x, y, w, h; std::uint8_t floors = 1; };
 
 enum class Zone : std::uint8_t { residential, commercial, industrial };
 
@@ -43,7 +43,7 @@ struct District {
         if (version != 1 || width != 16 || height != 12)
             return false;
         for (auto b : buildings)
-            if (b.x < 0 || b.y < 0 || b.w <= 0 || b.h <= 0 ||
+            if (b.x < 0 || b.y < 0 || b.w <= 0 || b.h <= 0 || b.floors == 0 || b.floors > 8 ||
                 b.w > width - b.x || b.h > height - b.y)
                 return false;
         if (!walkable(shelter)) return false;
@@ -55,8 +55,8 @@ struct District {
 
 inline constexpr District market{
     1, 16, 12, {8, 6},
-    {{{2, 2, 4, 3}, {7, 2, 3, 2}, {11, 2, 3, 3},
-      {2, 7, 5, 3}, {10, 8, 4, 2}, {0, 0, 1, 1}, {14, 8, 1, 1}}},
+    {{{2, 2, 4, 3, 2}, {7, 2, 3, 2, 2}, {11, 2, 3, 3, 2},
+      {2, 7, 5, 3, 1}, {10, 8, 4, 2, 4}, {0, 0, 1, 1, 1}, {14, 8, 1, 1, 1}}},
     {{{1, 3}, {14, 9}, {4, 10}, {12, 1}, {1, 9}}},
     {{{0, 6}, {15, 5}, {8, 0}}}
 };

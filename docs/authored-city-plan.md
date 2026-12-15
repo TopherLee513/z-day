@@ -4,7 +4,7 @@
 
 Build one large, continuous, hand-authored-feeling city that moves from Barcelona-inspired dense streets to mixed-use neighborhoods, residential suburbs, parks, and a wooded edge. The world should support believable scavenging and settlement decisions at every distance. It should stay deterministic, work offline, and be designed for play rather than trying to reproduce a phone user's real location.
 
-Keep Barcelona / Ash Market as the recognizable starting scenario and preserve its current 5x5 district as a compatibility fixture. Expand outward in stages. The current large scenic border is not yet a complete city: much of its grass, trees, and rocks is presentation scenery without authoritative terrain collision or harvest rules.
+Keep Barcelona / Ash Market as the recognizable starting scenario and preserve its current 5x5 district as a compatibility fixture. Expand outward in stages. The current 48-cell scenic border is open land beyond the 5x5 city core. Its grouped groves and clearings are presentation scenery without authoritative terrain collision or harvest rules.
 
 ## Neighborhood structure
 

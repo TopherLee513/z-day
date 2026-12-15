@@ -894,7 +894,7 @@ func _next() -> void:
 
 func _find() -> void:
 	if inspected >= 0:
-		focus_block.emit(Vector2i((map.state.units[inspected].tile - Vector2i(32, 32)) / map.state.block))
+		focus_block.emit(Vector2i((map.state.units[inspected].tile - map.state.district_origin) / map.state.block).clamp(Vector2i.ZERO, Vector2i(4, 4)))
 	else:
 		focus_block.emit(Vector2i(2, 2))
 
@@ -1151,7 +1151,11 @@ func refresh(s: Dictionary, selected: Array[int], camera: Camera3D) -> void:
 		if not person.hp:
 			continue
 		var at: Vector2i = person.tile
-		if int((at.x - 32) / s.block.x) == map.current.x and int((at.y - 32) / s.block.y) == map.current.y:
+		var core: Vector2i = s.district_origin
+		var block_size: Vector2i = s.block
+		var bx := clampi(int((at.x - core.x) / block_size.x), 0, 4)
+		var by := clampi(int((at.y - core.y) / block_size.y), 0, 4)
+		if bx == map.current.x and by == map.current.y:
 			if not person.infected and person.group >= 0 and not person.active:
 				faction_occupants += 1
 	if owner == 0:
@@ -1225,8 +1229,12 @@ func refresh(s: Dictionary, selected: Array[int], camera: Camera3D) -> void:
 	for id in s.crew:
 		var u: Dictionary = s.units[id]
 		if u.danger >= 0:
+			var core: Vector2i = s.district_origin
+			var block_size: Vector2i = s.block
+			var bx := clampi(int((u.tile.x - core.x) / block_size.x), 0, 4)
+			var by := clampi(int((u.tile.y - core.y) / block_size.y), 0, 4)
 			hint.text = "%s spotted %s in %s%d." % [
-				u.name, "infected" if s.units[u.danger].infected else "rivals", char(65 + int((u.tile.x - 32) / s.block.x)), 1 + int((u.tile.y - 32) / s.block.y)]
+				u.name, "infected" if s.units[u.danger].infected else "rivals", char(65 + bx), 1 + by]
 		if u.turning:
 			hint.text = "%s will turn in %ds. Separate the group." % [u.name, u.turning]
 			break

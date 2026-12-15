@@ -5,7 +5,7 @@ Z-Day is shifting from an RTS-style settlement prototype toward a personal survi
 ## Current prototype
 
 - Godot 4.5 client with a portable deterministic C++ simulation.
-- A 144x124 traversable world centered on the original 5x5 Barcelona-inspired district with 175 buildings, 100 infected, named survivors, four rival groups, local saves, loot, combat, jobs, territory, and three input schemes. Version 4 saves migrate legacy actor and route coordinates into the expanded bounds.
+- A 176x156 traversable world centered on the original 5x5 Barcelona-inspired district with 175 buildings, 100 infected, named survivors, four rival groups, local saves, loot, combat, jobs, territory, and three input schemes. Version 5 saves migrate legacy actor and route coordinates into the expanded bounds.
 - A small home crew and a five-person Road Crew use RTS-style select and move controls. The player can inspect the wider roster; one-at-a-time survivor possession is the planned campaign model.
 - Food, timber, medicine, and equipment exist. The current timber stockpile is also the provisional winter fuel supply.
 - Gardens, clinics, workshops, and kitchens exist. Seasons and daily winter fuel pressure are being introduced; distinct firewood, woodland regrowth, park conversion, and headquarters relocation are not yet implemented. Outer grass, scrub, scattered trees, and rocks are presentation props for now; terrain collision and renewable harvesting must be added through the shared simulation contract.
