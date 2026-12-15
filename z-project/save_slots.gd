@@ -37,12 +37,6 @@ func write_slot(slot: int, simulation: ZSimulation, world_name := "Ash Market") 
 		"checksum": _digest(bytes),
 		"state": Marshalls.raw_to_base64(bytes),
 	}
-	var map_path := "user://maps/current-city-v1.json"
-	if FileAccess.file_exists(map_path):
-		var map_file := FileAccess.open(map_path, FileAccess.READ)
-		var map_pointer: Variant = JSON.parse_string(map_file.get_as_text()) if map_file != null else null
-		if map_pointer is Dictionary:
-			payload["cached_map"] = str(map_pointer.get("content_hash", ""))
 	var temp := _path(slot) + ".tmp"
 	var file := FileAccess.open(temp, FileAccess.WRITE)
 	if file == null:

@@ -2,7 +2,7 @@
 
 ## Product rules
 
-- The campaign remains playable as a guest and offline. Login is optional and never gates Barcelona, local saves, or cached city worlds.
+- The campaign remains playable as a guest and offline. Login is optional and never gates authored scenarios or local saves.
 - Account identity lives in the platform adapter. `z-core` receives stable game IDs and validated commands; it never handles email, passwords, OAuth tokens, GPS, or backend SDK objects.
 - A login identifies a person. It does not grant authority over survivors, inventory, loot, combat, trades, or territory. A C++ city server owns those state changes and validates every command.
 - Treat the exact home location as sensitive. The shared campaign uses an explicit city/shard selection and coarse region; never upload continuous or background GPS.
@@ -27,7 +27,7 @@ Re-evaluate both choices after a small prototype has measured authentication int
 | City shard metadata | Authoritative game service | Read discovered/eligible shards; request membership through server |
 | Shard membership, faction, survivor roster, territory, resources | C++ shard server | Snapshot/event read; mutations only as validated commands |
 | Diplomacy, alliances, war declarations, trade contracts/routes | C++ shard server with durable Postgres records | Submit proposals; server checks membership, relation, resources, and version |
-| City geometry | Versioned chunk store/cache | Read by content hash when the shard permits it; preserve OSM attribution |
+| City geometry | Versioned authored world bundle | Read the supported world descriptor for that shard; review content licensing before distribution |
 | Local campaign save | Device `user://` storage | Remains available without account or network |
 
 Candidate relational records are `profiles`, `city_shards`, `shard_memberships`, `faction_memberships`, `world_checkpoints`, `command_events`, `diplomacy_proposals`, and `trade_contracts`. Use immutable command IDs for duplicate suppression and record the accepted simulation tick and rules/content version. Snapshots are recovery points; the event log is the audit and replay trail. Store unique indexes and foreign keys for ownership and membership. Define RLS policies before exposing any table through a client API.
@@ -43,7 +43,7 @@ Candidate relational records are `profiles`, `city_shards`, `shard_memberships`,
 
 ## Acceptance gates
 
-- Guest campaign, local saves, and cached maps still work with no backend configured or reachable.
+- Guest campaign and local saves still work with no backend configured or reachable.
 - Tokens are verified by the game server; expiry, refresh, invalid signature, disabled account, and deletion are handled.
 - RLS/security-rule tests cover anonymous, owner, other-user, and server-only access. No privileged server key appears in an APK, Web export, save, or log.
 - Two clients cannot claim the same one-time loot or territory from stale snapshots. Server replay gives the same canonical state for the same seed and accepted command log.

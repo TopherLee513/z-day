@@ -2,7 +2,7 @@
 
 A 3D zombie survival campaign with a portable C++ simulation and a Godot client. The current build is still an RTS-style prototype; the planned campaign directly controls one survivor while companions, settlements, and rival communities act autonomously. See the [game brief](Z-Day.md), [roadmap](ROADMAP.md), and [development milestones](MILESTONE.md).
 
-See the [Barcelona-inspired district notes](docs/barcelona-eixample.md), [location-aware world design](docs/location-aware-world.md), [horde infestation plan](docs/zombie-infestation-plan.md), [optional AR plan](docs/ar-mode-plan.md), [implementation roadmap](ROADMAP.md), and [AGENTS.md](AGENTS.md) for contributor instructions.
+See the [Barcelona-inspired district notes](docs/barcelona-eixample.md), [authored city plan](docs/authored-city-plan.md), [horde infestation plan](docs/zombie-infestation-plan.md), [optional AR plan](docs/ar-mode-plan.md), [implementation roadmap](ROADMAP.md), and [AGENTS.md](AGENTS.md) for contributor instructions.
 
 The illustrated eight-panel campaign opening, with dialogue lettered in speech balloons, Barcelona location labels, panel camera moves, skip, and replay, is documented in [INTRO.md](INTRO.md). **Story recap** is available from the title screen.
 
@@ -18,7 +18,7 @@ Unaffiliated survivors are active too: they search nearby buildings for supplies
 
 ![A large connected world](docs/district.png)
 
-**Default scenario:** Barcelona-inspired Ash Market. It stays bundled and playable offline. The optional local-city flow uses selected nearby map data; the current prototype downloads and caches that data, while connecting imported streets and buildings to playable navigation remains in progress.
+**Default scenario:** Barcelona-inspired Ash Market. It stays bundled and playable offline. The location-based map generator has been retired. The next world pass will expand the authored city with a readable transition from dense urban blocks through mixed-use neighborhoods into lower-density suburbs, parks, and woodland.
 
 **Campaign direction:** The target is a one-time paid offline campaign with one active survivor, a small autonomous field party, territory-limited community growth, seasonal food and heating pressure, renewable woodland resources, convertible residential parks, and headquarters relocation. Those systems are being introduced in stages; the current interface can directly select multiple survivors. Online co-op and optional Google sign-in come after the offline save and campaign foundations. Login will not gate local play.
 
@@ -29,8 +29,6 @@ Unaffiliated survivors are active too: they search nearby buildings for supplies
 Residential bookshelves and bedside tables can hold books, cards, and batteries; commercial lockers may hold a handheld game or music CD. Reading, listening, or playing lifts morale and reduces a little fatigue. The handheld is reusable but spends a battery each time. Survivors can also use morale loot automatically during scheduled free time.
 
 The startup menu uses original Ash Market key art. Open **Options** for the touch, PC, or controller help, independent music and sound-effect volume sliders, mute toggles, and a saved Perspective/Orthographic camera switch. Perspective stays overhead when zoomed out and lowers its viewing angle as you zoom close. Zoom with touch pinch, mouse wheel, +/− keys, or the controller's right/left triggers. Settings persist on the device. A separate low, looping score plays on the title screen and during gameplay, with a short crossfade between them. Choose simulation speed from **1×** to **10×** in the bottom HUD; **1×** is the default.
-
-**Build current city** opens a location setup panel. On Android, device location is requested only after the player taps **Use device location**; on any platform, latitude and longitude can be entered directly. The game converts a bounded OpenStreetMap roads/buildings extract into local metric coordinates, prioritizes major roads and useful buildings in dense areas, caches a content-addressed map chunk, and shows a local preview with attribution and provenance. Location is not tracked in the background. The panel reports permission, GPS, network, and conversion errors. Ash Market remains the active playable simulation until generated geometry is connected to simulation navigation.
 
 The campaign clock advances at 20 deterministic simulation ticks per second at 1×, independent of rendering cadence. Options can accelerate it through 10×.
 
@@ -186,7 +184,5 @@ godot --headless --path _build/z-godot --script res://tests/settlement.gd
 godot --headless --path _build/z-godot --script res://tests/field.gd
 godot --headless --path _build/z-godot --script res://tests/poi.gd
 godot --headless --path _build/z-godot --script res://tests/menu.gd
-godot --headless --path _build/z-godot --script res://tests/map_thinning.gd
-godot --headless --path _build/z-godot --script res://tests/map_preview.gd
 godot --headless --path _build/z-godot --script res://tests/zombie_strongholds.gd
 ```

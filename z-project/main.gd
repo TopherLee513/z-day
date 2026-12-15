@@ -5,7 +5,6 @@ const Hud = preload("res://market_hud.gd")
 const Figure = preload("res://figure.gd")
 const AudioManager = preload("res://audio_manager.gd")
 const CombatFX = preload("res://combat_fx.gd")
-const LocationCity = preload("res://location_city.gd")
 const SaveSlots = preload("res://save_slots.gd")
 const StoryIntro = preload("res://story_intro.gd")
 const GROUND := Plane(Vector3.UP, 0.0)
@@ -30,7 +29,6 @@ var box_mode := false
 var moved := false
 var audio := AudioManager.new()
 var combat_fx := CombatFX.new()
-var location_city := LocationCity.new()
 var save_slots := SaveSlots.new()
 var controller_cursor := Vector2(480, 300)
 var pending_delete_slot := -1
@@ -50,7 +48,6 @@ func _ready() -> void:
 	board.mark_home(state.home, state.first_room)
 	add_child(combat_fx)
 	add_child(audio)
-	add_child(location_city)
 	_spawn_units(state.units.size())
 	hud.build(state, simulation.get_buildings(), simulation.get_building_types())
 	hud.assign_worker.connect(_assign)
@@ -71,15 +68,11 @@ func _ready() -> void:
 	hud.control_scheme_changed.connect(audio.set_control_scheme)
 	hud.camera_view_changed.connect(_set_camera_view)
 	hud.inspector_dismissed.connect(_dismiss_inspector)
-	hud.build_city_from_location.connect(location_city.request_city)
-	hud.build_city_from_coordinates.connect(location_city.request_coordinates)
-	location_city.map_ready.connect(hud.show_local_map_preview)
 	hud.save_slot_action.connect(_save_slot_action)
 	delete_confirmation.title = "Delete saved world?"
 	delete_confirmation.dialog_text = "This removes the selected slot and its recovery copy."
 	delete_confirmation.confirmed.connect(_confirm_delete_slot)
 	add_child(delete_confirmation)
-	location_city.status_changed.connect(hud.set_city_status)
 	hud.sound_effect.connect(audio.play_effect)
 	hud.set_audio_settings(audio.music_enabled, audio.effects_enabled, audio.music_volume,
 		audio.effects_volume, audio.control_scheme)
@@ -192,15 +185,15 @@ func _save_slot_action(slot: int, action: String) -> void:
 	if action == "save":
 		if save_slots.write_slot(slot, simulation):
 			hud.close_save_menu()
-			hud.set_city_status("Saved to slot %d." % (slot + 1), true)
+			hud.set_menu_status("Saved to slot %d." % (slot + 1), true)
 		else:
 			hud.close_save_menu()
-			hud.set_city_status("Could not write save slot %d." % (slot + 1))
+			hud.set_menu_status("Could not write save slot %d." % (slot + 1))
 		return
 	var saved: Dictionary = save_slots.read_slot(slot)
 	if saved.is_empty() or not simulation.load_data(saved.bytes):
 		hud.close_save_menu()
-		hud.set_city_status("Slot %d is empty or failed validation." % (slot + 1))
+		hud.set_menu_status("Slot %d is empty or failed validation." % (slot + 1))
 		return
 	_clear_inspection()
 	selected.clear()
@@ -214,10 +207,10 @@ func _save_slot_action(slot: int, action: String) -> void:
 func _confirm_delete_slot() -> void:
 	if save_slots.delete_slot(pending_delete_slot):
 		hud._refresh_save_menu()
-		hud.set_city_status("Deleted slot %d." % (pending_delete_slot + 1), true)
+		hud.set_menu_status("Deleted slot %d." % (pending_delete_slot + 1), true)
 	else:
 		hud.close_save_menu()
-		hud.set_city_status("Could not delete that slot.")
+		hud.set_menu_status("Could not delete that slot.")
 	pending_delete_slot = -1
 
 

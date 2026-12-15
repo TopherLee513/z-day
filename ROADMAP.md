@@ -11,11 +11,11 @@ Z-Day is shifting from an RTS-style settlement prototype toward a personal survi
 - Gardens, clinics, workshops, and kitchens exist. Seasons and daily winter fuel pressure are being introduced; distinct firewood, woodland regrowth, park conversion, and headquarters relocation are not yet implemented. Outer grass, scrub, scattered trees, and rocks are presentation props for now; terrain collision and renewable harvesting must be added through the shared simulation contract.
 - Books, cards, CDs, batteries, and handheld games are salvageable comforts; later settlement power may include generators and solar panels. Optional retro-game integration is a distant platform/content question, not a current dependency.
 - Factions already scavenge, recruit within a territory-based cap, gain skills from work, build, and attempt expansion. Expansion ordering and the strength of their long-term plans need continued tuning.
-- Optional local-city data is cached, but it does not yet drive playable navigation. Online identity, multiplayer, and Play Store billing are not implemented.
+- Location-based map generation has been retired because it did not produce a playable world. Online identity, multiplayer, and Play Store billing are not implemented.
 
 ## Product decisions
 
-1. **Offline campaign first.** No login is required for the paid single-player campaign, local saves, or cached maps.
+1. **Offline campaign first.** No login is required for the paid single-player campaign or local saves.
 2. **One active survivor.** Directly control one character. Companions follow role-aware orders and can be switched at safe or tactical moments. Territory, beds, food, and security constrain population; cap formulas will be tuned through campaign playtests.
 3. **Autonomous communities.** Player and rival factions recruit, train, forage, fortify, trade, migrate, form alliances, and fight without scripted waves or player supervision.
 4. **A city beside wild land.** Grow the map beyond the current 5x5 block grid. Keep a dense urban core and add connected grassland, woodland, and parks. Parks offer high-value farm space; forests regrow on deterministic timers and supply separate construction timber and heating fuel.
@@ -40,6 +40,15 @@ Z-Day is shifting from an RTS-style settlement prototype toward a personal survi
 - Separate construction timber from firewood. Add trees as harvestable renewable resources with deterministic regrowth; cut, regrow, and seasonal production must persist in saves.
 - Turn residential parks into explicit farm sites. Conversion costs materials and labor, removes public green space, produces food by season, and can be contested or damaged.
 - Add weather and season visuals after the simulation rules are stable. Test that visual changes never alter deterministic pathfinding or collision.
+
+### B2. Authored city expansion
+
+- Preserve the 5x5 Ash Market district as the dense Barcelona-inspired core and compatibility fixture.
+- Add a connected authored layout that transitions through mixed-use and residential neighborhoods to lower-density suburbs, parks, wooded edges, and open fields. Vary street spacing, lot size, building footprint, and block silhouette by neighborhood.
+- Add recognizable, useful destinations such as schools, apartment courtyards, small clinics, corner shops, supermarkets, garages, transit stops, civic buildings, and suburban homes. Give each district readable loot, housing, farming, defense, and infection trade-offs.
+- Put authoritative terrain, building footprints, entrances, occupancy, and stable block IDs in the portable simulation/world descriptor. Godot renders those contracts and must not add scene-only collision or occupancy rules.
+- Keep world expansion and save migration together. Define small deterministic fixture maps, movement/route acceptance, and migration from existing saves before replacing the current map dimensions.
+- See [the authored city plan](docs/authored-city-plan.md) for layout principles and staged acceptance criteria.
 
 ### C. Personal survivor campaign and moving headquarters
 
@@ -74,7 +83,7 @@ Z-Day is shifting from an RTS-style settlement prototype toward a personal survi
 ### F. Stable campaign and distribution
 
 - Version saves for map geometry, seasons, tree regrowth, farms, survivor possession, relocation, and faction state. Migrate old saves safely or explain why a save needs the matching build; never silently discard a campaign.
-- Keep three local save slots, recovery copies, and offline launch. Verify pause/resume, Android process death, storage exhaustion, backup restore, and cached map availability.
+- Keep three local save slots, recovery copies, and offline launch. Verify pause/resume, Android process death, storage exhaustion, and backup restore.
 - Establish the supported Android/PC matrix, device performance budgets, controller/touch accessibility, privacy text, age rating, licensing credits, crash reporting policy, and release signing.
 - Package the offline campaign as a one-time purchase target. Validate Play Console account, billing, tax, refund, and testing requirements from current official guidance before release.
 
@@ -87,17 +96,17 @@ Z-Day is shifting from an RTS-style settlement prototype toward a personal survi
 
 ### H. Optional location-based AR
 
-- Keep AR independent from the standard offline campaign. Reuse a cached playable city chunk and the same deterministic simulation, with a Godot Android adapter translating camera pose into local movement and aim commands.
+- Keep AR independent from the standard offline campaign. Use an authored scenario area and the same deterministic simulation, with a Godot Android adapter translating camera pose into local movement and aim commands.
 - Start with a camera/pose prototype and safe manual calibration. Treat Geospatial VPS anchors as optional and device-checked; preserve a normal map-view fallback when tracking, location, or network is unavailable.
-- Do not store or upload camera frames or GPS trails. Request camera access only when AR starts and keep its location permissions separate from local map generation.
+- Do not store or upload camera frames or GPS trails. Request camera access only when AR starts; real-world map generation is not part of the campaign.
 - Test placement, drift, heat, battery, accessibility, and physical safety before adding combat. See [AR mode plan](docs/ar-mode-plan.md).
 
 ## Technical constraints
 
 - `src/z-core` owns fixed-tick simulation, deterministic season/resource rules, pathfinding, faction decisions, and save serialization. No engine objects, wall time, network, or storage calls in the core.
 - `src/z-godot` translates commands and snapshots. `z-project` owns rendering, camera, input, audio, and UI.
-- Map conversion stays offline and records source revision, projection, units, attribution, and fallback rules. Never use raw GPS inside the simulation.
+- Authored map descriptors stay versioned and deterministic. Keep any future external map-data experiment separate from campaign world generation and never use raw GPS inside the simulation.
 - Expand dimensions through shared contracts and synthetic fixtures. Remove hardcoded `5`, `25`, and fixed block arrays only with bounds, navigation, save, minimap, rendering, and export tests in the same integration.
 - Keep each feature branch to one deliverable. Land shared simulation/save/map contracts before dependent UI or content branches.
 
-See [the game brief](Z-Day.md), [milestones](MILESTONE.md), [location-aware world design](docs/location-aware-world.md), [world/save/online plan](docs/world-save-online-plan.md), and [online identity plan](docs/online-auth-backend-plan.md).
+See [the game brief](Z-Day.md), [milestones](MILESTONE.md), [authored city plan](docs/authored-city-plan.md), [world/save/online plan](docs/world-save-online-plan.md), and [online identity plan](docs/online-auth-backend-plan.md).
