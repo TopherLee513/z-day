@@ -25,13 +25,16 @@ signal camera_view_changed(perspective: bool)
 signal inspector_dismissed
 signal sound_effect(kind: String)
 signal save_slot_action(slot: int, action: String)
+signal field_action(kind: String, index: int)
 
-const INK := Color("#101e24")
-const PAPER := Color("#f5f0de")
-const GOLD := Color("#ffd273")
-const RED := Color("#ff796b")
-const MINT := Color("#7fe4bc")
-const BLUE := Color("#85caff")
+# Flat, high-contrast palette inspired by Windows 10's neutral surfaces and
+# blue action color. Semantic status colors remain distinct from the accent.
+const INK := Color("#202020")
+const PAPER := Color("#f3f3f3")
+const GOLD := Color("#60cdff")
+const RED := Color("#e74856")
+const MINT := Color("#6ccb5f")
+const BLUE := Color("#0078d4")
 const LOADS := ["Empty", "Food", "Wood", "Medicine", "Water", "Armor", "Firearm", "Ammo", "Medical manual", "Repair manual", "Knife", "Machete", "Baseball bat", "Paperback", "Batteries", "Handheld game", "Music CD", "Playing cards", "Generator", "Solar panel", "Water tank"]
 const PAGE_SIZE := 6
 const SaveSlotsScript = preload("res://save_slots.gd")
@@ -52,7 +55,8 @@ func _image(parent: Node, texture: Texture2D, rect: Rect2, tint := Color.WHITE) 
 	parent.add_child(image)
 
 
-var field := preload("res://field_panel.gd").new()
+const FieldPanel = preload("res://field_panel.gd")
+var field: FieldPanel = FieldPanel.new()
 var pack_button: Button
 var groups_button: Button
 var roster: Array[Button] = []
@@ -186,6 +190,18 @@ func _staff(job: int) -> void:
 		assign_worker.emit(highlighted[0], job)
 
 
+func _relay_field_action(kind: String, index: int) -> void:
+	field_action.emit(kind, index)
+
+
+func dismiss_field_panel() -> void:
+	field.dismiss()
+
+
+func set_field_message(message: String) -> void:
+	field.info.text = message
+
+
 func _upgrade() -> void:
 	upgrade_block.emit()
 
@@ -228,12 +244,18 @@ func _base_status(s: Dictionary) -> void:
 
 func _style(color: Color) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
-	style.bg_color = color
-	style.set_corner_radius_all(12)
-	style.set_border_width_all(1)
-	style.border_color = Color(PAPER.r, PAPER.g, PAPER.b, 0.22)
-	style.shadow_color = Color(0.0, 0.0, 0.0, 0.36)
-	style.shadow_size = 5
+	# Neutralize legacy teal surfaces so every drawer, dialog, and card shares
+	# the same flat charcoal system. Preserve transparent overlays and accents.
+	var luminance := 0.2126 * color.r + 0.7152 * color.g + 0.0722 * color.b
+	style.bg_color = Color("#2b2b2b", color.a) if color.a > 0.0 and luminance < 0.20 else color
+	style.set_corner_radius_all(2)
+	style.set_border_width_all(0)
+	style.border_color = Color("#454545")
+	style.shadow_size = 0
+	style.content_margin_left = 10
+	style.content_margin_right = 10
+	style.content_margin_top = 5
+	style.content_margin_bottom = 5
 	return style
 
 
@@ -261,14 +283,16 @@ func _button(parent: Node, rect: Rect2, caption: String, color: Color, callback:
 	button.add_theme_constant_override("h_separation", 8)
 	for state in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
 		var active: bool = state in ["pressed", "hover_pressed"]
-		var tint := color if active else INK.lerp(color, 0.28 if state == "hover" else 0.14)
-		var text_color := INK if active else color
+		var tint := color if active else Color("#353535")
+		if state == "hover":
+			tint = Color("#454545")
+		var text_color := PAPER
 		if state == "disabled":
-			text_color = INK.lerp(color, 0.52)
-			tint = INK.lerp(color, 0.04)
+			text_color = Color("#8a8a8a")
+			tint = Color("#2a2a2a")
 		if caption in ["Start patrol", "Resume patrol", "Play again"]:
-			tint = color.lightened(0.18) if state == "hover" else color
-			text_color = INK
+			tint = Color("#1c97ea") if state == "hover" else color
+			text_color = PAPER
 		var style := _style(tint)
 		style.set_border_width_all(1)
 		if button.icon:
@@ -414,6 +438,7 @@ func build(state: Dictionary, buildings: Array, types: Array) -> void:
 	marquee.hide()
 	add_child(field)
 	field.build(self)
+	field.action.connect(_relay_field_action)
 	_build_base()
 	overlay = Panel.new()
 	overlay.size = Vector2(960, 600)
@@ -429,36 +454,44 @@ func build(state: Dictionary, buildings: Array, types: Array) -> void:
 	var shade := ColorRect.new()
 	shade.position = Vector2.ZERO
 	shade.size = Vector2(960, 600)
-	shade.color = Color(0.015, 0.025, 0.03, 0.48)
+	shade.color = Color(0.04, 0.045, 0.05, 0.42)
 	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	overlay.add_child(shade)
 	var menu_backing := Panel.new()
-	menu_backing.position = Vector2(630, 45)
-	menu_backing.size = Vector2(290, 510)
-	menu_backing.add_theme_stylebox_override("panel", _style(Color(0.035, 0.07, 0.08, 0.82)))
+	menu_backing.position = Vector2(620, 34)
+	menu_backing.size = Vector2(306, 532)
+	menu_backing.add_theme_stylebox_override("panel", _style(Color("#202020", 0.96)))
 	overlay.add_child(menu_backing)
-	title = _label(overlay, Rect2(58, 84, 510, 180), 54, GOLD)
+	var eyebrow := _label(overlay, Rect2(64, 62, 500, 32), 15, BLUE)
+	eyebrow.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	eyebrow.text = "OFFLINE SURVIVAL CAMPAIGN     /     01"
+	title = _label(overlay, Rect2(58, 110, 510, 140), 50, PAPER)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	title.add_theme_color_override("font_outline_color", INK)
-	title.add_theme_constant_override("outline_size", 6)
+	title.add_theme_constant_override("outline_size", 2)
 	title.text = "Z–DAY\nFRONTIER"
-	var edition := _label(overlay, Rect2(65, 264, 490, 38), 18, MINT)
+	var edition := _label(overlay, Rect2(65, 262, 490, 34), 15, GOLD)
 	edition.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	edition.text = "BARCELONA    /    ASH MARKET    /    DEFAULT SCENARIO"
-	note = _label(overlay, Rect2(65, 354, 490, 90), 19, PAPER)
+	edition.text = "BARCELONA     /     ASH MARKET"
+	note = _label(overlay, Rect2(65, 330, 470, 88), 18, PAPER)
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	note.text = "Build a refuge. Bring people home.\nEvery street is already occupied."
-	action = _button(overlay, Rect2(660, 105, 230, 54), "Start patrol", MINT, _start_or_resume)
-	_button(overlay, Rect2(660, 169, 230, 52), "Save slots", GOLD, open_save_menu)
-	menu_option = _button(overlay, Rect2(660, 224, 230, 48), "Options", PAPER, _menu_option_pressed)
+	note.text = "Build a refuge. Bring people home.\nThe city is already occupied."
+	var menu_label := _label(overlay, Rect2(644, 58, 250, 38), 14, Color("#bdbdbd"))
+	menu_label.text = "MAIN MENU"
+	menu_label.add_theme_color_override("font_color", Color("#bdbdbd"))
+	action = _button(overlay, Rect2(646, 108, 254, 58), "Start patrol", BLUE, _start_or_resume)
+	action.icon = symbols.get_icon("Scout")
+	_button(overlay, Rect2(646, 178, 254, 50), "Save slots", GOLD, open_save_menu)
+	menu_option = _button(overlay, Rect2(646, 238, 254, 50), "Options", PAPER, _menu_option_pressed)
 	menu_option.icon = symbols.get_icon("Options")
-	story_button = _button(overlay, Rect2(660, 280, 230, 44), "Story recap", BLUE, func(): replay_story.emit())
+	story_button = _button(overlay, Rect2(646, 298, 254, 50), "Story recap", PAPER, func(): replay_story.emit())
 	story_button.tooltip_text = "Replay the illustrated opening."
-	menu_status = _label(overlay, Rect2(652, 338, 246, 105), 12, MINT)
-	menu_status.text = "BARCELONA · ASH MARKET\nThe authored campaign map is available offline. A larger, more varied city is in development."
+	menu_status = _label(overlay, Rect2(646, 366, 254, 92), 13, Color("#c8c8c8"))
+	menu_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	menu_status.text = "BARCELONA · ASH MARKET\nCampaign map available offline."
 	menu_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	exit_button = _button(overlay, Rect2(660, 482, 230, 46), "Exit game", GOLD, func(): get_tree().quit())
+	exit_button = _button(overlay, Rect2(646, 488, 254, 46), "Exit game", PAPER, func(): get_tree().quit())
 	_build_save_menu()
 	_build_options_panel()
 	_build_toast()

@@ -132,7 +132,7 @@ func refresh(s: Dictionary) -> void:
 			drawings[i].queue_redraw()
 			drawings[i].modulate = Color("#777777") if empty else Color.WHITE
 			boxes[i].disabled = empty or not u.fits[i]
-			var rare_loot := ITEMS[loot] if loot >= 18 and loot < ITEMS.size() else ""
+			var rare_loot: String = ITEMS[loot] if loot >= 18 and loot < ITEMS.size() else ""
 			boxes[i].text = FIXTURES[kind] + ("\nEmpty" if empty else ("\nSearch: " + rare_loot if rare_loot else ("\nSearch" if u.fits[i] else "\nNo space")))
 			boxes[i].tooltip_text = "Bring home to install; it improves clinic healing." if loot == 18 else "Bring home to install; it saves winter wood." if loot == 19 else "Bring home to install; it collects water and rain." if loot == 20 else "Toolboxes can hold repair manuals or rare utility salvage." if kind == 4 else "Coolers can hold rare water tank salvage." if kind == 5 else "Rare medical manuals may be found in commercial cabinets." if kind == 2 else "Search this container. Each container is depleted independently."
 	info.text = "Tap ammo to reload. Rations or water recover fatigue; bandages restore HP. Books, cards, CDs, and battery-powered games ease stress and lift morale."

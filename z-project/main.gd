@@ -87,7 +87,7 @@ func _ready() -> void:
 	hud.restart.connect(_restart)
 	hud.start_campaign.connect(_start_campaign_intro)
 	hud.replay_story.connect(_replay_intro)
-	hud.field.action.connect(_field_action)
+	hud.field_action.connect(_field_action)
 	hud.toggle_music.connect(_toggle_music)
 	hud.toggle_effects.connect(_toggle_effects)
 	hud.music_volume_changed.connect(audio.set_music_volume)
@@ -118,14 +118,14 @@ func _field_action(kind: String, index: int) -> void:
 		match kind:
 			"road":
 				if simulation.road_crew(id, not previous.units[id].road):
-					hud.field.dismiss()
+					hud.dismiss_field_panel()
 				else:
-					hud.field.info.text = "Road Crew is limited to five. Bring one member home before assigning another."
+					hud.set_field_message("Road Crew is limited to five. Bring one member home before assigning another.")
 			"use":
 				simulation.use_item(id, index)
 			"search":
 				if simulation.search_slot(id, index):
-					hud.field.dismiss()
+					hud.dismiss_field_panel()
 	_refresh()
 
 
