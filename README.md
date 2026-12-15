@@ -16,6 +16,8 @@ Four rival factions begin with five people each. They scavenge supplies across t
 
 Unaffiliated survivors are active too: they search nearby buildings for supplies, use food and medicine, retreat into safe buildings, and barricade a refuge with scavenged timber. Their appearance and skills persist as they survive and gain experience.
 
+The current visual pass uses low-sided capsule and sphere meshes for clearer survivor and dog silhouettes, with a filmic color grade and ambient fill to keep faces and clothing readable. It replaces many small box parts with a smaller set of low-poly pieces to keep the mobile scene light.
+
 Two stray dogs can be found while exploring. They attach to a nearby crew member and follow automatically. A dog helps its handler search containers faster, bites nearby infected, raises morale for nearby survivors, and protects the home garden from pests for a small food bonus. Dogs have their own health and can be hurt in combat.
 
 ![A large connected world](docs/district.png)

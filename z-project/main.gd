@@ -16,7 +16,7 @@ var follow_unit_id := -1
 var simulation_accumulator := 0.0
 var models: Array[MeshInstance3D] = []
 var rings: Array[MeshInstance3D] = []
-var dog_models: Array[MeshInstance3D] = []
+var dog_models: Array[Node3D] = []
 var drag_start := Vector2.ZERO
 var dragging := false
 var center := Vector2.ZERO
@@ -44,6 +44,16 @@ var intro_starts_campaign := false
 
 
 func _ready() -> void:
+	var world := WorldEnvironment.new()
+	var atmosphere := Environment.new()
+	atmosphere.background_mode = Environment.BG_COLOR
+	atmosphere.background_color = Color("#334048")
+	atmosphere.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	atmosphere.ambient_light_color = Color("#b5bec0")
+	atmosphere.ambient_light_energy = 0.42
+	atmosphere.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	world.environment = atmosphere
+	add_child(world)
 	var state := simulation.status()
 	board.build(simulation.get_grid_size(), simulation.get_buildings(), state.block,
 		simulation.get_building_types(), simulation.get_building_floors())
@@ -356,7 +366,7 @@ func _spawn_units(count: int) -> void:
 
 func _spawn_dogs(count: int) -> void:
 	for _id in count:
-		var model := MeshInstance3D.new()
+		var model := Node3D.new()
 		Figure.build_dog(model)
 		model.visible = false
 		add_child(model)
@@ -422,7 +432,7 @@ func _position_units(state: Dictionary) -> void:
 				part.visible = part != rings[u.id]
 				part.material_override = model.material_override
 	for dog: Dictionary in state.dogs:
-		var model: MeshInstance3D = dog_models[dog.id]
+		var model: Node3D = dog_models[dog.id]
 		model.visible = dog.rescued and dog.hp > 0
 		if model.visible:
 			var tile: Vector2i = dog.tile
@@ -433,7 +443,6 @@ func _position_units(state: Dictionary) -> void:
 				pos.y = volume.end.y + 0.28
 			pos.x += (dog.id * 2 - 1) * 0.24
 			model.position = pos
-			model.material_override.albedo_color = Color("#b97b4d") if dog.hp > 25 else Color("#8b6245")
 
 
 func _choose(id: int) -> void:
