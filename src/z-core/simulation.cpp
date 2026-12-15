@@ -11,13 +11,14 @@ namespace zday {
 
 namespace {
 constexpr std::uint32_t save_magic = 0x5A445331; // ZDS1
-constexpr std::uint32_t save_version = 5;
+constexpr std::uint32_t save_version = 6;
 constexpr int legacy_width = City::district_width, legacy_height = City::district_height;
 constexpr std::size_t legacy_cells = legacy_width * legacy_height;
 constexpr int v4_margin = 32;
 constexpr int v4_width = legacy_width + 2 * v4_margin;
 constexpr int v4_height = legacy_height + 2 * v4_margin;
 constexpr std::size_t v4_cells = v4_width * v4_height;
+constexpr std::size_t v5_snapshot_size = offsetof(Snapshot, dogs);
 struct LegacySnapshotV2 {
     std::array<bool, City::blocks> claimed{};
     std::array<std::int8_t, City::blocks> block_owner{};
@@ -100,6 +101,10 @@ bool can_engage_horde(const Snapshot &state, int fighter_id, int infected_id) {
     for (const auto &member : state.units)
         if (member.hp && member.infected && distance(member.tile, target.tile) <= 4) ++infected_count;
     infected_count = std::max(1, infected_count);
+    for (const auto &dog : state.dogs)
+        if (dog.rescued && dog.hp > 0 && dog.handler >= 0 && dog.handler < Snapshot::humans &&
+            state.units[dog.handler].group == fighter.group && distance(dog.tile, target.tile) <= 4)
+            survivor_power += 10;
     const int horde_power = infected_count * 8 + (infected_count - 1) * 4;
     return survivor_power * 100 >= horde_power * 85;
 }
@@ -141,12 +146,14 @@ bool Simulation::load_bytes(const std::vector<std::uint8_t> &bytes) {
     const bool old_world = version < save_version;
     const bool district_coordinates = version < 4;
     const auto expected_snapshot_size = legacy ? sizeof(LegacySnapshotV1) :
-        (version_two || version == 3) ? sizeof(LegacySnapshotV2) : sizeof(Snapshot);
+        (version_two || version == 3) ? sizeof(LegacySnapshotV2) :
+        version < save_version ? v5_snapshot_size : sizeof(Snapshot);
     const std::size_t saved_path_cells = district_coordinates ? legacy_cells :
         version == 4 ? v4_cells : City::cells;
-    const std::size_t expected = header + expected_snapshot_size + paths_.size() * saved_path_cells * sizeof(std::uint16_t) + trailer;
+    const std::size_t saved_path_count = version < save_version ? Snapshot::population : paths_.size();
+    const std::size_t expected = header + expected_snapshot_size + saved_path_count * saved_path_cells * sizeof(std::uint16_t) + trailer;
     if (magic != save_magic || (version < 1 || version > save_version) || snapshot_size != expected_snapshot_size ||
-        path_count != paths_.size() || bytes.size() != expected) return false;
+        path_count != saved_path_count || bytes.size() != expected) return false;
     std::uint64_t stored = 0;
     std::memcpy(&stored, bytes.data() + bytes.size() - trailer, trailer);
     if (stored != checksum(bytes.data(), bytes.size() - trailer)) return false;
@@ -178,17 +185,20 @@ bool Simulation::load_bytes(const std::vector<std::uint8_t> &bytes) {
     } else if (version_two || version == 3) {
         std::memcpy(&next, bytes.data() + offset, sizeof(LegacySnapshotV2));
         offset += sizeof(LegacySnapshotV2);
+    } else if (version < save_version) {
+        std::memcpy(&next, bytes.data() + offset, v5_snapshot_size);
+        offset += v5_snapshot_size;
     } else {
         std::memcpy(&next, bytes.data() + offset, sizeof(Snapshot));
         offset += sizeof(Snapshot);
     }
     if (static_cast<unsigned>(next.outcome) > static_cast<unsigned>(Outcome::lost)) return false;
     if (old_world) for (auto &u : next.units) {
-        const int previous_width = district_coordinates ? legacy_width : v4_width;
-        const int previous_height = district_coordinates ? legacy_height : v4_height;
+        const int previous_width = district_coordinates ? legacy_width : version == 4 ? v4_width : City::width;
+        const int previous_height = district_coordinates ? legacy_height : version == 4 ? v4_height : City::height;
         if (u.tile.x < 0 || u.tile.x >= previous_width || u.tile.y < 0 || u.tile.y >= previous_height ||
             u.goal.x < 0 || u.goal.x >= previous_width || u.goal.y < 0 || u.goal.y >= previous_height) return false;
-        const int shift = district_coordinates ? City::margin : City::margin - v4_margin;
+        const int shift = district_coordinates ? City::margin : version == 4 ? City::margin - v4_margin : 0;
         u.tile.x += shift;
         u.tile.y += shift;
         u.goal.x += shift;
@@ -199,8 +209,16 @@ bool Simulation::load_bytes(const std::vector<std::uint8_t> &bytes) {
             u.tile.x < 0 || u.tile.x >= City::width || u.tile.y < 0 || u.tile.y >= City::height ||
             u.steps < 0 || u.steps > City::cells) return false;
     }
+    for (const auto &dog : next.dogs)
+        if (dog.hp < 0 || dog.hp > 55 || !City::contains(dog.tile) || !City::contains(dog.goal) ||
+            dog.steps < 0 || dog.steps > City::cells || dog.handler < -1 || dog.handler >= Snapshot::humans) return false;
     std::vector<Path> next_paths(paths_.size());
-    for (auto &path : next_paths) {
+    for (std::size_t path_index = 0; path_index < next_paths.size(); ++path_index) {
+        auto &path = next_paths[path_index];
+        if (path_index >= saved_path_count) {
+            path.fill(static_cast<std::uint16_t>(City::index(City::home)));
+            continue;
+        }
         if (!old_world) {
             std::memcpy(path.data(), bytes.data() + offset, sizeof(Path));
             offset += sizeof(Path);
@@ -209,8 +227,8 @@ bool Simulation::load_bytes(const std::vector<std::uint8_t> &bytes) {
             for (std::size_t i = 0; i < saved_path_cells; ++i) {
                 std::uint16_t cell = 0;
                 if (!read(bytes, offset, cell) || cell >= saved_path_cells) return false;
-                const int previous_width = district_coordinates ? legacy_width : v4_width;
-                const int shift = district_coordinates ? City::margin : City::margin - v4_margin;
+                const int previous_width = district_coordinates ? legacy_width : version == 4 ? v4_width : City::width;
+                const int shift = district_coordinates ? City::margin : version == 4 ? City::margin - v4_margin : 0;
                 const Tile old = {static_cast<int>(cell % previous_width), static_cast<int>(cell / previous_width)};
                 path[i] = static_cast<std::uint16_t>(City::index({old.x + shift, old.y + shift}));
             }
@@ -434,6 +452,104 @@ bool Simulation::route(int id, Tile goal) {
     return false;
 }
 
+bool Simulation::route_dog(int id, Tile goal) {
+    if (id < 0 || id >= static_cast<int>(state_.dogs.size())) return false;
+    auto &dog = state_.dogs[id];
+    auto &path = paths_[Snapshot::population + id];
+    if (dog.steps && dog.goal == goal) return true;
+    constexpr Tile directions[] = {{1,0}, {-1,0}, {0,1}, {0,-1}};
+    std::array<int, City::cells> parent, queue;
+    parent.fill(-1);
+    const int start = City::index(dog.tile);
+    queue[0] = parent[start] = start;
+    int tail = 1;
+    for (int head = 0; head < tail; ++head) {
+        const auto here = City::tile(queue[head]);
+        if (here == goal) {
+            dog.steps = 0;
+            dog.goal = goal;
+            for (int i = queue[head]; i != start; i = parent[i])
+                path[dog.steps++] = static_cast<std::uint16_t>(i);
+            return true;
+        }
+        for (auto d : directions) {
+            const Tile next{here.x + d.x, here.y + d.y};
+            if (!city.edge(here, next)) continue;
+            const int n = City::index(next);
+            if (parent[n] != -1) continue;
+            parent[n] = queue[head];
+            queue[tail++] = n;
+        }
+    }
+    return false;
+}
+
+void Simulation::update_dogs() {
+    for (int dog_id = 0; dog_id < static_cast<int>(state_.dogs.size()); ++dog_id) {
+        auto &dog = state_.dogs[dog_id];
+        if (!dog.hp) continue;
+        if (!dog.rescued) {
+            int closest = -1;
+            int closest_distance = 4;
+            for (int id = 0; id < Snapshot::humans; ++id) {
+                const auto &person = state_.units[id];
+                if (!person.active() || !visible(dog.tile, person.tile)) continue;
+                const int d = distance(dog.tile, person.tile);
+                if (d < closest_distance) {
+                    closest = id;
+                    closest_distance = d;
+                }
+            }
+            if (closest >= 0) {
+                dog.found = dog.rescued = true;
+                dog.handler = closest;
+                dog.goal = dog.tile;
+            }
+        }
+        if (!dog.rescued) continue;
+        if (dog.cooldown) --dog.cooldown;
+        if (dog.handler < 0 || dog.handler >= Snapshot::humans || !state_.units[dog.handler].active()) {
+            dog.handler = -1;
+            int best = City::width + City::height;
+            for (int id = 0; id < Snapshot::humans; ++id) {
+                const auto &person = state_.units[id];
+                if (!person.active()) continue;
+                const int d = distance(dog.tile, person.tile);
+                if (d < best) { best = d; dog.handler = id; }
+            }
+        }
+        if (dog.handler >= 0) {
+            const auto &handler = state_.units[dog.handler];
+            const Tile follow_goal = handler.steps ? handler.goal : handler.tile;
+            if (dog.steps && !dog.cooldown) {
+                dog.tile = City::tile(paths_[Snapshot::population + dog_id][--dog.steps]);
+                dog.cooldown = 8;
+            }
+            if (distance(dog.tile, handler.tile) > 2 &&
+                (!dog.steps || !(dog.goal == follow_goal)))
+                route_dog(dog_id, follow_goal);
+            if (City::block(dog.tile) == City::blocks / 2 && dog.hp < 55 &&
+                state_.tick % (60 * ticks_per_second) == 0)
+                ++dog.hp;
+        }
+        if (dog.cooldown || state_.tick % 20 != 0) continue;
+        int target = -1;
+        for (int id = Snapshot::humans; id < Snapshot::population; ++id) {
+            const auto &infected = state_.units[id];
+            if (!infected.hp || !infected.infected || distance(dog.tile, infected.tile) > 1 ||
+                !visible(dog.tile, infected.tile)) continue;
+            target = id;
+            break;
+        }
+        if (target < 0) continue;
+        auto &infected = state_.units[target];
+        infected.hp = std::max(0, infected.hp - 7);
+        if (!infected.hp) infected.steps = infected.incubation = 0;
+        else dog.hp = std::max(0, dog.hp - 8);
+        dog.cooldown = 20;
+    }
+}
+
 int Unit::count() const {
     return int(pack.size()) - int(std::count(pack.begin(), pack.end(), Item::empty));
 }
@@ -597,7 +713,12 @@ void Simulation::scavenge(int id) {
         u.search = 0;
         return;
     }
-    if (++u.search < 3 * ticks_per_second) return;
+	int search_progress = 1;
+	for (const auto &dog : state_.dogs)
+		if (dog.rescued && dog.hp > 0 && dog.handler == id && distance(dog.tile, u.tile) <= 3)
+			search_progress = 2;
+	u.search += search_progress;
+	if (u.search < 3 * ticks_per_second) return;
     if (u.take(item)) {
         state_.searched[room] |= 1 << slot;
 		if (!u.infected) earn(state_, id, Skill::foraging, 12);
@@ -1500,7 +1621,11 @@ void Simulation::settlement() {
     else if (season == Season::autumn) { growth_target = grow_ticks * 5 / 4; }
     else if (season == Season::winter) growth_target = grow_ticks * 2;
     if (gardeners && season != Season::winter && ++s.growth >= growth_target) {
-        s.food += harvest_per_plot * s.level * gardeners;
+        int garden_dogs = 0;
+        for (const auto &dog : s.dogs)
+            if (dog.rescued && dog.hp > 0 && distance(dog.tile, city.room(first_home_room + garden)) <= 5)
+                ++garden_dogs;
+        s.food += harvest_per_plot * s.level * gardeners + garden_dogs;
         s.growth = 0;
     }
     const int builders = s.staffing(workshop);
@@ -1526,6 +1651,16 @@ void Simulation::settlement() {
             g.wood -= g.level + 1;
             g.construction = 0;
             ++g.level;
+        }
+    }
+    if (s.tick % 40 == 0) {
+        for (auto &u : s.units) {
+            if (!u.active()) continue;
+            for (const auto &dog : s.dogs)
+                if (dog.rescued && dog.hp > 0 && distance(dog.tile, u.tile) <= 3) {
+                    u.morale = std::min(100, u.morale + 1);
+                    break;
+                }
         }
     }
     if (s.tick % day_ticks != 0) return;
@@ -1852,6 +1987,7 @@ void Simulation::step() {
             }
         }
     }
+    update_dogs();
     // Resolve searches after all movement and contact, in roster order.
     for (int id = 0; id < Snapshot::population; ++id) scavenge(id);
     if (state_.tick % 20 == 0) {

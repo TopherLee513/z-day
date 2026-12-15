@@ -6,7 +6,7 @@
 
 Z-Day is a one-time paid, offline-first zombie-survival campaign. The player controls one survivor in the field while companions, settlements, and rival groups operate autonomously. Barcelona-inspired Ash Market remains the default scenario. The unreliable location-based map generator has been retired; campaign maps will be authored, deterministic, and playable offline. Login is optional and reserved for future online identity.
 
-The current 0.8 prototype keeps a 5x5-block RTS-style district inside a larger 176x156 world. It is not yet the single-survivor campaign described here. Terrain interaction, player-control model, seasons, separate firewood, park farms, relocation, visuals, online play, and Play Store distribution are gated by the milestones below. Save version 5 migrates previous city coordinates and paths into the expanded bounds.
+The current 0.8 prototype keeps a 5x5-block RTS-style district inside a larger 176x156 world. It is not yet the single-survivor campaign described here. Terrain interaction, player-control model, seasons, separate firewood, park farms, relocation, visuals, online play, and Play Store distribution are gated by the milestones below. Save version 6 preserves dog companions and migrates previous city coordinates and paths into the expanded bounds.
 
 | Release | Scope | Acceptance |
 | --- | --- | --- |
@@ -38,6 +38,7 @@ Do not publish a release date or claim online/console support before its accepta
 - [x] Require a Workshop survivor with Carpentry 2+ for player strong-perimeter upgrades; report the unmet requirement in the UI.
 - [x] Add a deterministic 40-day seasonal cycle: ten days per season, seasonal garden growth/yield, winter wood heating, and morale/fatigue costs when fuel is short.
 - [x] Add direct tap/right-click infected attack orders, strength-aware autonomous engagement, horde-scaled infected damage, slower infected movement, and rare seeded cross-map horde marches.
+- [x] Restrict survivor gender labels to Male/Female; add two discoverable dog companions that follow crew, speed up nearby scavenging, help fight infected, lift nearby morale, and protect the home garden.
 - [ ] Add tests for absent specialists, blocked jobs, assigning a worker away from an essential role, faction recruitment after expansion, carpenter loss, winter stockpile exhaustion, and repeated save/replay.
 - **Exit:** An unattended but viable settlement keeps food and care staffed; rivals can grow; walls and seasons create legible resource choices.
 
