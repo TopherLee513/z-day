@@ -97,6 +97,7 @@ Do not publish a release date or claim online/console support before its accepta
 - [x] Add deterministic morale loot: books, cards, CDs, and battery-powered reusable handheld games with small morale/fatigue effects and location-specific caches.
 - [x] Add the illustrated eight-panel Ash Market opening with in-balloon dialogue, Barcelona location labels, full-screen camera pans, skip, first-run playback, and title-screen replay.
 - [x] Put Box Select on the persistent main HUD and clarify selection, movement, and scavenging hints.
+- [x] Refresh the title menu, HUD controls, dialogs, and field panels with one flat, high-contrast charcoal/blue visual system; keep campaign actions and icon-led navigation connected.
 - [x] Establish the initial low-poly character style with simpler survivor and dog silhouettes, ambient fill, and filmic lighting.
 - [x] Add a pulsing shader ring for selected survivors, scheduled rainstorms with lightning, and a house-yard home scene with a rear treeline.
 - [x] Add rare generator, solar panel, and water tank salvage. Delivery installs visible home props; generators improve clinic healing, panels reduce winter fuel, and tanks gather water with a storm bonus.
