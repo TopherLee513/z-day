@@ -6,7 +6,7 @@
 
 Z-Day is a one-time paid, offline-first zombie-survival campaign. The player controls one survivor in the field while companions, settlements, and rival groups operate autonomously. Barcelona-inspired Ash Market remains the default scenario. The unreliable location-based map generator has been retired; campaign maps will be authored, deterministic, and playable offline. Login is optional and reserved for future online identity.
 
-The current 0.8 prototype keeps a 5x5-block RTS-style district inside a larger 144x124 world. It is not yet the single-survivor campaign described here. Terrain interaction, player-control model, seasons, separate firewood, park farms, relocation, visuals, online play, and Play Store distribution are gated by the milestones below. Save version 4 migrates previous city coordinates and paths into the expanded bounds.
+The current 0.8 prototype keeps a 5x5-block RTS-style district inside a larger 176x156 world. It is not yet the single-survivor campaign described here. Terrain interaction, player-control model, seasons, separate firewood, park farms, relocation, visuals, online play, and Play Store distribution are gated by the milestones below. Save version 5 migrates previous city coordinates and paths into the expanded bounds.
 
 | Release | Scope | Acceptance |
 | --- | --- | --- |
@@ -44,7 +44,8 @@ Do not publish a release date or claim online/console support before its accepta
 ## 2. Larger world and renewable ecology
 
 - [ ] Replace fixed 5x5 dimensions with a versioned world descriptor and stable block IDs. Keep a small 5x5 test fixture.
-- [x] Expand the bundled world around the existing dense 5x5 core with deterministic grass, scrub, woodland, and rocky-clearings scenery; migrate legacy unit and path coordinates in save version 4.
+- [x] Expand the bundled world to 176x156 cells around the preserved 5x5 core, add deterministic grass, woodland, and rocky clearings, and migrate legacy unit and path coordinates in save version 5.
+- [x] Remove randomized rooftop clutter and use selected 3–4-storey buildings as elevated road-crew lookout and firearm outposts.
 - [ ] Unify wilderness visuals with simulation terrain collision, renewable wood harvesting, and terrain-aware resource nodes. Validate route bounds and performance.
 - [ ] Add explicit terrain and park data to the versioned world descriptor and simulation snapshots. Buildings, walls, vegetation, and units must use the same navigation/collision contract.
 - [ ] Separate construction timber from firewood. Add harvestable tree stands with deterministic regrowth, seasonal behavior, and save persistence.

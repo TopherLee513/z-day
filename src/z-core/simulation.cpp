@@ -11,9 +11,13 @@ namespace zday {
 
 namespace {
 constexpr std::uint32_t save_magic = 0x5A445331; // ZDS1
-constexpr std::uint32_t save_version = 4;
+constexpr std::uint32_t save_version = 5;
 constexpr int legacy_width = City::district_width, legacy_height = City::district_height;
 constexpr std::size_t legacy_cells = legacy_width * legacy_height;
+constexpr int v4_margin = 32;
+constexpr int v4_width = legacy_width + 2 * v4_margin;
+constexpr int v4_height = legacy_height + 2 * v4_margin;
+constexpr std::size_t v4_cells = v4_width * v4_height;
 struct LegacySnapshotV2 {
     std::array<bool, City::blocks> claimed{};
     std::array<std::int8_t, City::blocks> block_owner{};
@@ -135,9 +139,11 @@ bool Simulation::load_bytes(const std::vector<std::uint8_t> &bytes) {
     const bool legacy = version == 1;
     const bool version_two = version == 2;
     const bool old_world = version < save_version;
+    const bool district_coordinates = version < 4;
     const auto expected_snapshot_size = legacy ? sizeof(LegacySnapshotV1) :
-        version_two ? sizeof(LegacySnapshotV2) : sizeof(Snapshot);
-    const std::size_t saved_path_cells = old_world ? legacy_cells : City::cells;
+        (version_two || version == 3) ? sizeof(LegacySnapshotV2) : sizeof(Snapshot);
+    const std::size_t saved_path_cells = district_coordinates ? legacy_cells :
+        version == 4 ? v4_cells : City::cells;
     const std::size_t expected = header + expected_snapshot_size + paths_.size() * saved_path_cells * sizeof(std::uint16_t) + trailer;
     if (magic != save_magic || (version < 1 || version > save_version) || snapshot_size != expected_snapshot_size ||
         path_count != paths_.size() || bytes.size() != expected) return false;
@@ -169,7 +175,7 @@ bool Simulation::load_bytes(const std::vector<std::uint8_t> &bytes) {
             if (next.block_owner[block] >= 0)
                 next.block_fortification[block] = block == City::blocks / 2 ? 2 : 1;
         offset += sizeof(old);
-    } else if (version_two) {
+    } else if (version_two || version == 3) {
         std::memcpy(&next, bytes.data() + offset, sizeof(LegacySnapshotV2));
         offset += sizeof(LegacySnapshotV2);
     } else {
@@ -178,12 +184,15 @@ bool Simulation::load_bytes(const std::vector<std::uint8_t> &bytes) {
     }
     if (static_cast<unsigned>(next.outcome) > static_cast<unsigned>(Outcome::lost)) return false;
     if (old_world) for (auto &u : next.units) {
-        if (u.tile.x < 0 || u.tile.x >= legacy_width || u.tile.y < 0 || u.tile.y >= legacy_height ||
-            u.goal.x < 0 || u.goal.x >= legacy_width || u.goal.y < 0 || u.goal.y >= legacy_height) return false;
-        u.tile.x += City::margin;
-        u.tile.y += City::margin;
-        u.goal.x += City::margin;
-        u.goal.y += City::margin;
+        const int previous_width = district_coordinates ? legacy_width : v4_width;
+        const int previous_height = district_coordinates ? legacy_height : v4_height;
+        if (u.tile.x < 0 || u.tile.x >= previous_width || u.tile.y < 0 || u.tile.y >= previous_height ||
+            u.goal.x < 0 || u.goal.x >= previous_width || u.goal.y < 0 || u.goal.y >= previous_height) return false;
+        const int shift = district_coordinates ? City::margin : City::margin - v4_margin;
+        u.tile.x += shift;
+        u.tile.y += shift;
+        u.goal.x += shift;
+        u.goal.y += shift;
     }
     for (const auto &u : next.units) {
         if (u.hp < 0 || u.hp > 100 || u.fatigue < 0 || u.fatigue > 100 ||
@@ -197,12 +206,16 @@ bool Simulation::load_bytes(const std::vector<std::uint8_t> &bytes) {
             offset += sizeof(Path);
             for (auto cell : path) if (cell >= City::cells) return false;
         } else {
-            for (std::size_t i = 0; i < legacy_cells; ++i) {
+            for (std::size_t i = 0; i < saved_path_cells; ++i) {
                 std::uint16_t cell = 0;
-                if (!read(bytes, offset, cell) || cell >= legacy_cells) return false;
-                const Tile old = {static_cast<int>(cell % legacy_width), static_cast<int>(cell / legacy_width)};
-                path[i] = static_cast<std::uint16_t>(City::index({old.x + City::margin, old.y + City::margin}));
+                if (!read(bytes, offset, cell) || cell >= saved_path_cells) return false;
+                const int previous_width = district_coordinates ? legacy_width : v4_width;
+                const int shift = district_coordinates ? City::margin : City::margin - v4_margin;
+                const Tile old = {static_cast<int>(cell % previous_width), static_cast<int>(cell / previous_width)};
+                path[i] = static_cast<std::uint16_t>(City::index({old.x + shift, old.y + shift}));
             }
+            for (std::size_t i = saved_path_cells; i < path.size(); ++i)
+                path[i] = static_cast<std::uint16_t>(City::index({City::margin, City::margin}));
         }
     }
     state_ = next;
@@ -332,7 +345,20 @@ void Simulation::turn(Unit &u) {
 bool Simulation::visible(Tile a, Tile b) {
     if (!city.open(a) || !city.open(b)) return false;
     if (a == b) return true;
-    if (city.lot(a) >= 0 || city.lot(b) >= 0) return city.edge(a, b);
+    const int room_a = city.lot(a), room_b = city.lot(b);
+    if (room_a >= 0 && room_b >= 0) return room_a == room_b;
+    if (room_a >= 0) {
+        if (!city.elevated(room_a)) return city.edge(a, b);
+        const Tile doorway{a.x, a.y + 1};
+        if (!city.edge(a, doorway)) return false;
+        a = doorway;
+    }
+    if (room_b >= 0) {
+        if (!city.elevated(room_b)) return city.edge(a, b);
+        const Tile doorway{b.x, b.y + 1};
+        if (!city.edge(b, doorway)) return false;
+        b = doorway;
+    }
     // Trace cell boundaries. Either wall at a corner blocks diagonal sight.
     const int dx = std::abs(a.x - b.x), dy = std::abs(a.y - b.y);
     const int sx = a.x < b.x ? 1 : -1, sy = a.y < b.y ? 1 : -1;
@@ -744,9 +770,35 @@ void Simulation::encounter(int id) {
         a.shoot_target = -1;
     }
     const int occupied_room = city.lot(a.tile);
-    const bool tower = occupied_room >= 0 &&
-        occupied_room % int(market.buildings.size()) == 6 && a.active() && a.road && has_firearm(a);
-    int range = a.infected ? 5 : tower ? 9 : 2 + a.skills.perception;
+    if (a.active() && a.road && a.ammo && has_firearm(a) && a.danger >= Snapshot::humans &&
+        a.danger < Snapshot::population && state_.units[a.danger].hp &&
+        !city.elevated(occupied_room)) {
+        const auto &target = state_.units[a.danger];
+        int outpost = -1;
+        int travel = City::width + City::height;
+        for (int room = 0; room < static_cast<int>(city.buildings.size()); ++room) {
+            if (!city.elevated(room)) continue;
+            const Tile roof_entry = city.room(room);
+            if (distance(roof_entry, target.tile) > 16 || !visible(roof_entry, target.tile)) continue;
+            const int distance_to_room = distance(a.tile, roof_entry);
+            if (distance_to_room < travel) {
+                travel = distance_to_room;
+                outpost = room;
+            }
+        }
+        if (outpost >= 0) {
+            const Tile position = city.room(outpost);
+            if (!(a.tile == position) && (!a.steps || !(a.goal == position))) {
+                a.target_slot = -1;
+                a.search = 0;
+                route(id, position);
+                return;
+            }
+        }
+    }
+    const bool tower = occupied_room >= 0 && city.elevated(occupied_room) &&
+        a.active() && a.road && has_firearm(a);
+    int range = a.infected ? 5 : tower ? 16 : 2 + a.skills.perception;
     int target = -1;
     for (int j = 0; j < Snapshot::population; ++j) {
         auto &b = state_.units[j];
@@ -783,7 +835,7 @@ void Simulation::encounter(int id) {
           factions_at_war(state_, a.group, b.group)));
     if (hostile_survivor) {
         const int separation = distance(a.tile, b.tile);
-        const int fire_range = tower ? 9 : std::min(12, 4 + a.weapon * 2 + a.skills.shooting / 2);
+        const int fire_range = tower ? 16 : std::min(12, 4 + a.weapon * 2 + a.skills.shooting / 2);
         if (has_firearm(a) && a.ammo && separation <= fire_range && visible(a.tile, b.tile)) {
             if (!a.fire_cooldown) {
                 b.hp = std::max(0, b.hp - 5 - a.weapon * 5 - a.skills.shooting * 2);
@@ -820,7 +872,7 @@ void Simulation::encounter(int id) {
     }
     if (!a.infected && b.infected && (a.active() || a.group >= 0)) {
         const int separation = distance(a.tile, b.tile);
-        const int fire_range = tower ? 9 : std::min(12, 4 + a.weapon * 2 + a.skills.shooting / 2);
+        const int fire_range = tower ? 16 : std::min(12, 4 + a.weapon * 2 + a.skills.shooting / 2);
         if (has_firearm(a) && a.ammo && separation <= fire_range && visible(a.tile, b.tile)) {
             if (!a.fire_cooldown) {
                 b.hp = std::max(0, b.hp - 5 - a.weapon * 5 - a.skills.shooting * 2);

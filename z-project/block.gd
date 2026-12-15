@@ -2,10 +2,11 @@ extends Node3D
 
 # Batch the small architectural details by block to keep draw calls low on phones.
 const WALLS := ["#b66e48", "#5a827e", "#d9b687", "#a76551", "#75838b"]
-const HEIGHTS := [1.6, 2.3, 1.25, 1.95, 1.45, 1.9, 2.3]
 const ROOFS := ["#826d58", "#417078", "#e3dac4", "#995642", "#4b5c63"]
 var volumes: Array[AABB] = []
 var building_types: Array = []
+var building_floors: Array = []
+var district_origin := Vector2i.ZERO
 var tiles: Array[Transform3D] = []
 var colors: Array[Color] = []
 var beds := []
@@ -53,9 +54,11 @@ func _batch(geometry: BoxMesh = cube) -> MultiMeshInstance3D:
 	return batch
 
 
-func build(size: Vector2i, lots: Array, block: Vector2i, types: Array) -> void:
+func build(size: Vector2i, lots: Array, block: Vector2i, types: Array, floors: Array) -> void:
 	building_types = types
+	building_floors = floors
 	var margin := Vector2i((size.x - block.x * 5) / 2, (size.y - block.y * 5) / 2)
+	district_origin = margin
 	var paint := StandardMaterial3D.new()
 	paint.vertex_color_use_as_albedo = true
 	paint.roughness = 0.91
@@ -85,25 +88,31 @@ func build(size: Vector2i, lots: Array, block: Vector2i, types: Array) -> void:
 
 
 func _wild_land(size: Vector2i, margin: Vector2i) -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 238119
-	# Scrub, clearings, rocky patches, and scattered trees are batched into a
-	# handful of meshes to keep the larger mobile map inexpensive to render.
-	for i in 380:
-		var x := rng.randf_range(0.0, size.x)
-		var z := rng.randf_range(0.0, size.y)
-		if x >= margin.x and x < size.x - margin.x and z >= margin.y and z < size.y - margin.y:
-			continue
-		var tint: String = ["#61764f", "#74835a", "#856f50", "#5b7254"][i % 4]
-		_box(Vector3(x, 0.005, z), Vector3(rng.randf_range(1.2, 4.2), 0.025, rng.randf_range(1.0, 3.8)), tint, rng.randf() * PI)
-		if i % 2 == 0:
-			var trunk := Vector3(x, 0.65, z)
-			_box(trunk, Vector3(0.18, 1.3, 0.18), "#584634")
-			for crown in 3:
-				_box(trunk + Vector3(0, 0.8 + crown * 0.23, 0), Vector3(0.9 - crown * 0.12, 0.56, 0.82 - crown * 0.10),
-					["#355b42", "#496c45", "#617d4b"][crown], crown * 0.43)
-		elif i % 7 == 0:
-			_box(Vector3(x, 0.18, z), Vector3(0.58, 0.34, 0.45), "#77796b", rng.randf() * PI)
+	# The city edge is laid out in deterministic grove and clearing patches.
+	# Avoid the scattered rectangular ground slabs that read like floating boards.
+	for patch_y in range(0, size.y, 12):
+		for patch_x in range(0, size.x, 12):
+			var center := Vector2(patch_x + 6, patch_y + 6)
+			if center.x >= margin.x and center.x < size.x - margin.x and center.y >= margin.y and center.y < size.y - margin.y:
+				continue
+			var patch_rng := RandomNumberGenerator.new()
+			patch_rng.seed = 238119 + patch_x * 7919 + patch_y * 104729
+			if patch_rng.randi_range(0, 9) >= 6:
+				continue
+			var trees := patch_rng.randi_range(3, 6)
+			for tree_index in trees:
+				var x := clampf(center.x + patch_rng.randf_range(-4.0, 4.0), 1.0, size.x - 1.0)
+				var z := clampf(center.y + patch_rng.randf_range(-4.0, 4.0), 1.0, size.y - 1.0)
+				if x >= margin.x - 1 and x < size.x - margin.x + 1 and z >= margin.y - 1 and z < size.y - margin.y + 1:
+					continue
+				var trunk := Vector3(x, 0.55, z)
+				_box(trunk, Vector3(0.16, 1.1, 0.16), "#584634")
+				for crown in 3:
+					_box(trunk + Vector3(0, 0.62 + crown * 0.22, 0), Vector3(0.78 - crown * 0.1, 0.5, 0.72 - crown * 0.09),
+						["#355b42", "#496c45", "#617d4b"][crown], crown * 0.43)
+			if patch_rng.randi_range(0, 2) == 0:
+				var rock := Vector3(center.x, 0.18, center.y)
+				_box(rock, Vector3(0.7, 0.34, 0.58), "#77796b", patch_rng.randf() * PI)
 	_batch()
 
 
@@ -154,8 +163,9 @@ func _update_territory(state: Dictionary) -> void:
 		if level < 1:
 			continue
 		var tint: Color = Color("#a77a4d") if owner < 0 else Color("#64c895") if owner == 0 else [Color("#e69a55"), Color("#b998ed"), Color("#57cad5")][state.groups[owner - 1].relation + 1]
-		var bx := (block % 5) * block_size.x + 32
-		var bz := int(block / 5) * block_size.y + 32
+		var origin: Vector2i = state.district_origin
+		var bx := (block % 5) * block_size.x + origin.x
+		var bz := int(block / 5) * block_size.y + origin.y
 		var base := Vector3(bx, 0, bz)
 		var height := 0.55 + 0.15 * (level - 1)
 		var gap := 2.2
@@ -211,15 +221,13 @@ func _update_territory(state: Dictionary) -> void:
 
 func _street(size: Vector2i, offset: Vector3) -> void:
 	var center := offset + Vector3(size.x * 0.5, 0, size.y * 0.5)
-	var district := int((offset.x - 32) / size.x) + int((offset.z - 32) / size.y) * 5
+	var district := int((offset.x - district_origin.x) / size.x) + int((offset.z - district_origin.y) / size.y) * 5
 	var zone := _zone(district)
 	# One flat asphalt sheet joins adjacent streets. The former raised inset
 	# made every block look like a separate walled display plinth.
 	_surface(0, center + Vector3.DOWN * 0.045, Vector3(size.x, 0.1, size.y), "#303c46")
 	_surface(1, center + Vector3.UP * 0.008, Vector3(size.x - 3.4, 0.012, size.y - 3.0), PAVING[district % PAVING.size()])
 	_roadside(offset, district)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 541 + int(offset.x * 33 + offset.z)
 	for x in range(1, size.x - 1):
 		for z in [1, size.y - 2]:
 			_box(offset + Vector3(x + 0.5, 0.012, z + 0.5), Vector3(0.976, 0.018, 0.97), "#8e8b7f")
@@ -233,10 +241,6 @@ func _street(size: Vector2i, offset: Vector3) -> void:
 	for stripe in 6:
 		for x in [0.5, size.x - 0.5]:
 			_box(offset + Vector3(x, -0.012, 5.6 + stripe * 0.16), Vector3(0.9, 0.008, 0.08), "#c6bda6")
-	var debris_count := 14 if zone == 0 else 24 if zone == 1 else 42
-	for i in debris_count:
-		var p := offset + Vector3(rng.randf_range(2.2, 13.8), 0.015, rng.randf_range(2.2, 9.8))
-		_box(p, Vector3(0.07, 0.01, rng.randf_range(0.05, 0.22)), "#83816c" if i % 5 else "#cbc6ac", rng.randf() * PI)
 	var tree_sites: Array[Vector2] = []
 	if zone == 0:
 		tree_sites = [Vector2(2.1, 5.3), Vector2(13.9, 6.7)]
@@ -250,7 +254,7 @@ func _street(size: Vector2i, offset: Vector3) -> void:
 			_box(base + branch, Vector3(0.43, 0.34, 0.42), ["#335f53", "#547848", "#86a153"][i / 2], i * 0.4)
 	# Keep vehicles on the road edge and leave the shared courtyard readable.
 	if district % 3 != 1:
-		var x := 4.4 + rng.randf_range(-0.25, 0.25) if district % 2 == 0 else 10.6 + rng.randf_range(-0.25, 0.25)
+		var x := 4.4 if district % 2 == 0 else 10.6
 		var pos := offset + Vector3(x, 0.14, 0.72)
 		_box(pos, Vector3(1.32, 0.22, 0.59), "#9f513e" if x < 6 else "#647e8a")
 		_box(pos + Vector3.UP * 0.17, Vector3(0.83, 0.2, 0.53), "#27383c")
@@ -369,37 +373,6 @@ func _zone(block: int) -> int:
 	return 0
 
 
-func _landmark(roof: Vector3, district: int, kind: int) -> bool:
-	if district == 12 or (kind + district) % 3 == 0:
-		return false
-	match (district + 2 * kind) % 4:
-		0:
-			# Rain tanks with raised bands.
-			for x in [-0.57, 0.57]:
-				var p := roof + Vector3(x, 0, -0.05)
-				_box(p + Vector3.UP * 0.3, Vector3(0.78, 0.61, 0.88), "#527e91")
-				for z in [-0.29,0.29]:
-					_box(p + Vector3(0,0.33,z), Vector3(0.81,0.64,0.06),"#bdc4b9")
-				_box(p + Vector3(0.2,0.63,0.09),Vector3(0.19,0.08,0.19),"#233b43")
-		1:
-			# Sun-bleached canvas over a rooftop camp.
-			for i in 7:
-				_box(roof + Vector3((i - 3) * 0.28, 0.32 - abs(i - 3) * 0.06, 0),
-					Vector3(0.29,0.09,1.27), "#ac7546" if i % 2 else "#dbb679")
-			_box(roof + Vector3(0,0.13,0),Vector3(1.82,0.20,1.12),"#514535")
-		2:
-			for side in [-1, 1]:
-				_vent(roof + Vector3(side * 0.64,0,0))
-				_box(roof + Vector3(side * 0.5,0.09,0.46),Vector3(1.35,0.11,0.08),"#a79c7c")
-		3:
-			for x in 4:
-				var p := roof + Vector3((x - 1.5) * 0.55, 0.06, 0)
-				_box(p, Vector3(0.51,0.10,1.26),"#243d5a")
-				for z in 4:
-					_box(p + Vector3(0,0.06,z * 0.30 - 0.45),Vector3(0.45,0.03,0.25),"#497089")
-	return true
-
-
 func _outposts(state: Dictionary) -> void:
 	for tile: Vector2i in state.sites:
 		var pos := Vector3(tile.x + 0.5, 0.21, tile.y + 0.5)
@@ -408,7 +381,8 @@ func _outposts(state: Dictionary) -> void:
 			_box(pos + Vector3(x,0.21,0), Vector3(0.09,0.04,0.6),"#413125")
 		street_loot[tile] = _batch()
 	for group in state.groups:
-		var pos := Vector3(group.block % 5 * state.block.x + 40.5, 0, int(group.block / 5) * state.block.y + 38.5)
+		var origin: Vector2i = state.district_origin
+		var pos := Vector3(origin.x + group.block % 5 * state.block.x + 8.5, 0, origin.y + int(group.block / 5) * state.block.y + 6.5)
 		var stages := []
 		for i in 3:
 			var post := pos + Vector3((i - 1) * 0.54, 0, -0.56)
@@ -420,18 +394,18 @@ func _outposts(state: Dictionary) -> void:
 
 
 func _building(lot: Rect2i, i: int) -> void:
-	var kind := i % 7
 	var building_type: int = building_types[i]
-	var h: float = HEIGHTS[kind]
+	var floors: int = int(building_floors[i])
+	var h: float = 0.78 * floors
 	var base := Vector3(lot.position.x, 0, lot.position.y)
 	var extent := Vector3(lot.size.x, h, lot.size.y)
 	var mid := base + extent * 0.5
 	volumes.append(AABB(base, extent))
-	_surface(3, mid, extent, WALLS[kind % WALLS.size()])
+	_surface(3, mid, extent, WALLS[i % WALLS.size()])
 	var roof := Vector3(mid.x, h, mid.z)
 	var district := i / 7
 	var zone := _zone(district)
-	var palette := (kind + district * (zone + 1)) % 5
+	var palette := (i + district * (zone + 1)) % 5
 	_surface(2, roof, Vector3(extent.x - 0.16, 0.06, extent.z - 0.16), ROOFS[palette % ROOFS.size()])
 	for side in [-1, 1]:
 		_box(roof + Vector3(0, 0.08, side * (extent.z / 2 - 0.06)), Vector3(extent.x, 0.15, 0.11), "#d1c5ae")
@@ -444,32 +418,28 @@ func _building(lot: Rect2i, i: int) -> void:
 		_box(Vector3(base.x + x + 0.5, h - 0.23, front), Vector3(0.65, 0.24, 0.03), "#253942")
 	if building_type >= 3:
 		_special_building(roof, mid, extent, front, building_type)
+		_roof_details(roof, extent, floors, building_type)
 		return
 	_district_facade(mid, extent, front, building_type)
-	if _landmark(roof, district, kind):
-		return
-	if kind == 2:
-		_box(roof + Vector3.UP * 0.06, Vector3(1.55, 0.05, 1.55), "#338777")
-		for dims in [Vector3(1, 0.06, 0.33), Vector3(0.33, 0.06, 1)]:
-			_box(roof + Vector3.UP * 0.11, dims, "#f4eed9")
-	elif kind == 1:
-		for x in 6:
-			_box(roof + Vector3(x * 0.42 - 1.05, 0.08, 0), Vector3(0.32, 0.13, 1.55), "#60959b")
-			_box(roof + Vector3(x * 0.42 - 1.05, 0.15, -0.23), Vector3(0.27, 0.02, 0.68), "#2a475a")
-	elif kind == 3:
-		for z in 10:
-			_box(roof + Vector3(0, 0.055, z * 0.26 - 1.17), Vector3(extent.x - 0.33, 0.06, 0.07), "#bf7855")
-		for x in [-1.7, 1.7]:
-			_vent(roof + Vector3(x, 0.08, -0.47))
-	elif kind == 4:
-		for step in 7:
-			_box(roof + Vector3(-1.5 + 0.47 * step, 0.07, 0.5), Vector3(0.22, 0.04, 0.42), "#d7a34c", 0.5)
-		_vent(roof + Vector3(-1.28, 0, -0.3))
-	elif i != 60:
-		_vent(roof + Vector3(-1.15, 0, -0.75))
-		for step in 4:
-			_box(roof + Vector3(-1.2 + 0.7 * step, 0.09, 0.35), Vector3(0.6, 0.1, 0.75), "#415867")
-			_box(roof + Vector3(-1.2 + 0.7 * step, 0.16, 0.35), Vector3(0.54, 0.04, 0.035), "#92afbd")
+	_roof_details(roof, extent, floors, building_type)
+
+
+func _roof_details(roof: Vector3, extent: Vector3, floors: int, building_type: int) -> void:
+	if floors >= 3:
+		# High roofs are recognizable tactical positions, with low cover and a
+		# clear firing lane instead of decorative rooftop clutter.
+		var width := minf(extent.x - 0.28, 2.6)
+		var depth := minf(extent.z - 0.28, 1.6)
+		for side in [-1, 1]:
+			_box(roof + Vector3(0, 0.16, side * depth * 0.5), Vector3(width, 0.28, 0.12), "#9a8a72")
+		_box(roof + Vector3(-width * 0.5, 0.16, 0), Vector3(0.12, 0.28, depth), "#9a8a72")
+		_box(roof + Vector3(width * 0.5, 0.16, -depth * 0.24), Vector3(0.12, 0.28, depth * 0.5), "#9a8a72")
+		_box(roof + Vector3(0, 0.08, 0), Vector3(0.58, 0.16, 0.48), "#39464a")
+		_box(roof + Vector3(width * 0.5 - 0.24, 0.34, -depth * 0.5 + 0.08), Vector3(0.08, 0.12, 0.08), "#dbad61")
+	else:
+		_vent(roof + Vector3(-minf(extent.x * 0.25, 0.55), 0.04, 0))
+		if building_type == 0:
+			_box(roof + Vector3(0.38, 0.18, 0.28), Vector3(0.5, 0.32, 0.48), "#527e91")
 
 
 func _district_facade(facade: Vector3, extent: Vector3, front: float, building_type: int) -> void:

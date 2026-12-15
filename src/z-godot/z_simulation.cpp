@@ -45,7 +45,7 @@ godot::Dictionary ZSimulation::status() const {
         int count = 0;
         for (int id = Snapshot::humans; id < Snapshot::population; ++id) {
             const auto &u = s.units[id];
-            if (u.hp && u.infected && u.tile.y / market.height * City::columns + u.tile.x / market.width == block)
+            if (u.hp && u.infected && City::block(u.tile) == block)
                 ++count;
         }
         block_infected.push_back(count);
@@ -141,6 +141,7 @@ godot::Dictionary ZSimulation::status() const {
         p["perception"] = u.skills.perception;
         p["tile"] = point(u.tile);
         p["room"] = city.lot(u.tile);
+        p["elevated"] = city.elevated(city.lot(u.tile));
         p["cargo"] = int(u.cargo());
         p["job"] = u.job;
         p["weapon"] = u.weapon;
@@ -218,6 +219,7 @@ void ZSimulation::_bind_methods() {
     godot::ClassDB::bind_method(godot::D_METHOD("status"), &ZSimulation::status);
     godot::ClassDB::bind_method(godot::D_METHOD("get_buildings"), &ZSimulation::get_buildings);
     godot::ClassDB::bind_method(godot::D_METHOD("get_building_types"), &ZSimulation::get_building_types);
+    godot::ClassDB::bind_method(godot::D_METHOD("get_building_floors"), &ZSimulation::get_building_floors);
     godot::ClassDB::bind_method(godot::D_METHOD("move_to", "tile"),
                                &ZSimulation::move_to);
     godot::ClassDB::bind_method(godot::D_METHOD("step"), &ZSimulation::step);
@@ -252,6 +254,13 @@ godot::Array ZSimulation::get_building_types() const {
     godot::Array result;
     for (int room = 0; room < static_cast<int>(Simulation::buildings.size()); ++room)
         result.push_back(int(building_kind(room)));
+    return result;
+}
+
+godot::Array ZSimulation::get_building_floors() const {
+    godot::Array result;
+    for (const auto &building : Simulation::buildings)
+        result.push_back(static_cast<int>(building.floors));
     return result;
 }
 

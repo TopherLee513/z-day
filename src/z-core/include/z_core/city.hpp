@@ -11,7 +11,7 @@ struct City {
     static constexpr int blocks = columns * rows;
     // Keep the proven 5x5 Eixample campaign fixture intact and add a wide,
     // traversable ring of wild land around it for exploration and scavenging.
-    static constexpr int margin = 32;
+    static constexpr int margin = 48;
     static constexpr int district_width = columns * market.width, district_height = rows * market.height;
     static constexpr int width = district_width + 2 * margin, height = district_height + 2 * margin;
     static constexpr int cells = width * height;
@@ -47,7 +47,15 @@ struct City {
             for (auto lot : market.buildings) {
                 if (block % 2) lot.x = market.width - lot.x - lot.w;
                 const Tile corner = local(block, {lot.x, lot.y});
-                buildings[id++] = {corner.x, corner.y, lot.w, lot.h};
+                const int building_index = id++ % static_cast<int>(market.buildings.size());
+                std::uint8_t floors = lot.floors;
+                if (building_index == 1 && (block * 11 + 2) % 5 == 0) floors = 3;
+                if (building_index == 4)
+                    floors = static_cast<std::uint8_t>(block == 12 ? 4 : ((block * 7 + 1) % 3 == 0 ? 3 : 2));
+                if ((block == 11 && building_index == 0) ||
+                    (block == 13 && building_index == 1) ||
+                    (block == 7 && building_index == 0)) floors = 4;
+                buildings[id - 1] = {corner.x, corner.y, lot.w, lot.h, floors};
                 for (int y = 0; y < lot.h; ++y)
                     for (int x = 0; x < lot.w; ++x)
                         lots[index({corner.x + x, corner.y + y})] = id;
@@ -55,6 +63,9 @@ struct City {
         }
     }
     constexpr int lot(Tile t) const { return contains(t) ? lots[index(t)] - 1 : -1; }
+    constexpr bool elevated(int room) const {
+        return room >= 0 && room < static_cast<int>(buildings.size()) && buildings[room].floors >= 3;
+    }
     constexpr Tile room(int id) const {
         const auto b = buildings[id];
         return {b.x + b.w / 2, b.y + b.h - 1};
